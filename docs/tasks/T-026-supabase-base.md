@@ -45,6 +45,11 @@
    | `usage_flows` | `id bigint identity`, `pseudo_id uuid`, `screen text`, `prev_screen text null`, `entered_at timestamptz`, `left_at timestamptz null` | 가명 ID 흐름 자리. `auth.users` 와 잇는 열·FK **없음** |
 
    - **학기 칸 키**: `'1-1'` ~ `'4-2'` 와 계절 `'1-S'`(여름)·`'1-W'`(겨울) ~ `'4-W'`. `check (term ~ '^[1-4]-(1|2|S|W)$')`. T-004(로드맵 형식)가 먼저 merge되어 다른 키를 쓰면 **멈추고 보고**한다. 맞추는 것은 T-028에서 한다.
+   - **2026-11-29 리뷰 반영 (PR #25)**: 위 표를 T-004 로드맵 형식(PR #24)에 맞춰 고쳤다. 실제 열은 마이그레이션 파일이 원본이다.
+     - `roadmap_items.kind` 는 T-004 값 그대로 5종 (`course`·`otherCourse`·`extracurricular`·`academic`·`external`), `track_id`·`program_id`·`md_id`·`category` 열 추가, 종류별 필수 열을 `check` 로 건다
+     - `five_year_plans` 는 학생 단위가 아니라 **로드맵 단위** (`roadmap_id` 기본키, 5칸 `entries jsonb`)
+     - `roadmaps.show_seasonal` 추가, 이름 40자·메모 200자·학년 1~4·주야간 `'주간'`·`'야간'` (T-004와 같게)
+     - 모든 글자 열에 길이 상한 (ID 64, 과목 코드 32, 이름 100). 학교 규칙이 아니라 DB를 한 사람이 채우지 못하게 하는 입력 상한이다
    - 글자 수·값 범위는 `check` 제약으로 건다. 위 표에 없는 값 범위(학년 상한 등)는 지어내지 않고 `>= 1` 정도만 건다.
 
 2. RLS 정책 (같은 파일)
