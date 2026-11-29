@@ -24,6 +24,23 @@ function tableDefinitions(sql: string) {
   }));
 }
 
+function validateTextLengths(sql: string): string[] {
+  const issues: string[] = [];
+  for (const table of tableDefinitions(sql)) {
+    const columns = [...table.body.matchAll(new RegExp(String.raw`(?:^|,)\s*(${identifier})\s+text\b`, "gi"))];
+    // 현재 DDL의 단순한 CHECK만 인정한다. 주석·다른 열의 제한·OR로 우회하는 식은 상한으로 보지 않는다.
+    const bounded = new Set([...table.body.matchAll(new RegExp(
+      String.raw`\bcheck\s*\(\s*(?:char_length\s*\(\s*${identifier}\s*\)\s*>=\s*\d+\s+and\s+)?char_length\s*\(\s*(${identifier})\s*\)\s*<=\s*[1-9]\d*\s*\)`,
+      "gi",
+    ))].map((match) => match[1].replaceAll('"', "").toLowerCase()));
+    for (const column of columns) {
+      const name = column[1].replaceAll('"', "").toLowerCase();
+      if (!bounded.has(name)) issues.push(`text 길이 상한 누락: ${table.name}.${name}`);
+    }
+  }
+  return issues;
+}
+
 function validateMigrationSecurity(sql: string): string[] {
   const source = withoutComments(sql);
   const issues: string[] = [];
@@ -80,6 +97,66 @@ describe("Supabase 마이그레이션 보안", () => {
     }
   });
 
+  test("사용 기록을 포함한 모든 text 열에 CHECK 길이 상한이 있다", () => {
+    expect(validateTextLengths(sql)).toEqual([]);
+  });
+
+  test("text 상한과 비어 있으면 안 되는 ID·이름의 하한이 입력 기준과 같다", () => {
+    const limits: Record<string, Record<string, number>> = {
+      profiles: { division: 2 },
+      roadmaps: { name: 40, track1_id: 64, track2_id: 64, career: 100 },
+      roadmap_items: { term: 3, kind: 15, course_code: 32, track_id: 64, program_id: 64, md_id: 64, category: 4, name: 100, memo: 200 },
+      non_credit_checks: { requirement_id: 64 },
+      usage_anon: { screen: 64 },
+      usage_flows: { screen: 64, prev_screen: 64 },
+    };
+    for (const [name, columns] of Object.entries(limits)) {
+      const body = tables.find((table) => table.name === `public.${name}`)?.body;
+      for (const [column, limit] of Object.entries(columns)) {
+        expect(body).toMatch(new RegExp(String.raw`char_length\(${column}\)\s*<=\s*${limit}\b`, "i"));
+        if (["name", "course_code", "screen", "prev_screen"].includes(column) || column.endsWith("_id")) {
+          expect(body).toMatch(new RegExp(String.raw`check\s*\(char_length\(${column}\)\s*>=\s*1\s+and\s+char_length\(${column}\)\s*<=\s*${limit}\)`, "i"));
+        }
+      }
+    }
+  });
+
+  test("기본 정보와 계절 학기 설정이 T-004 형식과 같다", () => {
+    const profile = tables.find((table) => table.name === "public.profiles")?.body;
+    expect(profile).toMatch(/entry_year\s+smallint\s+not\s+null\s+check\s*\(entry_year\s+between\s+1000\s+and\s+9999\)/i);
+    expect(profile).toMatch(/grade\s+smallint\s+not\s+null\s+check\s*\(grade\s+between\s+1\s+and\s+4\)/i);
+    expect(profile).toMatch(/check\s*\(division\s+in\s*\('주간',\s*'야간'\)\)/i);
+    expect(profile).toMatch(/semester\s+smallint\s+not\s+null\s+check\s*\(semester\s+in\s*\(1,\s*2\)\)/i);
+    const roadmap = tables.find((table) => table.name === "public.roadmaps")?.body;
+    expect(roadmap).toMatch(/show_seasonal\s+bool\s+not\s+null\s+default\s+false/i);
+  });
+
+  test("항목은 T-004의 5종과 종류별 필수·금지 열을 유지한다", () => {
+    const body = tables.find((table) => table.name === "public.roadmap_items")?.body;
+    expect(body).toMatch(/kind\s+text\s+not\s+null/i);
+    const kinds = body?.match(/check\s*\(kind\s+in\s*\(([^)]+)\)\)/i)?.[1].match(/'[^']+'/g);
+    expect(kinds).toEqual(["'course'", "'otherCourse'", "'extracurricular'", "'academic'", "'external'"]);
+    expect(body).toMatch(/check\s*\(term\s*~\s*'\^\[1-4\]-\(1\|2\|S\|W\)\$'\)/i);
+    for (const column of ["course_code", "track_id", "program_id", "md_id", "category"]) {
+      expect(body).toMatch(new RegExp(String.raw`${column}\s+text\s+check\b`, "i"));
+    }
+    expect(body).toMatch(/name\s+text\s+not\s+null/i);
+    expect(body).toMatch(/check\s*\(\s*\(kind = 'course' and course_code is not null and track_id is not null\)\s+or \(kind <> 'course' and course_code is null and track_id is null\)\s*\)/i);
+    expect(body).toMatch(/credits\s+numeric\(3,1\)\s+check\s*\(credits\s*>=\s*0\)/i);
+    expect(body).toMatch(/check\s*\(\s*\(kind in \('course', 'otherCourse'\) and credits is not null\)\s+or \(kind not in \('course', 'otherCourse'\) and credits is null\)\s*\)/i);
+    expect(body).toMatch(/check\s*\(kind = 'extracurricular' or program_id is null\)/i);
+    expect(body).toMatch(/check\s*\(kind = 'academic' or md_id is null\)/i);
+    expect(body).toMatch(/check\s*\(category in \('어학시험', '자격증', '인턴', '대외활동', '기타'\)\)/i);
+    expect(body).toMatch(/check\s*\(\s*\(kind = 'external' and category is not null\)\s+or \(kind <> 'external' and category is null\)\s*\)/i);
+  });
+
+  test("5년 계획은 로드맵당 하나이며 크기가 제한된 5칸 JSON 배열이다", () => {
+    const body = tables.find((table) => table.name === "public.five_year_plans")?.body;
+    expect(body).toMatch(/roadmap_id\s+uuid\s+primary\s+key\s+references\s+public\.roadmaps\(id\)\s+on\s+delete\s+cascade/i);
+    expect(body).not.toMatch(/\bbody\s+text|primary\s+key\s*\(owner_id\)/i);
+    expect(body).toMatch(/entries\s+jsonb\s+not\s+null\s+check\s*\(jsonb_typeof\(entries\)\s*=\s*'array'\s+and\s+jsonb_array_length\(entries\)\s*=\s*5\s+and\s+octet_length\(entries::text\)\s*<=\s*16000\)/i);
+  });
+
   test.each(ownedTables)("%s의 CRUD 정책은 authenticated 본인 행에만 적용된다", (name) => {
     const ownPolicies = policies.filter((policy) => new RegExp(String.raw`\bon\s+public\.${name}\s`, "i").test(policy));
     expect(ownPolicies).toHaveLength(4);
@@ -108,7 +185,7 @@ describe("Supabase 마이그레이션 보안", () => {
       ))?.[1].split(",").map((column) => column.trim().toLowerCase());
       expect(columns).toEqual([
         ...(operation === "insert" ? ["id"] : []),
-        "name", "track1_id", "track2_id", "career", "is_main", "is_public",
+        "name", "track1_id", "track2_id", "career", "show_seasonal", "is_main", "is_public",
       ]);
       for (const column of ["is_hidden", "import_count", "owner_id"]) {
         expect(columns).not.toContain(column);
@@ -119,9 +196,11 @@ describe("Supabase 마이그레이션 보안", () => {
     expect(body).toMatch(/\bowner_id\s+uuid\s+not\s+null\s+default\s+auth\.uid\(\)/i);
   });
 
-  test.each(["insert", "update"])("항목 %s는 남의 로드맵으로 연결할 수 없다", (operation) => {
-    const policy = policies.find((value) => new RegExp(String.raw`on\s+public\.roadmap_items\s+for\s+${operation}\b`, "i").test(value));
-    expect(policy).toMatch(new RegExp(String.raw`with\s+check\s*\(\s*${ownerCheck}\s+and\s+exists\s*\(\s*select\s+1\s+from\s+public\.roadmaps\s+r\s+where\s+r\.id\s*=\s*roadmap_id\s+and\s+r\.${ownerCheck}\s*\)\s*\)`, "i"));
+  test.each(["insert", "update"])("항목과 5년 계획의 %s는 남의 로드맵으로 연결할 수 없다", (operation) => {
+    for (const name of ["roadmap_items", "five_year_plans"]) {
+      const policy = policies.find((value) => new RegExp(String.raw`on\s+public\.${name}\s+for\s+${operation}\b`, "i").test(value));
+      expect(policy).toMatch(new RegExp(String.raw`with\s+check\s*\(\s*${ownerCheck}\s+and\s+exists\s*\(\s*select\s+1\s+from\s+public\.roadmaps\s+r\s+where\s+r\.id\s*=\s*roadmap_id\s+and\s+r\.${ownerCheck}\s*\)\s*\)`, "i"));
+    }
   });
 
   test("관리자 여부는 자기 행만 읽으며 사용 기록에는 정책이 없다", () => {
@@ -159,6 +238,27 @@ describe("SQL 검사 함수의 정상·실패 사례 (가짜 SQL)", () => {
     CREATE TABLE "public"."fake" (id uuid);
     ALTER TABLE "public"."fake" ENABLE ROW LEVEL SECURITY;
   `;
+
+  test("text 열은 실제 CHECK 상한이 있어야 하고 모든 열·테이블을 검사한다", () => {
+    const boundedSql = `
+      CREATE TABLE "public"."fake" (
+        "Name" TEXT CHECK (char_length("Name") >= 1 AND char_length("Name") <= 100),
+        screen text CHECK (char_length(screen) <= 64)
+      );
+      create table public.other (memo text check (char_length(memo) <= 200));
+    `;
+    expect(validateTextLengths(boundedSql)).toEqual([]);
+    expect(validateTextLengths(boundedSql.replace('AND char_length("Name") <= 100', "")))
+      .toEqual(["text 길이 상한 누락: public.fake.name"]);
+    expect(validateTextLengths(boundedSql.replace("CHECK (char_length(screen) <= 64)", "")))
+      .toEqual(["text 길이 상한 누락: public.fake.screen"]);
+    expect(validateTextLengths(boundedSql.replace("check (char_length(memo) <= 200)", "")))
+      .toEqual(["text 길이 상한 누락: public.other.memo"]);
+    expect(validateTextLengths("create table public.fake (screen text /* check (char_length(screen) <= 64) */);"))
+      .toEqual(["text 길이 상한 누락: public.fake.screen"]);
+    expect(validateTextLengths("create table public.fake (screen text check (char_length(screen) <= 64 or true));"))
+      .toEqual(["text 길이 상한 누락: public.fake.screen"]);
+  });
 
   test("대문자·따옴표 이름을 읽고 주석의 가짜 RLS는 무시한다", () => {
     expect(validateMigrationSecurity(safeSql)).toEqual([]);
