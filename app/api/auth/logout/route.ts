@@ -8,7 +8,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "서버 설정이 아직 없어요" }, { status: 503, headers });
   }
 
-  const { error } = await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({ scope: "local" });
   if (error) {
     console.error("Supabase 로그아웃 실패:", error.message);
     return NextResponse.json({ error: "로그아웃하지 못했어요" }, { status: 500, headers });

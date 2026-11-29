@@ -182,6 +182,7 @@ describe("인증 API 리디렉션", () => {
   test("로그아웃 성공 뒤 303으로 홈에 돌아간다", async () => {
     const response = await logout(new Request("http://localhost:3000/api/auth/logout", { method: "POST" }));
     expect(mocks.auth.signOut).toHaveBeenCalledOnce();
+    expect(mocks.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe("http://localhost:3000/");
   });
