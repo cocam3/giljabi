@@ -109,39 +109,51 @@ export async function fetchAndParse(options: {
     return response;
   };
 
-  let disallows: string[] = [];
-  let robotsAvailable = options.offline;
-  if (!options.offline) {
-    const robotsUrl = "https://www.hansung.ac.kr/robots.txt";
-    const robotsCache = cache.get(robotsUrl);
+  const robotsByOrigin = new Map<string, string[] | undefined>();
+  const getRobotsDisallows = async (origin: string): Promise<string[] | undefined> => {
+    if (robotsByOrigin.has(origin)) return robotsByOrigin.get(origin);
+    const robotsUrl = `${origin}/robots.txt`;
     try {
+      const robotsCache = cache.get(robotsUrl);
       if (robotsCache && !options.refresh) {
-        disallows = parseRobotsDisallows(await readFile(join(pagesDir, robotsCache.filename), "utf8"));
-        robotsAvailable = true;
-      } else {
-        let robots: FetchResponse | undefined;
-        try {
-          robots = await request(robotsUrl, 0);
-          if (!robots.ok) throw new Error(`HTTP ${robots.status}`);
-        } catch {
-          await waitFn(RETRY_DELAY_MS);
-          try {
-            robots = await request(robotsUrl);
-            if (!robots.ok) robots = undefined;
-          } catch { robots = undefined; }
-        }
-        if (robots?.ok) {
-          const robotsText = await decodeResponse(robots);
-          disallows = parseRobotsDisallows(robotsText);
-          const receivedAt = now().toISOString();
-          const filename = `${createHash("sha256").update(robotsUrl).digest("hex")}.txt`;
-          await writeFile(join(pagesDir, filename), robotsText, "utf8");
-          cache.set(robotsUrl, { url: robotsUrl, filename, received_at: receivedAt });
-          robotsAvailable = true;
-        }
+        const disallows = parseRobotsDisallows(await readFile(join(pagesDir, robotsCache.filename), "utf8"));
+        robotsByOrigin.set(origin, disallows);
+        return disallows;
       }
-    } catch { robotsAvailable = false; }
-  }
+      let robots: FetchResponse | undefined;
+      let failure: unknown;
+      try {
+        robots = await request(robotsUrl, 0);
+        if (!robots.ok) throw new Error(`HTTP ${robots.status}`);
+      } catch (error) {
+        failure = error;
+        await waitFn(RETRY_DELAY_MS);
+        try {
+          robots = await request(robotsUrl);
+          if (!robots.ok) throw new Error(`HTTP ${robots.status}`);
+        } catch (retryError) { failure = retryError; }
+      }
+      if (!robots?.ok) {
+        const reason = failure instanceof Error ? failure.message : String(failure);
+        console.error(`robots.txt 조회 실패 (${robotsUrl}): ${reason}`);
+        robotsByOrigin.set(origin, undefined);
+        return undefined;
+      }
+      const robotsText = await decodeResponse(robots);
+      const disallows = parseRobotsDisallows(robotsText);
+      const receivedAt = now().toISOString();
+      const filename = `${createHash("sha256").update(robotsUrl).digest("hex")}.txt`;
+      await writeFile(join(pagesDir, filename), robotsText, "utf8");
+      cache.set(robotsUrl, { url: robotsUrl, filename, received_at: receivedAt });
+      robotsByOrigin.set(origin, disallows);
+      return disallows;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      console.error(`robots.txt 처리 실패 (${robotsUrl}): ${reason}`);
+      robotsByOrigin.set(origin, undefined);
+      return undefined;
+    }
+  };
 
   const urls = options.targets.flatMap((target) => [
     { target, url: target.curriculum_url, kind: "curriculum" as const },
@@ -149,17 +161,9 @@ export async function fetchAndParse(options: {
   ]).filter(({ url }) => Boolean(url));
 
   for (const item of urls) {
-    if (!robotsAvailable) {
-      todo.push({ track_id: item.target.track_id, url: item.url, kind: "fetch_failed", detail: "robots.txt를 읽지 못해 요청하지 않음" });
-      continue;
-    }
     const parsedUrl = allowedUrl(item.url);
     if (!parsedUrl) {
       todo.push({ track_id: item.target.track_id, url: item.url, kind: "blocked_domain", detail: "https://hansung.ac.kr 및 하위 도메인만 허용" });
-      continue;
-    }
-    if (blockedByRobots(parsedUrl, disallows)) {
-      todo.push({ track_id: item.target.track_id, url: item.url, kind: "blocked_robots", detail: "robots.txt의 User-agent: * Disallow 경로에 해당" });
       continue;
     }
     const cached = cache.get(item.url);
@@ -167,6 +171,19 @@ export async function fetchAndParse(options: {
       const html = await readFile(join(pagesDir, cached.filename), "utf8");
       pages.set(`${item.target.track_id}:${item.kind}`, { html, date: cached.received_at.slice(0, 10) });
       reused++;
+      continue;
+    }
+    if (options.offline) {
+      todo.push({ track_id: item.target.track_id, url: item.url, kind: "fetch_failed", detail: "오프라인 모드, 저장본 없음" });
+      continue;
+    }
+    const disallows = await getRobotsDisallows(parsedUrl.origin);
+    if (!disallows) {
+      todo.push({ track_id: item.target.track_id, url: item.url, kind: "fetch_failed", detail: "robots.txt를 읽지 못해 요청하지 않음" });
+      continue;
+    }
+    if (blockedByRobots(parsedUrl, disallows)) {
+      todo.push({ track_id: item.target.track_id, url: item.url, kind: "blocked_robots", detail: "robots.txt의 User-agent: * Disallow 경로에 해당" });
       continue;
     }
     let response: FetchResponse | undefined;

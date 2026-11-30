@@ -1,6 +1,5 @@
 import * as cheerio from "cheerio";
 import Papa from "papaparse";
-import type { Element } from "domhandler";
 import { categoryMap } from "./category-map";
 
 export type TodoKind = "image" | "pdf" | "hwp" | "iframe" | "no_table" | "unknown_category" | "bad_row"
@@ -41,7 +40,7 @@ function expandTable(html: string): string[][] {
     let columnIndex = 0;
     $(row).children("th,td").each((_, cell) => {
       while (grid[rowIndex][columnIndex] !== undefined) columnIndex++;
-      const $cell = $(cell as Element);
+      const $cell = $(cell);
       const value = $cell.text().replace(/\s+/g, " ").trim();
       const rowspan = Math.max(1, Number($cell.attr("rowspan")) || 1);
       const colspan = Math.max(1, Number($cell.attr("colspan")) || 1);

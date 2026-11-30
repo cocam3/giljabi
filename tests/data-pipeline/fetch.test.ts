@@ -51,6 +51,20 @@ describe("data fetch", () => {
     } finally { await rm(privateDir, { recursive: true, force: true }); }
   });
 
+  it("does not request uncached URLs in offline mode", async () => {
+    const privateDir = await mkdtemp(join(tmpdir(), "giljabi-fetch-offline-"));
+    try {
+      let fetchCalls = 0;
+      const target = { track_id: "fake", name: "fake", college: "fake", day_night: "주간", status: "운영",
+        curriculum_url: "https://www.hansung.ac.kr/x", requirements_url: "", note: "" };
+      const result = await fetchAndParse({ privateDir, offline: true, targets: [target],
+        fetchFn: async () => { fetchCalls++; throw new Error("offline mode must not request"); }, waitFn: async () => undefined });
+      expect(fetchCalls).toBe(0);
+      expect(result.manualTodo).toContainEqual({ track_id: "fake", url: target.curriculum_url,
+        kind: "fetch_failed", detail: "오프라인 모드, 저장본 없음" });
+    } finally { await rm(privateDir, { recursive: true, force: true }); }
+  });
+
   it("honors robots.txt and retries a failed page once before moving to the next URL", async () => {
     const privateDir = await mkdtemp(join(tmpdir(), "giljabi-fetch-"));
     try {
