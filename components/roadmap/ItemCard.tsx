@@ -5,6 +5,8 @@ import type { RoadmapItem } from "@/lib/roadmap/schema";
 import type { ItemCredit } from "@/lib/rules";
 import type { TermKey, TermStatus } from "@/lib/roadmap/terms";
 import { canToggleCompleted, termLabel } from "@/lib/roadmap/view";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 const kindLabel: Record<RoadmapItem["kind"], string> = { course: "교과", otherCourse: "기타 과목", extracurricular: "비교과", academic: "학사제도", external: "교외활동" };
 const categoryLabel: Record<string, string> = { 전기: "전공기초", 전필: "전공필수", 전선: "전공선택" };
@@ -21,6 +23,8 @@ export default function ItemCard({ item, status, credit, needsCheck, shared, rul
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const toggleable = canToggleCompleted(item, status);
   const category = credit?.track1Category ?? credit?.track2Category;
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: `item:${item.id}`, data: { kind: "item", itemId: item.id, term: item.term }, attributes: { roleDescription: "끌어서 옮길 수 있는 항목" } });
+  const itemName = item.kind === "course" ? item.courseName : item.name;
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -37,17 +41,20 @@ export default function ItemCard({ item, status, credit, needsCheck, shared, rul
     if (restoreFocus) menuButtonRef.current?.focus();
   }
 
-  return <article ref={cardRef} onKeyDown={(event) => { if (event.key === "Escape" && menuOpen) { event.preventDefault(); event.stopPropagation(); closeMenu(true); } }} onBlur={(event) => {
+  return <article ref={(node) => { cardRef.current = node; setNodeRef(node); }} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.45 : undefined }} onKeyDown={(event) => { if (event.key === "Escape" && menuOpen) { event.preventDefault(); event.stopPropagation(); closeMenu(true); } }} onBlur={(event) => {
     // Safari는 마우스 클릭 때 relatedTarget을 null로 줄 수 있어, 이 경우 blur만으로 메뉴를 닫지 않아요.
     if (menuOpen && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) closeMenu();
   }} className="grid min-w-0 gap-2 rounded-lg border border-slate-200 bg-white p-3">
     <div className="flex min-w-0 items-start gap-2">
+      <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} aria-label={`${itemName} 끌어서 옮기기`} className="flex size-6 shrink-0 touch-none items-center justify-center rounded text-slate-500 hover:bg-slate-100" title="끌어서 옮기기">
+        <svg aria-hidden="true" viewBox="0 0 12 18" className="size-3" fill="currentColor"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg>
+      </button>
       <label className="-m-1 flex size-6 shrink-0 cursor-pointer items-center justify-center">
         <input type="checkbox" aria-label={`${item.kind === "course" ? item.courseName : item.name} 완료`} checked={item.completed} disabled={!toggleable} onChange={(event) => onComplete(event.target.checked)} className="size-5 accent-emerald-800 disabled:opacity-60" />
       </label>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-slate-600">{kindLabel[item.kind]}{item.kind === "course" && category && <span title={categoryLabel[category]}> · {category}</span>}</p>
-        <p className="break-words text-sm font-medium">{item.kind === "course" ? item.courseName : item.name}</p>
+        <p {...listeners} className="break-words select-none [-webkit-touch-callout:none] cursor-grab text-sm font-medium">{itemName}</p>
       </div>
       <div className="relative shrink-0">
         <button ref={menuButtonRef} type="button" aria-haspopup="true" aria-expanded={menuOpen} aria-label={`${item.kind === "course" ? item.courseName : item.name} 메뉴`} onClick={() => { if (menuOpen) closeMenu(); else setMenuOpen(true); }} className="rounded-md border px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">메뉴</button>
