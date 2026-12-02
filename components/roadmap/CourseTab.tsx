@@ -10,7 +10,7 @@ import OtherCourseForm from "./OtherCourseForm";
 
 export default function CourseTab({ courses, tracks, roadmap, targetTerm, rulesMissing, onAddCourse, onAddOther }: {
   courses: Course[]; tracks: Track[]; roadmap: Roadmap; targetTerm: TermKey; rulesMissing: boolean;
-  onAddCourse: (row: CoursePanelRow) => void; onAddOther: (input: { name: string; credits: number }) => void;
+  onAddCourse: (row: CoursePanelRow) => boolean | Promise<boolean>; onAddOther: (input: { name: string; credits: number }) => boolean | Promise<boolean>;
 }) {
   const [query, setQuery] = useState("");
   const [lastAddedCourseCode, setLastAddedCourseCode] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export default function CourseTab({ courses, tracks, roadmap, targetTerm, rulesM
         <h3 className="font-semibold">{index === 0 ? "1트랙" : "2트랙"} 교육과정 · {track?.name ?? group.trackId}</h3>
         {!group.hasData ? <p className="text-sm text-slate-600">이 트랙 교육과정 데이터가 아직 없어요</p> : group.rows.length === 0 ? <p className="text-sm text-slate-600">검색 결과가 없어요</p> : group.rows.map((row) => <article key={`${row.trackId}-${row.courseCode}`} className="grid min-w-0 gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_auto] sm:items-center">
           <div className="min-w-0"><p className="break-words text-sm font-semibold">{row.courseName}</p><p className="break-all text-xs text-slate-600">{row.courseCode} · <span title={{ 전기: "전공기초", 전필: "전공필수", 전선: "전공선택" }[row.category]}>{row.category}</span> · {row.credits}학점</p><p className="text-xs text-slate-600">{termLabel(row.recommendedTerm)} 권장{row.recommendedForTarget && <span className="ml-2 font-semibold text-emerald-800">이 학기 권장</span>}{row.shared && <span className="ml-2">두 트랙 공통</span>}</p></div>
-          {row.existingTerm ? <p id={`course-exists-${row.trackId}-${row.courseCode}`} tabIndex={lastAddedCourseCode === row.courseCode ? -1 : undefined} className="text-xs text-slate-600">{termLabel(row.existingTerm)}에 있어요</p> : <button type="button" onClick={() => { focusedCourseCode.current = null; setLastAddedCourseCode(row.courseCode); onAddCourse(row); }} className="rounded border border-emerald-800 px-3 py-2 text-sm font-semibold text-emerald-900">넣기</button>}
+          {row.existingTerm ? <p id={`course-exists-${row.trackId}-${row.courseCode}`} tabIndex={lastAddedCourseCode === row.courseCode ? -1 : undefined} className="text-xs text-slate-600">{termLabel(row.existingTerm)}에 있어요</p> : <button type="button" onClick={async () => { focusedCourseCode.current = null; if (await onAddCourse(row)) setLastAddedCourseCode(row.courseCode); }} className="rounded border border-emerald-800 px-3 py-2 text-sm font-semibold text-emerald-900">넣기</button>}
         </article>)}
       </section>;
     })}

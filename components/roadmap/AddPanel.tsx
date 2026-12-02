@@ -11,10 +11,10 @@ import type { CoursePanelRow } from "@/lib/roadmap/panel";
 const tabs = ["교과", "비교과", "학사제도", "교외활동"] as const;
 type Tab = (typeof tabs)[number];
 
-export default function AddPanel({ roadmap, courses, tracks, targetTerm, onTargetTerm, rulesMissing, open, message, duplicateMessage, onClose, onUndo, onAddCourse, onAddOther }: {
+export default function AddPanel({ roadmap, courses, tracks, targetTerm, onTargetTerm, rulesMissing, open, saveError, message, duplicateMessage, onClose, onUndo, onAddCourse, onAddOther }: {
   roadmap: Roadmap; courses: Course[]; tracks: Track[]; targetTerm: TermKey; onTargetTerm: (term: TermKey) => void;
-  rulesMissing: boolean; open: boolean; message: string | null; duplicateMessage: string | null;
-  onClose: () => void; onUndo: () => void; onAddCourse: (row: CoursePanelRow) => void; onAddOther: (input: { name: string; credits: number }) => void;
+  rulesMissing: boolean; open: boolean; saveError: string; message: string | null; duplicateMessage: string | null;
+  onClose: () => void; onUndo: () => void; onAddCourse: (row: CoursePanelRow) => boolean | Promise<boolean>; onAddOther: (input: { name: string; credits: number }) => boolean | Promise<boolean>;
 }) {
   const [tab, setTab] = useState<Tab>("교과");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -37,6 +37,7 @@ export default function AddPanel({ roadmap, courses, tracks, targetTerm, onTarge
         <div className="mb-3 flex items-center justify-between gap-2"><h2 ref={titleRef} tabIndex={-1} className="text-lg font-bold">항목 추가</h2><button type="button" onClick={onClose} className="rounded border px-3 py-1.5 text-sm focus-visible:outline-2">닫기</button></div>
         <label className="grid gap-1 text-sm font-medium">넣을 학기<select value={targetTerm} onChange={(event) => onTargetTerm(event.target.value as TermKey)} className="min-w-0 rounded border border-slate-300 px-3 py-2">{terms.map((term) => <option key={term} value={term}>{termLabel(term)}</option>)}</select></label>
         {message && <div role="status" className="mt-2 flex items-center justify-between gap-2 rounded bg-emerald-50 p-2 text-sm text-emerald-950"><span className="min-w-0">{message}</span><button type="button" onClick={onUndo} className="shrink-0 font-semibold underline">되돌리기</button></div>}
+        {saveError && <p role="alert" className="mt-2 text-sm text-red-700">{saveError}</p>}
         {duplicateMessage && <p role="alert" className="mt-2 text-sm text-amber-900">{duplicateMessage}</p>}
       </div>
       <div role="tablist" aria-label="항목 종류" onKeyDown={onTabKey} className="mt-4 grid grid-cols-4 border-b border-slate-200">
