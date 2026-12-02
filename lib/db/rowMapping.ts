@@ -23,25 +23,27 @@ export type NonCreditCheckRow = { requirement_id: string; done: boolean };
 
 // Postgres uuid는 버전과 무관하게 이 형식을 허용한다.
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i).transform((value) => value.toLowerCase());
-const text = (max: number) => z.string().min(1).max(max);
+// u 플래그에서는 정상 서로게이트 쌍을 하나의 코드 포인트로 보므로 짝 없는 것만 거절한다.
+const postgresText = z.string().refine((value) => !/[\u0000\uD800-\uDFFF]/u.test(value));
+const text = (max: number) => postgresText.min(1).max(max);
 const dbCredits = z.number().min(0).max(99.9).refine((value) => Math.abs(value * 10 - Math.round(value * 10)) < 1e-9);
 const timestamp = z.iso.datetime({ offset: true }).transform((value) => new Date(value).toISOString());
 const headerSchema = z.object({
   id: uuid, name: text(40), track1_id: text(64), track2_id: text(64).nullable(),
-  career: z.string().max(100), show_seasonal: z.boolean(), is_public: z.boolean(),
+  career: postgresText.max(100), show_seasonal: z.boolean(), is_public: z.boolean(),
 });
 const rowSchema = headerSchema.extend({ is_main: z.boolean(), created_at: timestamp, updated_at: timestamp });
 const itemRowSchema = z.object({
   id: uuid, roadmap_id: uuid, term: z.string(), kind: z.enum(["course", "otherCourse", "extracurricular", "academic", "external"]),
   course_code: text(32).nullable(), track_id: text(64).nullable(), program_id: text(64).nullable(),
   md_id: text(64).nullable(), category: z.enum(["어학시험", "자격증", "인턴", "대외활동", "기타"]).nullable(),
-  name: text(100), credits: dbCredits.nullable(), done: z.boolean(), memo: z.string().max(200), position: z.number().int().min(0),
+  name: text(100), credits: dbCredits.nullable(), done: z.boolean(), memo: postgresText.max(200), position: z.number().int().min(0),
 }).refine((row) => (row.kind === "course" ? row.course_code !== null && row.track_id !== null : row.course_code === null && row.track_id === null)
   && (["course", "otherCourse"].includes(row.kind) ? row.credits !== null : row.credits === null)
   && (row.kind === "extracurricular" || row.program_id === null)
   && (row.kind === "academic" || row.md_id === null)
   && (row.kind === "external" ? row.category !== null : row.category === null));
-const planRowSchema = z.object({ roadmap_id: uuid, entries: fiveYearPlanSchema });
+const planRowSchema = z.object({ roadmap_id: uuid, entries: fiveYearPlanSchema.refine((entries) => entries.every((entry) => postgresText.safeParse(entry.text).success)) });
 const checkRowSchema = z.object({ requirement_id: text(64), done: z.boolean() });
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {

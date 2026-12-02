@@ -170,6 +170,77 @@ describe("Supabase 저장소 고유 동작", () => {
     expect(log.mock.calls).toEqual([["FAKE_FAILURE"]]);
   });
 
+  it.each([false, true])("다른 로드맵 항목 ID를 쓰면 머리 줄 쓰기 전 invalid다 (기존 로드맵: %s)", async (existing) => {
+    const db = fakeSupabase();
+    const saved = itemRoadmap();
+    const second = roadmap("00000000-0000-4000-8000-000000000020");
+    await db.repo.saveRoadmap(saved);
+    if (existing) await db.repo.saveRoadmap(second);
+    const before = structuredClone(db.tables);
+    db.requests.length = 0;
+    await expect(db.repo.saveRoadmap({ ...second, name: "변경 시도", items: saved.items })).rejects.toEqual(new RoadmapStorageError("invalid"));
+    expect(db.tables).toEqual(before);
+    expect(db.tables.roadmap_items).toHaveLength(1);
+    expect((await db.repo.getRoadmap(saved.id))?.items).toEqual(saved.items);
+    expect(await db.repo.getRoadmap(second.id)).toEqual(existing ? { ...second, createdAt: db.state.now, updatedAt: db.state.now } : null);
+    const check = db.requests[0];
+    expect([check.table, check.method]).toEqual(["roadmap_items", "GET"]);
+    expect(check.url.searchParams.get("select")).toBe("id,roadmap_id");
+    expect(check.url.searchParams.get("owner_id")).toBe(`eq.${studentId}`);
+    expect(check.url.searchParams.get("id")).toBe(`in.(${itemId})`);
+    expect(db.requests.every((request) => request.method === "GET")).toBe(true);
+  });
+
+  it.each(["계획 쓰기", "항목 조회", "항목 쓰기", "대표 조회"])("새 로드맵의 %s 실패 시 머리 줄·자식 줄을 지우고 기존 목록을 보존한다", async (stage) => {
+    const db = fakeSupabase();
+    await db.repo.saveRoadmap(roadmap());
+    const before = structuredClone(db.tables);
+    const previousList = await db.repo.listRoadmaps();
+    const saved = { ...itemRoadmap(), id: "00000000-0000-4000-8000-000000000020" };
+    db.requests.length = 0;
+    db.state.fail = (request) => {
+      if (stage === "계획 쓰기") return request.table === "five_year_plans" && request.method === "POST";
+      if (stage === "항목 조회") return request.table === "roadmap_items" && request.method === "GET" && request.url.searchParams.get("select") === "id";
+      if (stage === "항목 쓰기") return request.table === "roadmap_items" && request.method === "POST";
+      return request.table === "roadmaps" && request.method === "GET" && request.url.searchParams.get("select") === "id";
+    };
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(db.repo.saveRoadmap(saved)).rejects.toEqual(new RoadmapStorageError("unavailable"));
+    expect(db.tables).toEqual(before);
+    const insertIndex = db.requests.findIndex((request) => request.table === "roadmaps" && request.method === "POST");
+    expect([db.requests[insertIndex + 1].table, db.requests[insertIndex + 1].method]).toEqual(["five_year_plans", "POST"]);
+    const cleanup = db.requests.at(-1)!;
+    expect([cleanup.table, cleanup.method]).toEqual(["roadmaps", "DELETE"]);
+    expect(cleanup.url.searchParams.get("owner_id")).toBe(`eq.${studentId}`);
+    expect(cleanup.url.searchParams.get("id")).toBe(`eq.${saved.id}`);
+    expect(log.mock.calls).toEqual([["FAKE_FAILURE"]]);
+    db.state.fail = () => false;
+    expect(await db.repo.listRoadmaps()).toEqual(previousList);
+    expect(await db.repo.getRoadmap(saved.id)).toBeNull();
+  });
+
+  it("새 로드맵 항목 쓰기와 정리 삭제가 모두 실패해도 저장 오류를 던지고 코드만 기록한다", async () => {
+    const db = fakeSupabase();
+    db.state.fail = (request) => (request.table === "roadmap_items" && request.method === "POST")
+      || (request.table === "roadmaps" && request.method === "DELETE");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(db.repo.saveRoadmap(itemRoadmap())).rejects.toEqual(new RoadmapStorageError("unavailable"));
+    expect(log.mock.calls).toEqual([["FAKE_FAILURE"], ["FAKE_FAILURE"]]);
+    expect(db.tables.roadmaps).toHaveLength(1);
+    expect(db.tables.five_year_plans).toHaveLength(1);
+    expect((await db.repo.listRoadmaps())[0].items).toEqual([]);
+  });
+
+  it("후속 단계와 정리 삭제가 모두 실패해도 원래 오류 객체를 그대로 던진다", async () => {
+    const db = fakeSupabase();
+    const original = new RoadmapStorageError("not_found");
+    vi.spyOn(db.repo, "setPrimaryRoadmap").mockRejectedValue(original);
+    db.state.fail = (request) => request.table === "roadmaps" && request.method === "DELETE";
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(db.repo.saveRoadmap(itemRoadmap())).rejects.toBe(original);
+    expect(log.mock.calls).toEqual([["FAKE_FAILURE"]]);
+  });
+
   it("항목이 1개든 50개든 저장 요청 수가 일정하고 항목 upsert는 한 번이다", async () => {
     const counts: number[][] = [];
     for (const count of [1, 50]) {
@@ -195,7 +266,8 @@ describe("Supabase 저장소 고유 동작", () => {
       expect(writes[1].url.searchParams.get("id")).toBe(`in.(${items.map((item) => item.id).join(",")})`);
       expect(db.tables.roadmap_items.map((item) => item.id)).toEqual(nextItems.map((item) => item.id));
     }
-    expect(counts).toEqual([[11, 8], [11, 8]]);
+    // 첫 저장은 계획 조회 한 번이 빠지고 항목 충돌 조회 한 번이 늘며, 수정은 충돌 조회만 늘어난다.
+    expect(counts).toEqual([[11, 9], [11, 9]]);
   });
 
   it("로드맵 5개 목록은 헤더·항목·5년 계획을 세 요청으로 읽는다", async () => {
@@ -258,8 +330,48 @@ describe("Supabase 저장소 고유 동작", () => {
     await expect(db.repo.getRoadmap(firstId)).rejects.toEqual(new RoadmapStorageError("invalid"));
     await expect(db.repo.listRoadmaps()).rejects.toEqual(new RoadmapStorageError("invalid"));
     db.tables.five_year_plans = [];
-    await expect(db.repo.getRoadmap(firstId)).rejects.toEqual(new RoadmapStorageError("invalid"));
-    await expect(db.repo.listRoadmaps()).rejects.toEqual(new RoadmapStorageError("invalid"));
+    const expected = { ...roadmap(), createdAt: db.state.now, updatedAt: db.state.now };
+    expect(await db.repo.getRoadmap(firstId)).toEqual(expected);
+    expect(await db.repo.listRoadmaps()).toEqual([expected]);
+  });
+
+  it("계획 줄 누락은 빈 계획으로 읽고 다른 로드맵의 저장된 계획을 보존한다", async () => {
+    const db = fakeSupabase();
+    const first = itemRoadmap();
+    first.fiveYearPlan[0] = { chips: ["취업"], text: "이미 저장된 계획" };
+    const second = roadmap("00000000-0000-4000-8000-000000000020");
+    await db.repo.saveRoadmap(first);
+    await db.repo.saveRoadmap(second);
+    db.tables.five_year_plans = db.tables.five_year_plans.filter((row) => row.roadmap_id !== second.id);
+    const expected = [first, second].map((entry) => ({ ...entry, createdAt: db.state.now, updatedAt: db.state.now }));
+    expect(await db.repo.listRoadmaps()).toEqual(expected);
+    expect(await db.repo.getRoadmap(second.id)).toEqual(expected[1]);
+    expect((await db.repo.getRoadmap(second.id))?.fiveYearPlan).toEqual(Array.from({ length: 5 }, () => ({ chips: [], text: "" })));
+    second.fiveYearPlan[4].text = "다시 저장한 계획";
+    await db.repo.saveRoadmap(second);
+    expect((await db.repo.getRoadmap(second.id))?.fiveYearPlan).toEqual(second.fiveYearPlan);
+  });
+
+  describe.each([
+    { label: "U+0000", character: "\u0000" },
+    { label: "짝 없는 상위 서러게이트", character: "\uD800" },
+    { label: "짝 없는 하위 서러게이트", character: "\uDFFF" },
+  ])("$label 입력은 DB 요청 전에 거절한다", ({ character }) => {
+    it.each(["name", "career", "course", "otherCourse", "extracurricular", "academic", "external", "memo", "plan"] as const)("%s는 invalid이며 요청 0회다", async (field) => {
+      const db = fakeSupabase();
+      const saved = itemRoadmap();
+      const value = `가짜${character}내용`;
+      if (field === "name" || field === "career") saved[field] = value;
+      else if (field === "memo") saved.items[0].memo = value;
+      else if (field === "plan") saved.fiveYearPlan[4].text = value;
+      else if (field === "course") saved.items = [{ id: itemId, term: "1-1", completed: false, kind: field, courseCode: "FAKE-C", courseName: value, credits: 1, trackId: "FAKE-T" }];
+      else if (field === "otherCourse") saved.items = [{ id: itemId, term: "1-1", completed: false, kind: field, name: value, credits: 1 }];
+      else if (field === "external") saved.items = [{ id: itemId, term: "1-1", completed: false, kind: field, name: value, category: "기타" }];
+      else saved.items = [{ id: itemId, term: "1-1", completed: false, kind: field, name: value }];
+      await expect(db.repo.saveRoadmap(saved)).rejects.toEqual(new RoadmapStorageError("invalid"));
+      expect(db.requests).toEqual([]);
+      expect(db.tables).toEqual({});
+    });
   });
 
   it("대표 변경은 기존 false 후 새 true이고 없는 대표는 기존 값을 보존한다", async () => {
