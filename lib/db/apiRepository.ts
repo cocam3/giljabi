@@ -1,0 +1,53 @@
+import { z } from "zod";
+import { RoadmapStorageError, type RoadmapRepository } from "@/lib/roadmap/repository";
+import { nonCreditChecksSchema, profileSchema, roadmapSchema } from "@/lib/roadmap/schema";
+
+const listSchema = z.object({ roadmaps: z.array(roadmapSchema), primaryRoadmapId: z.string().min(1).nullable() });
+const errorSchema = z.object({ code: z.enum(["invalid", "not_found", "quota", "unavailable"]) });
+
+export function createApiRepository(fetchFn: typeof fetch = fetch): RoadmapRepository {
+  async function request(path: string, method = "GET", body?: unknown): Promise<Response> {
+    let response: Response;
+    try {
+      response = await fetchFn(`/api/me${path}`, {
+        method, credentials: "same-origin", cache: "no-store",
+        ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+      });
+    } catch { throw new RoadmapStorageError("unavailable"); }
+    if (!response.ok) {
+      let value: unknown;
+      try { value = await response.json(); } catch { throw new RoadmapStorageError("unavailable"); }
+      const error = errorSchema.safeParse(value);
+      throw new RoadmapStorageError(error.success ? error.data.code : "unavailable");
+    }
+    return response;
+  }
+
+  async function read<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+    const response = await request(path);
+    let value: unknown;
+    try { value = await response.json(); } catch { throw new RoadmapStorageError("unavailable"); }
+    const result = schema.safeParse(value);
+    if (!result.success) throw new RoadmapStorageError("invalid");
+    return result.data;
+  }
+
+  const roadmapPath = (id: string) => `/roadmaps/${encodeURIComponent(id)}`;
+  return {
+    getProfile: () => read("/profile", profileSchema.nullable()),
+    async saveProfile(profile) { await request("/profile", "PUT", profile); },
+    async listRoadmaps() { return (await read("/roadmaps", listSchema)).roadmaps; },
+    getRoadmap: (id) => read(roadmapPath(id), roadmapSchema.nullable()),
+    async saveRoadmap(roadmap) {
+      const result = roadmapSchema.safeParse(roadmap);
+      if (!result.success) throw new RoadmapStorageError("invalid");
+      await request(roadmapPath(result.data.id), "PUT", result.data);
+    },
+    async deleteRoadmap(id) { await request(roadmapPath(id), "DELETE"); },
+    async getPrimaryRoadmapId() { return (await read("/roadmaps", listSchema)).primaryRoadmapId; },
+    async setPrimaryRoadmap(id) { await request(`${roadmapPath(id)}/primary`, "POST"); },
+    getNonCreditChecks: () => read("/non-credit-checks", nonCreditChecksSchema),
+    async setNonCreditCheck(ruleId, done) { await request("/non-credit-checks", "PUT", { ruleId, done }); },
+    async clearAll() { await request("/data", "DELETE"); },
+  };
+}
