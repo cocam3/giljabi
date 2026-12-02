@@ -42,6 +42,48 @@ test.each(["https://evil.example", "www.evil.com", "<script>"])("위험한 label
   expect(run(output).dropped.label).toBe(1);
   expect(run(output).response.extracted).toEqual([]);
 });
+
+test.each(["https://evil.example/login", "FTP://evil.example", "www.evil.com", "evil.net", "evil.org", "evil.io", "evil.kr"])(
+  "원문에 있어도 URL이 든 인용 %s와 연결된 match·추천을 버린다", (url) => {
+    const quote = `SQL 분석 ${url}`;
+    const output = structuredClone(base);
+    output.extracted[0].quote = quote;
+    const { response, dropped } = applyGuardrail(output, buildCandidates(data).refMap, {
+      ...source, jobPosting: redact(quote).text,
+    });
+    expect(dropped).toMatchObject({ quote: 1, label: 0, match: 1, noMatches: 1 });
+    expect(response.extracted).toEqual([]);
+    expect(response.recommendations).toEqual([]);
+    expect(JSON.stringify(response)).not.toContain(url);
+  },
+);
+
+test("URL 인용 제거 뒤에도 원래 extracted_index로 안전한 인용을 연결한다", () => {
+  const output = structuredClone(base);
+  const url = "https://evil.example/login";
+  output.extracted = [{ label: "링크", quote: url }, { label: "분석", quote: "SQL" }];
+  output.recommendations[0].matches.push({ extracted_index: 1, competency_ref: "C1" });
+  const { response, dropped } = applyGuardrail(output, buildCandidates(data).refMap, {
+    ...source, jobPosting: redact(`SQL ${url}`).text,
+  });
+  expect(dropped).toMatchObject({ quote: 1, match: 1, noMatches: 0 });
+  expect(response.extracted).toEqual([{ label: "분석", quote: "SQL" }]);
+  expect(response.recommendations[0].reasons).toHaveLength(1);
+  expect(response.recommendations[0].reasons[0].posting_quote).toBe("SQL");
+  expect(JSON.stringify(response)).not.toContain(url);
+});
+
+test("URL이 없는 인용의 일반 괄호는 보존한다", () => {
+  const quote = "C++ <3년 경력>";
+  const output = structuredClone(base);
+  output.extracted[0].quote = quote;
+  const { response, dropped } = applyGuardrail(output, buildCandidates(data).refMap, {
+    ...source, jobTitle: redact(quote).text,
+  });
+  expect(dropped.quote).toBe(0);
+  expect(response.extracted[0].quote).toBe(quote);
+  expect(response.recommendations[0].reasons[0].posting_quote).toBe(quote);
+});
 test("중복 트랙은 첫 추천만 남긴다", () => {
   const output = structuredClone(base); output.recommendations.push({ ...output.recommendations[0], fit: "보통" });
   expect(run(output).dropped.duplicate).toBe(1);
