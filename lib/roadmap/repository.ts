@@ -1,6 +1,6 @@
 import type { NonCreditChecks, Profile, Roadmap } from "./schema";
 
-export type RoadmapStorageErrorCode = "invalid" | "not_found" | "quota" | "unavailable";
+export type RoadmapStorageErrorCode = "invalid" | "not_found" | "quota" | "unavailable" | "unauthorized";
 
 export class RoadmapStorageError extends Error {
   readonly code: RoadmapStorageErrorCode;
@@ -11,6 +11,7 @@ export class RoadmapStorageError extends Error {
       not_found: "선택한 로드맵을 찾을 수 없습니다.",
       quota: "저장 공간이 부족해 정보를 저장하지 못했습니다.",
       unavailable: "이 브라우저에서는 정보를 저장할 수 없습니다.",
+      unauthorized: "로그인이 풀렸습니다. 다시 로그인해 주세요.",
     };
     super(message ?? defaults[code]);
     this.name = "RoadmapStorageError";

@@ -111,12 +111,51 @@ T-004 형식 ↔ DB 행. 양방향 변환과 테스트.
 
 ---
 
-## 3부 — 화면 (`feat/T-028-plan-account`, 2부 + #31 + #33 merge 뒤)
-3부는 2부가 merge되고 T-006 1부(#31)·T-022(#33)가 main에 들어온 뒤 지시서를 다시 보고 시작한다. 그때 아래를 확정한다.
-- `components/roadmap/useRoadmapRepository.ts`(2junewoo): `/api/auth/me` 로 로그인 여부를 보고 로그인 중이면 `createApiRepository()`, 아니면 로컬 저장소. 불러오기 보고(`getLoadReport`)는 로컬일 때만 (#31 리뷰에서 말한 분리).
-- S20 카드: [복사하기](새 uuid, 이름 뒤 " 복사본", 40자 맞춤, 대표 아님, 비공개), [공개하기 / 공개 취소](로그인해야 됨, 공개되는 것·안 되는 것 안내 후 확인 — 공개 로드맵 보기는 T-029)
-- S01 계정: [구글로 로그인]/[로그아웃], 로그인 직후 이 기기에 로드맵이 있으면 "이 기기의 로드맵 N개를 계정에 올릴까요?" [올리기][나중에] (uuid 아닌 ID는 새 uuid로), 로그인 중 [내 계정 데이터 모두 지우기] (확인 후 `/api/me/data` DELETE)
-- 학교 계정(@hansung.ac.kr)만 받는 제한은 임솔 확인 뒤 별도 작업 (DECISIONS 2026-11-29)
+## 3부 — 화면 (`feat/T-028-plan-account`, 2부 #48 위 + main)
+> 2026-12-03 구체화: T-006 1부(#31)·T-022(#33)가 main에 들어와 화면 코드를 보고 정했다. 2junewoo의 열린 PR(#35·#36·#49)과 덜 부딪히게 **훅의 반환 모양을 바꾸지 않는** 방식으로 한다.
+
+### 8. 저장소 고르기 — `components/roadmap/useRoadmapRepository.ts` (2junewoo 파일, 이유: T-028 교체 지점으로 T-006에서 정한 곳)
+- 반환 타입은 지금 그대로(`LocalRoadmapRepository \| null`). 기존 호출부(`RoadmapList`·`NewRoadmapForm`·`ProfileClient`·#35의 `RoadmapEditor`)를 고치지 않아도 되게 한다.
+- 처음에 `GET /api/auth/me` 를 한 번 부른다. **답이 오기 전에는 `null`** (어느 저장소인지 모르는 채로 쓰지 않게).
+  - `loggedIn: true` → `createApiRepository()` 에 `getLoadReport: () => ({ recovered: false, droppedRoadmaps: 0 })` 를 붙여 돌려준다.
+  - `loggedIn: false`, 503(설정 없음), 네트워크 오류 → 지금처럼 로컬 저장소.
+- 새 훅 `useLocalRoadmapRepository()` (같은 파일): 로그인 여부와 상관없이 **항상 이 기기 저장소**. "이 기기" 동작(지우기·올리기)에만 쓴다.
+- 새 훅 `useAccountStatus()` (`components/account/useAccountStatus.ts`): `{ status: "loading" \| "loggedOut" \| "loggedIn" \| "unavailable", isAdmin, devMode }`. 위 훅과 같은 요청 결과를 나눠 쓴다(모듈 안 한 번만 요청, 로그인·로그아웃 뒤엔 새로 고침).
+
+### 9. S01 계정 — `app/me/AccountSection.tsx`(새), `app/me/ProfileClient.tsx`, `app/me/ClearDataSection.tsx`
+- `ClearDataSection` 은 **`useLocalRoadmapRepository()` 의 저장소만** 받게 바꾼다. 로그인 중에 "이 기기에 저장된 내 정보 모두 지우기"를 눌러 계정 데이터가 지워지는 일을 막는다 (2junewoo 파일, 이 이유를 PR에 적음).
+- `AccountSection` (S01 맨 위)
+  - 로그인 안 함: [구글로 로그인] → `/api/auth/login?next=/me`. 개발 서버(`devMode`)면 버튼 옆에 "개발용 가짜 로그인" 표시.
+  - 로그인 중: "로그인되어 있어요" + [로그아웃](`POST /api/auth/logout`, 폼). 이메일·이름은 보여 주지 않는다 (받지도 않음).
+  - **올리기**: 로그인 중이고 이 기기에 로드맵이 있으면 "이 기기의 로드맵 N개를 계정에 올릴까요?" [올리기] [나중에].
+    - [올리기]: `planUpload(local, account)` (아래 10번) 결과대로 계정 저장소에 저장. 기본 정보는 계정에 없을 때만 올린다. 비학점 체크는 계정에 없는 키만.
+    - 올린 뒤 "N개를 올렸어요. 이 기기의 로드맵은 그대로 있어요." 이 기기 데이터는 지우지 않는다.
+    - 이미 계정에 같은 id가 있는 로드맵은 건너뛰고 개수를 알려 준다 (덮어쓰지 않음).
+  - **[내 계정 데이터 모두 지우기]** (로그인 중만): 확인 문구 "계정에 저장된 기본 정보·로드맵 N개·5년 계획·비학점 체크가 지워져요. 로그인 계정은 남아요." → `DELETE /api/me/data`.
+
+### 10. S20 카드 — `components/roadmap/RoadmapList.tsx` (2junewoo 파일)
+- [복사하기]: `copyRoadmap(roadmap, makeId, now)` → 새 uuid(항목 id도 새로), 이름 뒤 " 복사본"(40자 맞춤, 글자 단위), 대표 아님, 비공개, 5년 계획 그대로. 저장 후 목록 새로 고침.
+- [공개하기 / 공개 취소]: **로그인 중에만** 보인다 (로그인 안 했으면 "공개하려면 로그인하세요" 안내 링크 → `/me`). 누르면 카드 안에 "공개되는 것: 트랙·희망 진로·학기별 항목 종류와 이름 / 공개되지 않는 것: 완료 여부·메모·학점 메모·졸업 후 5년 계획·내 기본 정보" + [공개하기][취소]. 확인하면 `isPublic: true` 로 저장. 공개 로드맵 보기는 T-029.
+- 카드에 "공개 중" 표시.
+
+### 11. 순수 함수 — `lib/db/accountView.ts`(새) + `tests/db/accountView.test.ts`
+- `copyRoadmap(roadmap, makeId, now)`: 위 규칙. 이름 경계(37·38·40자, 이모지).
+- `planUpload(localRoadmaps, accountRoadmaps)`: `{ toUpload, skipped }`. uuid가 아닌 id는 새 uuid로(항목 id 포함), `isPublic: false` 로.
+- `meResponseToStatus(response)`: `/api/auth/me` 응답 → 8번 `status`.
+
+### 3부 건드릴 파일
+- `components/roadmap/useRoadmapRepository.ts`, `components/roadmap/RoadmapList.tsx` (2junewoo 담당 — PR에 이유)
+- `components/account/useAccountStatus.ts`(새)
+- `app/me/AccountSection.tsx`(새), `app/me/ProfileClient.tsx`, `app/me/ClearDataSection.tsx` (2junewoo 담당 — PR에 이유)
+- `lib/db/accountView.ts`(새), `tests/db/accountView.test.ts`(새)
+
+### 3부 완료 조건
+- [ ] 키 없는 개발 서버: 로그인 안 한 상태로 로드맵 2개 → `/me` 에서 가짜 로그인 → "로드맵 2개를 올릴까요?" → [올리기] → `/plan` 에 2개(계정, 메모리 저장소) → 로그아웃하면 이 기기 2개가 그대로
+- [ ] 로그인 중 "이 기기 정보 지우기"가 계정 데이터를 지우지 않는다 (훅 분리, 수동 확인)
+- [ ] 복사하기·공개하기·공개 취소가 되고 새로 고침 뒤에도 남는다 (로그인 중)
+- [ ] 로그인 안 한 상태에서는 공개 버튼 대신 안내
+- [ ] 11번 테스트 전부, `npm run lint && npm run typecheck && npm test && npm run build` 통과
+- [ ] 375px 폭에서 S01·S20 가로 스크롤 없음
 
 ---
 
