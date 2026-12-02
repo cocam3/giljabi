@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
 import { safeNextPath } from "@/lib/db/auth";
+import { getBackendMode } from "@/lib/db/mode";
 import { createSupabaseServerClient } from "@/lib/db/server";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const headers = new Headers({ "Cache-Control": "no-store" });
+  if (getBackendMode() === "dev") {
+    return NextResponse.redirect(new URL("/", url.origin), { status: 302, headers });
+  }
+
   const supabase = await createSupabaseServerClient(headers);
   if (!supabase) {
     return NextResponse.json({ error: "서버 설정이 아직 없어요" }, { status: 503, headers });
