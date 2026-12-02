@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { findRequestSchema, findResponseSchema, type FindResponse } from "@/lib/ai/find/schemas";
-import { findErrorMessage, postingLength } from "@/lib/ai/find/view";
+import { findErrorMessage, postingLength, type FindResultContext } from "@/lib/ai/find/view";
 import FindResult from "./FindResult";
 
 const tabs = ["직무로 찾기", "채용공고로 찾기"];
@@ -15,7 +15,7 @@ export default function FindForm() {
   const [interests, setInterests] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<FindResponse | null>(null);
+  const [result, setResult] = useState<{ response: FindResponse; context: FindResultContext } | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const resultRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -50,6 +50,10 @@ export default function FindForm() {
     } : { jobPosting };
     const validation = findRequestSchema.safeParse(body);
     if (!validation.success) { setError(validation.error.issues[0].message); return; }
+    const context: FindResultContext = {
+      tab: tab === 0 ? "job" : "posting",
+      jobTitle: tab === 0 ? validation.data.jobTitle ?? "" : "",
+    };
     submitting.current = true;
     setPending(true);
     setError("");
@@ -69,7 +73,7 @@ export default function FindForm() {
       if (!response.ok) { setError(findErrorMessage(response.status, data)); return; }
       const parsed = findResponseSchema.safeParse(data);
       if (!parsed.success) { setError(findErrorMessage(response.status)); return; }
-      setResult(parsed.data);
+      setResult({ response: parsed.data, context });
     } catch {
       setError(findErrorMessage());
     } finally {
@@ -92,7 +96,7 @@ export default function FindForm() {
             </button>
           ))}
         </div>
-        <p id="find-privacy" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-950">이름·학번·연락처는 넣지 마세요. 개인정보로 보이는 부분은 가리고 분석해요. 입력한 공고·직무는 저장하지 않아요.</p>
+        <p id="find-privacy" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-950">이름·학번·연락처는 넣지 마세요. 개인정보로 보이는 부분은 가리고 분석해요. 입력한 공고는 저장하지 않아요. 로드맵을 만들면 직무는 희망 진로로 저장해요.</p>
         <form onSubmit={submit} aria-busy={pending} className="mt-6">
           <fieldset disabled={pending}>
             <legend className="sr-only">추천에 필요한 내용</legend>
@@ -122,7 +126,7 @@ export default function FindForm() {
         </form>
       </section>
       {result && <div ref={resultRef} tabIndex={-1} aria-label="추천 결과" className="rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">
-        <FindResult result={result} onEdit={editAgain} />
+        <FindResult result={result.response} context={result.context} onEdit={editAgain} />
       </div>}
     </div>
   );

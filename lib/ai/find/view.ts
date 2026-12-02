@@ -1,4 +1,34 @@
-import { failedMessage } from "./schemas";
+import type { NewRoadmapInput } from "@/lib/roadmap/view";
+import { failedMessage, type FindResponse } from "./schemas";
+
+export type FindResultContext = { tab: "job" | "posting"; jobTitle: string };
+
+function truncateText(text: string, maxLength: number): string {
+  let result = "";
+  // 저장소의 UTF-16 길이 제한을 지키면서 조합 이모지도 통째로 남긴다.
+  for (const { segment } of new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(text)) {
+    if (result.length + segment.length > maxLength) break;
+    result += segment;
+  }
+  return result;
+}
+
+export function roadmapInputFromRecommendation(
+  recommendation: FindResponse["recommendations"][number],
+  jobTitle: string | null,
+): NewRoadmapInput {
+  const suffix = " 로드맵";
+  const trackName = recommendation.track_name.trim();
+  const name = trackName.length + suffix.length <= 40
+    ? `${trackName}${suffix}`
+    : `${truncateText(trackName, 40 - suffix.length - 1)}…${suffix}`;
+  return {
+    name,
+    track1Id: recommendation.track_id,
+    track2Id: null,
+    career: truncateText(jobTitle?.trim() ?? "", 100),
+  };
+}
 
 export function formatCategory(category: string): string {
   const labels: Record<string, string> = { 전기: "전공기초", 전필: "전공필수", 전선: "전공선택" };

@@ -1,7 +1,46 @@
-import type { FindResponse } from "@/lib/ai/find/schemas";
-import { formatCategory, formatSemester, isLinkableSource } from "@/lib/ai/find/view";
+"use client";
 
-export default function TrackRecommendation({ recommendation }: { recommendation: FindResponse["recommendations"][number] }) {
+import { useRouter } from "next/navigation";
+import { useId, useRef, useState } from "react";
+import { useRoadmapRepository } from "@/components/roadmap/useRoadmapRepository";
+import type { FindResponse } from "@/lib/ai/find/schemas";
+import { formatCategory, formatSemester, isLinkableSource, roadmapInputFromRecommendation, type FindResultContext } from "@/lib/ai/find/view";
+import { createRoadmap, RoadmapStorageError, validateNewRoadmapInput } from "@/lib/roadmap";
+
+export default function TrackRecommendation({ recommendation, context }: { recommendation: FindResponse["recommendations"][number]; context: FindResultContext }) {
+  const router = useRouter();
+  const repository = useRoadmapRepository();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const submitting = useRef(false);
+  const errorId = useId();
+  const input = roadmapInputFromRecommendation(recommendation, context.tab === "job" ? context.jobTitle : null);
+  // 서버 후보에는 운영 중인 트랙만 있다. 검증에서 읽는 ID·상태만 전달하며
+  // 응답에 없는 주야간 등 학교 정보를 만들어 채우지 않는다.
+  const tracks = (recommendation.track_id.trim()
+    ? [{ track_id: recommendation.track_id, status: "운영" }]
+    : []) as Parameters<typeof validateNewRoadmapInput>[1];
+  const validation = validateNewRoadmapInput(input, tracks);
+  const validationError = validation.ok ? "" : Object.values(validation.errors).join(" ");
+  const error = validationError || saveError;
+
+  async function makeRoadmap() {
+    if (!repository || !validation.ok || submitting.current) return;
+    submitting.current = true;
+    setSaving(true);
+    setSaveError("");
+    try {
+      const roadmap = createRoadmap(input);
+      await repository.saveRoadmap(roadmap);
+      router.push(`/plan/${roadmap.id}`);
+    } catch (cause) {
+      setSaveError(cause instanceof RoadmapStorageError ? cause.message : "로드맵을 저장하지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      submitting.current = false;
+      setSaving(false);
+    }
+  }
+
   return (
     <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 [overflow-wrap:anywhere] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -30,7 +69,12 @@ export default function TrackRecommendation({ recommendation }: { recommendation
             : <span>{source}</span>}</li>)}
         </ul>
       </div>
-      <button type="button" disabled className="mt-6 min-h-12 w-full rounded-xl bg-slate-100 px-3 py-3 text-sm font-semibold text-slate-500">이 트랙으로 로드맵 만들기 <span className="block text-xs font-normal">준비 중</span></button>
+      <button type="button" onClick={() => void makeRoadmap()} disabled={!repository || !validation.ok || saving}
+        aria-busy={saving} aria-describedby={error ? errorId : undefined}
+        className="mt-6 min-h-12 w-full rounded-xl bg-emerald-800 px-3 py-3 text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">
+        {saving ? "만드는 중…" : "이 트랙으로 로드맵 만들기"}
+      </button>
+      {error && <p id={errorId} role="alert" className="mt-3 whitespace-pre-wrap text-sm text-red-800">{error}</p>}
     </article>
   );
 }
