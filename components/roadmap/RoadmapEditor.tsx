@@ -32,6 +32,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   const [targetTerm, setTargetTerm] = useState<TermKey>("1-1");
   const [duplicateMessage, setDuplicateMessage] = useState<string | null>(null);
   const [draggedItem, setDraggedItem] = useState<RoadmapItem | null>(null);
+  const [moveMessage, setMoveMessage] = useState("");
   const panelTrigger = useRef<HTMLElement | null>(null);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -184,7 +185,15 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     const data = active.data.current;
     if (data?.kind === "item" && typeof data.itemId === "string" && roadmap) {
       const target = dropTarget(roadmap, data.itemId, overValue(over));
-      if (target) void save(moveItem(roadmap, data.itemId, target.toTerm, target.toIndex));
+      const item = roadmap.items.find((entry) => entry.id === data.itemId);
+      if (!target || !item) {
+        setMoveMessage("");
+        return;
+      }
+      void save(moveItem(roadmap, data.itemId, target.toTerm, target.toIndex)).then(
+        (saved) => setMoveMessage(saved ? `${itemName(item)} 항목을 ${termLabel(target.toTerm)}로 옮겼어요` : `${itemName(item)} 항목을 옮기지 못했어요`),
+        () => setMoveMessage(`${itemName(item)} 항목을 옮기지 못했어요`),
+      );
       return;
     }
     // T-027 5부: 패널의 새 항목 넣기 분기 자리
@@ -219,11 +228,12 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     {error && !panelOpen && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {credits && <ProgressBars total={credits.total} />}
     {roadmap.items.length === 0 && !prefillDismissed && <PrefillPrompt available={hasTrackCourses} onFill={() => void fillCourses()} onStartEmpty={() => setPrefillDismissed(true)} />}
-    <DndContext id="roadmap-dnd" sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => { const id = active.data.current?.itemId; setDraggedItem(roadmap.items.find((item) => item.id === id) ?? null); }} onDragCancel={() => setDraggedItem(null)} onDragEnd={({ active, over }) => { finishDrag(active, over); setDraggedItem(null); }} accessibility={{
+    <p role="status" className="sr-only">{moveMessage}</p>
+    <DndContext id="roadmap-dnd" sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => { setMoveMessage(""); const id = active.data.current?.itemId; setDraggedItem(roadmap.items.find((item) => item.id === id) ?? null); }} onDragCancel={() => { setMoveMessage(""); setDraggedItem(null); }} onDragEnd={({ active, over }) => { finishDrag(active, over); setDraggedItem(null); }} accessibility={{
       announcements: {
         onDragStart: ({ active }) => { const id = active.data.current?.itemId; const item = roadmap.items.find((entry) => entry.id === id); return item ? `${itemName(item)} 항목을 잡았어요` : undefined; },
         onDragOver: ({ active, over }) => { const target = overValue(over); if (target?.kind === "item" && target.itemId === active.data.current?.itemId) return undefined; const term = target?.kind === "term" ? target.term : target?.kind === "item" ? roadmap.items.find((item) => item.id === target.itemId)?.term : undefined; return term ? `${termLabel(term)} 위에 있어요` : undefined; },
-        onDragEnd: ({ active, over }) => { const id = active.data.current?.itemId; const item = roadmap.items.find((entry) => entry.id === id); const target = dropTarget(roadmap, String(id ?? ""), overValue(over)); return item ? target ? `${itemName(item)} 항목을 ${termLabel(target.toTerm)}로 옮겼어요` : `${itemName(item)} 항목을 제자리에 놓았어요` : undefined; },
+        onDragEnd: ({ active, over }) => { const id = active.data.current?.itemId; const item = roadmap.items.find((entry) => entry.id === id); const target = dropTarget(roadmap, String(id ?? ""), overValue(over)); return item && !target ? `${itemName(item)} 항목을 제자리에 놓았어요` : undefined; },
         onDragCancel: () => "옮기기를 취소했어요",
       }, screenReaderInstructions: { draggable: "스페이스를 눌러 잡고 화살표로 옮긴 뒤 스페이스로 놓아요. Esc 를 누르면 취소해요." },
     }}>
