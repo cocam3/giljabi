@@ -13,6 +13,15 @@ export class FindError extends Error {
 }
 
 export const failedMessage = "추천을 만들지 못했어요. 잠시 뒤 다시 해 주세요";
+export const requestMessages = {
+  invalidFormat: "입력 형식을 확인해 주세요",
+  empty: "빈 값은 입력할 수 없어요",
+  tooLong: "입력이 너무 길어요",
+  bodyTooLarge: "입력 내용이 너무 길어요",
+  required: "희망 직무나 채용공고 중 하나는 입력해 주세요",
+  interestsMax: "관심 분야는 5개까지 적을 수 있어요",
+} as const;
+
 export function cleanText(value: string): string {
   return Array.from(value).filter((char) => {
     const code = char.codePointAt(0)!;
@@ -21,15 +30,15 @@ export function cleanText(value: string): string {
 }
 
 const inputText = (max?: number) => z.string().transform(cleanText)
-  .refine((value) => Array.from(value).length >= 1, "빈 값은 입력할 수 없어요")
-  .refine((value) => max === undefined || Array.from(value).length <= max, "입력이 너무 길어요");
+  .refine((value) => Array.from(value).length >= 1, requestMessages.empty)
+  .refine((value) => max === undefined || Array.from(value).length <= max, requestMessages.tooLong);
 
 export const findRequestSchema = z.strictObject({
   jobTitle: inputText(50).optional(),
   jobPosting: inputText().optional(),
-  interests: z.array(inputText(20)).max(5).optional(),
+  interests: z.array(inputText(20)).max(5, requestMessages.interestsMax).optional(),
 }).refine((value) => value.jobTitle || value.jobPosting, {
-  message: "희망 직무나 채용공고 중 하나는 입력해 주세요",
+  message: requestMessages.required,
 }).transform((value) => {
   const truncated = Array.from(value.jobPosting ?? "").length > 5000;
   return {
