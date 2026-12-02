@@ -1,0 +1,114 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Course, Track } from "@/lib/data/schemas";
+import { addItem, moveItem, removeItem, setCompleted, updateItemMemo, updateRoadmapInfo, type Profile, type Roadmap, type RoadmapItem } from "@/lib/roadmap";
+import type { TermKey } from "@/lib/roadmap/terms";
+import { recommendedCourseItems } from "@/lib/roadmap";
+import { summarizeCredits } from "@/lib/rules";
+import ProgressBars from "./ProgressBars";
+import TermGrid from "./TermGrid";
+import PrefillPrompt from "./PrefillPrompt";
+import { useRoadmapRepository } from "./useRoadmapRepository";
+
+export default function RoadmapEditor({ roadmapId, courses, tracks, rulesMissing }: { roadmapId: string; courses: Course[]; tracks: Track[]; rulesMissing: boolean }) {
+  const repository = useRoadmapRepository();
+  const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [saveStatus, setSaveStatus] = useState("이 기기에 저장됨");
+  const [loadMessages, setLoadMessages] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const [undo, setUndo] = useState<{ roadmap: Roadmap; label: string } | null>(null);
+  const [prefillDismissed, setPrefillDismissed] = useState(false);
+
+  const refresh = useCallback(async () => {
+    if (!repository) return;
+    const [found, savedProfile] = await Promise.all([repository.getRoadmap(roadmapId), repository.getProfile()]);
+    setRoadmap(found);
+    setProfile(savedProfile);
+    const report = repository.getLoadReport();
+    setLoadMessages([report.recovered ? "저장된 로드맵 일부를 읽지 못했어요." : "", report.storageUnavailable ? "이 브라우저에서는 저장되지 않아요." : ""].filter(Boolean));
+    setLoaded(true);
+  }, [repository, roadmapId]);
+
+  useEffect(() => { queueMicrotask(() => { void refresh(); }); }, [refresh]);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
+
+  const credits = useMemo(() => roadmap ? summarizeCredits(roadmap, courses) : null, [roadmap, courses]);
+
+  async function save(next: Roadmap, previous = roadmap, clearUndo = true) {
+    if (!repository || !previous) return;
+    if (clearUndo) setUndo(null);
+    setRoadmap(next);
+    setSaveStatus("저장 중…");
+    setError("");
+    try {
+      await repository.saveRoadmap(next);
+      setSaveStatus("이 기기에 저장됨");
+    } catch (cause) {
+      setRoadmap(previous);
+      setSaveStatus("저장하지 못했어요");
+      setError(cause instanceof Error ? cause.message : "저장하지 못했어요.");
+    }
+  }
+
+  function remove(item: RoadmapItem) {
+    if (!roadmap) return;
+    const old = roadmap;
+    setUndo({ roadmap: old, label: item.kind === "course" ? item.courseName : item.name });
+    void save(removeItem(roadmap, item.id), old, false);
+  }
+
+  async function restore() {
+    if (!undo || !repository) return;
+    const previous = roadmap;
+    setRoadmap(undo.roadmap);
+    setUndo(null);
+    setSaveStatus("저장 중…");
+    try { await repository.saveRoadmap(undo.roadmap); setSaveStatus("이 기기에 저장됨"); }
+    catch (cause) { if (previous) setRoadmap(previous); setSaveStatus("저장하지 못했어요"); setError(cause instanceof Error ? cause.message : "저장하지 못했어요."); }
+  }
+
+  async function fillCourses() {
+    if (!roadmap || !repository) return;
+    let next = roadmap;
+    const inputs = recommendedCourseItems(courses, roadmap.track1Id, () => crypto.randomUUID());
+    for (const input of inputs) {
+      const result = addItem(next, input);
+      if (result.ok) next = result.roadmap;
+    }
+    await save(next, roadmap);
+  }
+
+  if (!loaded) return <p className="py-10 text-sm text-slate-600">로드맵을 불러오는 중…</p>;
+  if (!roadmap) return <section className="rounded-xl border border-slate-200 p-6"><p className="font-semibold">로드맵을 찾을 수 없어요</p><Link href="/plan" className="mt-3 inline-block text-emerald-800 underline">내 로드맵 목록으로</Link></section>;
+
+  const track1 = tracks.find((track) => track.track_id === roadmap.track1Id);
+  const track2 = roadmap.track2Id ? tracks.find((track) => track.track_id === roadmap.track2Id) : null;
+  const hasTrackCourses = courses.some((course) => course.track_id === roadmap.track1Id);
+  return <div className="grid min-w-0 gap-5">
+    {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요</p>}
+    {loadMessages.map((message) => <p key={message} className="text-sm text-amber-800">{message}</p>)}
+    {profile === null && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">입학년도와 지금 학기를 입력하면 지난 학기 완료 체크를 할 수 있어요 <Link href="/me" className="font-semibold text-emerald-800 underline">기본 정보 입력</Link></p>}
+    <header className="grid min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-start">
+      <div className="min-w-0"><h1 className="break-words text-2xl font-bold">{roadmap.name}</h1><p className="mt-2 break-words text-sm text-slate-700">1트랙: {track1?.name ?? `${roadmap.track1Id} · 트랙 데이터 없음`}</p><p className="break-words text-sm text-slate-700">2트랙: {roadmap.track2Id ? track2?.name ?? `${roadmap.track2Id} · 트랙 데이터 없음` : "아직 미정"}</p>{roadmap.career && <p className="break-words text-sm text-slate-700">희망 진로: {roadmap.career}</p>}</div>
+      <p role="status" className="text-xs text-slate-600">{saveStatus}</p>
+      <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => void save(updateRoadmapInfo(roadmap, { showSeasonal: event.target.checked }))} className="size-4 accent-emerald-800" />계절학기 칸 보이기</label>
+    </header>
+    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    {credits && <ProgressBars total={credits.total} />}
+    {roadmap.items.length === 0 && !prefillDismissed && <PrefillPrompt available={hasTrackCourses} onFill={() => void fillCourses()} onStartEmpty={() => setPrefillDismissed(true)} />}
+    {credits && <TermGrid roadmap={roadmap} profile={profile} credits={credits}
+      onComplete={(itemId, completed) => { const item = roadmap.items.find((entry) => entry.id === itemId); if (item) void save(setCompleted(roadmap, itemId, completed)); }}
+      rulesMissing={rulesMissing}
+      onMove={(itemId, term: TermKey) => void save(moveItem(roadmap, itemId, term, Number.MAX_SAFE_INTEGER))}
+      onRemove={remove} onMemo={(itemId, memo) => void save(updateItemMemo(roadmap, itemId, memo))} />}
+    {undo && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 truncate">{undo.label}을 뺐어요</span><button type="button" onClick={() => void restore()} className="shrink-0 rounded border border-white/50 px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
+  </div>;
+}
