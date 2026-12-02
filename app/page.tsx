@@ -43,6 +43,9 @@ export default function Home() {
           </Link>
         ))}
       </nav>
+      <p className="mt-6 text-center text-sm">
+        <Link href="/me" className="text-emerald-800 underline underline-offset-4">기본 정보 (입학년도·지금 학기)</Link>
+      </p>
     </main>
   );
 }
