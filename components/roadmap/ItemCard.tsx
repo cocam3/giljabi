@@ -34,7 +34,6 @@ export default function ItemCard({ item, status, credit, needsCheck, shared, rul
   function closeMenu(restoreFocus = false) {
     setMenuOpen(false);
     setMoveOpen(false);
-    setMemoOpen(false);
     if (restoreFocus) menuButtonRef.current?.focus();
   }
 
@@ -53,9 +52,9 @@ export default function ItemCard({ item, status, credit, needsCheck, shared, rul
       <div className="relative shrink-0">
         <button ref={menuButtonRef} type="button" aria-haspopup="true" aria-expanded={menuOpen} aria-label={`${item.kind === "course" ? item.courseName : item.name} 메뉴`} onClick={() => { if (menuOpen) closeMenu(); else setMenuOpen(true); }} className="rounded-md border px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">메뉴</button>
         {menuOpen && <div role="menu" className="absolute right-0 top-9 z-10 grid min-w-32 gap-1 rounded-lg border bg-white p-2 shadow-lg">
-          {!moveOpen && !memoOpen && <>
+          {!moveOpen && <>
             <button type="button" role="menuitem" onClick={() => setMoveOpen(true)} className="rounded px-2 py-1 text-left text-sm hover:bg-slate-50">옮기기</button>
-            {(item.kind === "external" || item.kind === "otherCourse") && <button type="button" role="menuitem" onClick={() => { setMemo(item.memo ?? ""); setMemoOpen(true); setMenuOpen(false); }} className="rounded px-2 py-1 text-left text-sm hover:bg-slate-50">메모</button>}
+            {(item.kind === "external" || item.kind === "otherCourse") && <button type="button" role="menuitem" onClick={() => { if (!memoOpen) { setMemo(item.memo ?? ""); setMemoOpen(true); } closeMenu(); }} className="rounded px-2 py-1 text-left text-sm hover:bg-slate-50">메모</button>}
             <button type="button" role="menuitem" onClick={() => { closeMenu(); onRemove(); }} className="rounded px-2 py-1 text-left text-sm text-red-700 hover:bg-red-50">빼기</button>
           </>}
           {moveOpen && <><p className="px-2 text-xs font-semibold">학기 고르기</p>{targetTerms.map((term) => <button key={term} type="button" role="menuitem" disabled={term === item.term} onClick={() => { onMove(term); closeMenu(); }} className="rounded px-2 py-1 text-left text-xs hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-500">{termLabel(term)}{term === item.term ? " (지금 여기)" : ""}</button>)}</>}
