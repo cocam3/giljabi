@@ -25,7 +25,15 @@ export interface RedactedInput {
 
 // 사용자 입력이 경계 태그를 만들 수 없게 한다. 나머지 텍스트는 인용 검증을 위해 보존한다.
 function stripTags(text: RedactedText): RedactedText {
-  return redact(text.replace(/<\s*\/?\s*(?:candidates|job_title|job_posting|interests)\b[^>]*>/gi, "")).text;
+  const boundaryTag = /[<＜]\s*[/／]?\s*(?:candidates|job_title|job_posting|interests)\b(?:[^>＞\r\n\u2028\u2029]*[>＞])?/gi;
+  let stripped: string = text;
+  for (let attempt = 0; attempt < text.length; attempt++) {
+    const next = stripped.replace(boundaryTag, "");
+    if (next === stripped) return redact(stripped).text;
+    stripped = next;
+  }
+  // 반복 상한에 닿아도 남은 여는 괄호로 경계 태그를 만들 수 없게 한다.
+  return redact(stripped.replace(/[<＜]/g, "")).text;
 }
 
 export function buildPrompt(candidates: Candidates, input: RedactedInput) {

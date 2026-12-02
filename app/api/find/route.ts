@@ -7,7 +7,7 @@ import { buildCandidates } from "@/lib/ai/find/candidates";
 import { applyGuardrail, assertNoLeak } from "@/lib/ai/find/guardrail";
 import { buildPrompt } from "@/lib/ai/find/prompt";
 import { redact } from "@/lib/ai/find/redact";
-import { aiFindJsonSchema, aiFindOutputSchema, failedMessage, FindError, findRequestSchema, notices } from "@/lib/ai/find/schemas";
+import { aiFindJsonSchema, aiFindOutputSchema, failedMessage, FindError, findRequestSchema, notices, requestMessages } from "@/lib/ai/find/schemas";
 
 let rulesPromise: ReturnType<typeof loadFindRules> | undefined;
 function getRules() {
@@ -28,7 +28,7 @@ async function readBody(request: Request): Promise<string> {
       length += Array.from(text).length;
       if (length > 50_000) {
         await reader.cancel();
-        throw new FindError(413, "body_too_large", "입력 내용이 너무 길어요");
+        throw new FindError(413, "body_too_large", requestMessages.bodyTooLarge);
       }
       body += text;
       if (done) return body;
@@ -50,10 +50,14 @@ export async function POST(request: Request) {
     try { raw = JSON.parse(body); }
     catch (error) {
       if (!(error instanceof SyntaxError)) throw error;
-      throw new FindError(400, "invalid_json", "입력 형식을 확인해 주세요");
+      throw new FindError(400, "invalid_json", requestMessages.invalidFormat);
     }
     const parsed = findRequestSchema.safeParse(raw);
-    if (!parsed.success) throw new FindError(400, "invalid_input", parsed.error.issues[0].message);
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message;
+      const knownMessage = Object.values(requestMessages).some((value) => value === message);
+      throw new FindError(400, "invalid_input", knownMessage && message ? message : requestMessages.invalidFormat);
+    }
     const input = parsed.data;
     const jobTitle = redact(input.jobTitle ?? "");
     const jobPosting = redact(input.jobPosting ?? "");
