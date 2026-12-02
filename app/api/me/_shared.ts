@@ -8,7 +8,7 @@ import { RoadmapStorageError, type RoadmapRepository, type RoadmapStorageErrorCo
 const headers = { "Cache-Control": "no-store" };
 const bodyLimit = 200 * 1024;
 const errorStatus: Record<RoadmapStorageErrorCode, number> = {
-  invalid: 400, not_found: 404, quota: 413, unavailable: 503,
+  invalid: 400, not_found: 404, quota: 413, unavailable: 503, unauthorized: 401,
 };
 
 export type RoadmapContext = { params: Promise<{ id: string }> };
@@ -68,7 +68,7 @@ export async function withRepository(
   try {
     if (getBackendMode() === "none") throw new RoadmapStorageError("unavailable");
     const userId = await getCurrentUserId();
-    if (!userId) return errorResponse(401, "unauthorized", "로그인이 필요해요");
+    if (!userId) return errorResponse(401, "unauthorized", new RoadmapStorageError("unauthorized").message);
     const writing = ["PUT", "POST", "DELETE"].includes(request.method);
     const origin = request.headers.get("origin");
     // Origin 없는 curl 등은 허용하고, 브라우저가 보낸 다른 출처는 거절한다.
