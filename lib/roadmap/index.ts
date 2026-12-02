@@ -1,4 +1,5 @@
 export * from "./schema";
+export * from "./profileForm";
 export * from "./terms";
 export * from "./ops";
 export type { RoadmapRepository } from "./repository";
