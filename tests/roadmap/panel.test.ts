@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Course } from "@/lib/data/schemas";
-import { addItem, createRoadmap } from "@/lib/roadmap";
-import { coursePanelRows, courseRowToItemInput, validateOtherCourseInput } from "@/lib/roadmap/panel";
+import type { Course, MicroDegree } from "@/lib/data/schemas";
+import { addItem, createRoadmap, roadmapSchema } from "@/lib/roadmap";
+import { coursePanelRows, courseRowToItemInput, microDegreeGroups, validateExternalInput, validateNameInput, validateOtherCourseInput } from "@/lib/roadmap/panel";
 
 const course = (trackId: string, code: string, name: string, year: number, semester: number): Course => ({
   track_id: trackId, course_code: code, course_name: name, year, semester, category: "전선", credits: 3,
@@ -113,5 +113,93 @@ describe("validateOtherCourseInput", () => {
     const result = validateOtherCourseInput({ name: "", credits: "3." });
     expect(result.ok).toBe(false);
     if (!result.ok) { expect(result.errors.name).toBeDefined(); expect(result.errors.credits).toBeDefined(); }
+  });
+});
+
+const md = (patch: Partial<MicroDegree> = {}): MicroDegree => ({ md_id: "FAKE-MD1", name: "가짜 제도", type: "가짜 종류", needs_application: false, course_name: "가짜 과목", credits: 3, source: "가짜 출처", as_of: "2026-01-01", ...patch });
+describe("microDegreeGroups", () => {
+  it("groups rows, preserves course order and first-seen group order", () => {
+    expect(microDegreeGroups([md(), md({ course_name: "가짜 둘" }), md({ md_id: "FAKE-MD2", name: "가짜 제도 둘" })])).toEqual([
+      expect.objectContaining({ mdId: "FAKE-MD1", courses: [{ courseName: "가짜 과목", credits: 3 }, { courseName: "가짜 둘", credits: 3 }] }),
+      expect.objectContaining({ mdId: "FAKE-MD2" }),
+    ]);
+  });
+  it("returns an empty array for no rows", () => { expect(microDegreeGroups([])).toEqual([]); });
+  it.each([
+    [md({ name: "가짜 다른 이름" }), "name"], [md({ type: "가짜 다른 종류" }), "type"], [md({ needs_application: true }), "needsApplication"],
+  ] as const)("flags inconsistent %s values", (changed, field) => {
+    const [group] = microDegreeGroups([md(), changed]);
+    expect(group.inconsistent).toBe(true);
+    expect(group[field]).toBe(field === "name" ? "가짜 제도" : field === "type" ? "가짜 종류" : false);
+  });
+  it("keeps consistent groups consistent", () => { expect(microDegreeGroups([md(), md()])[0].inconsistent).toBe(false); });
+});
+
+describe("validateNameInput", () => {
+  it("trims valid names", () => { expect(validateNameInput({ name: " 가짜 이름 " })).toEqual({ ok: true, value: { name: "가짜 이름" } }); });
+  it.each(["", "   "]) ("rejects blank name %j", (name) => { expect(validateNameInput({ name }).ok).toBe(false); });
+  it("accepts 100 characters and rejects 101", () => { expect(validateNameInput({ name: "가".repeat(100) }).ok).toBe(true); expect(validateNameInput({ name: "가".repeat(101) }).ok).toBe(false); });
+});
+
+describe("validateExternalInput", () => {
+  it("trims valid name and memo", () => { expect(validateExternalInput({ category: "기타", name: " 가짜 활동 ", memo: " 메모 " })).toEqual({ ok: true, value: { category: "기타", name: "가짜 활동", memo: "메모" } }); });
+  it.each([["", "가짜 이름", "category"], ["없는 종류", "가짜 이름", "category"]] as const)("rejects invalid category %j", (category, name, key) => {
+    const result = validateExternalInput({ category, name, memo: "" });
+    expect(result.ok === false && Object.keys(result.errors)).toEqual([key]);
+  });
+  it("rejects an empty or whitespace-only name", () => {
+    for (const name of ["", "   "]) {
+      const result = validateExternalInput({ category: "기타", name, memo: "" });
+      expect(result.ok === false && Object.keys(result.errors)).toEqual(["name"]);
+    }
+  });
+  it("accepts a 100-character name and rejects 101", () => {
+    expect(validateExternalInput({ category: "기타", name: "가".repeat(100), memo: "" }).ok).toBe(true);
+    const result = validateExternalInput({ category: "기타", name: "가".repeat(101), memo: "" });
+    expect(result.ok === false && Object.keys(result.errors)).toEqual(["name"]);
+  });
+  it("accepts 200 memo characters and rejects 201", () => {
+    expect(validateExternalInput({ category: "인턴", name: "가짜", memo: "가".repeat(200) }).ok).toBe(true);
+    const result = validateExternalInput({ category: "인턴", name: "가짜", memo: "가".repeat(201) });
+    expect(result.ok === false && Object.keys(result.errors)).toEqual(["memo"]);
+  });
+  it("reports category, name, and memo errors together", () => {
+    const result = validateExternalInput({ category: "없는 종류", name: " ", memo: "가".repeat(201) });
+    expect(result.ok === false && Object.keys(result.errors).sort()).toEqual(["category", "memo", "name"]);
+  });
+  it("omits empty and whitespace-only memo", () => {
+    for (const memo of ["", "  "]) {
+      const result = validateExternalInput({ category: "기타", name: "가짜", memo });
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error("검사 실패");
+      expect("memo" in result.value).toBe(false);
+    }
+  });
+  it("accepts validated items for all requested kinds through addItem and roadmapSchema", () => {
+    const name = validateNameInput({ name: "가짜 직접 입력" });
+    const external = validateExternalInput({ category: "기타", name: "가짜 교외활동", memo: "가짜 메모" });
+    expect(name.ok).toBe(true);
+    expect(external.ok).toBe(true);
+    if (!name.ok || !external.ok) throw new Error("검사 실패");
+
+    const extracurricular = addItem(createPlan(), { id: "FAKE-EXTRA", term: "1-1", completed: false, kind: "extracurricular", ...name.value });
+    expect(extracurricular.ok).toBe(true);
+    if (!extracurricular.ok) throw new Error("검사 실패");
+    const extracurricularItems = roadmapSchema.parse(extracurricular.roadmap).items;
+    expect(extracurricularItems).toContainEqual(expect.objectContaining({ kind: "extracurricular", name: "가짜 직접 입력" }));
+    const extracurricularItem = extracurricularItems.find((item) => item.id === "FAKE-EXTRA");
+    expect(extracurricularItem?.kind === "extracurricular" && "programId" in extracurricularItem).toBe(false);
+
+    for (const mdId of [undefined, "FAKE-MD"]) {
+      const item = { id: `FAKE-ACA-${mdId ?? "NONE"}`, term: "1-1" as const, completed: false, kind: "academic" as const, ...name.value, ...(mdId ? { mdId } : {}) };
+      const added = addItem(createPlan(), item);
+      expect(added.ok).toBe(true);
+      if (!added.ok) throw new Error("검사 실패");
+      expect(roadmapSchema.parse(added.roadmap).items).toContainEqual(expect.objectContaining(item));
+    }
+    const addedExternal = addItem(createPlan(), { id: "FAKE-EXT", term: "1-1", completed: false, kind: "external", ...external.value });
+    expect(addedExternal.ok).toBe(true);
+    if (!addedExternal.ok) throw new Error("검사 실패");
+    expect(roadmapSchema.parse(addedExternal.roadmap).items).toContainEqual(expect.objectContaining({ kind: "external", category: "기타", name: "가짜 교외활동", memo: "가짜 메모" }));
   });
 });

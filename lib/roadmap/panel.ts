@@ -1,4 +1,4 @@
-import type { Course } from "@/lib/data/schemas";
+import type { Course, MicroDegree } from "@/lib/data/schemas";
 import type { Roadmap, RoadmapItemInput } from "./schema";
 import { TERM_ORDER, type TermKey } from "./terms";
 
@@ -12,6 +12,48 @@ export interface CoursePanelRow {
 }
 
 export interface CoursePanelGroup { trackId: string; hasData: boolean; rows: CoursePanelRow[] }
+
+export interface MicroDegreeGroup {
+  mdId: string; name: string; type: string; needsApplication: boolean;
+  source: string; asOf: string; inconsistent: boolean;
+  courses: { courseName: string; credits: number }[];
+}
+
+export const EXTERNAL_CATEGORIES = ["어학시험", "자격증", "인턴", "대외활동", "기타"] as const;
+export type ExternalCategory = (typeof EXTERNAL_CATEGORIES)[number];
+
+export function microDegreeGroups(rows: readonly MicroDegree[]): MicroDegreeGroup[] {
+  const groups = new Map<string, MicroDegreeGroup>();
+  for (const row of rows) {
+    const group = groups.get(row.md_id);
+    if (group) {
+      if (group.name !== row.name || group.type !== row.type || group.needsApplication !== row.needs_application) group.inconsistent = true;
+      group.courses.push({ courseName: row.course_name, credits: row.credits });
+    } else groups.set(row.md_id, { mdId: row.md_id, name: row.name, type: row.type, needsApplication: row.needs_application, source: row.source, asOf: row.as_of, inconsistent: false, courses: [{ courseName: row.course_name, credits: row.credits }] });
+  }
+  return [...groups.values()];
+}
+
+export function validateNameInput(input: { name: string }): { ok: true; value: { name: string } } | { ok: false; errors: Partial<Record<"name", string>> } {
+  const name = input.name.trim();
+  if (!name) return { ok: false, errors: { name: "이름을 입력해 주세요." } };
+  if (name.length > 100) return { ok: false, errors: { name: "이름은 100자까지 입력할 수 있어요." } };
+  return { ok: true, value: { name } };
+}
+
+export function validateExternalInput(input: { category: string; name: string; memo: string }): { ok: true; value: { category: ExternalCategory; name: string; memo?: string } } | { ok: false; errors: Partial<Record<"category" | "name" | "memo", string>> } {
+  const errors: Partial<Record<"category" | "name" | "memo", string>> = {};
+  const name = input.name.trim();
+  const memo = input.memo.trim();
+  if (!(EXTERNAL_CATEGORIES as readonly string[]).includes(input.category)) errors.category = "종류를 골라 주세요.";
+  if (!name) errors.name = "이름을 입력해 주세요.";
+  else if (name.length > 100) errors.name = "이름은 100자까지 입력할 수 있어요.";
+  if (memo.length > 200) errors.memo = "메모는 200자까지 입력할 수 있어요.";
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const value: { category: ExternalCategory; name: string; memo?: string } = { category: input.category as ExternalCategory, name };
+  if (memo) value.memo = memo;
+  return { ok: true, value };
+}
 
 export function coursePanelRows(courses: readonly Course[], roadmap: Roadmap, options: { targetTerm: TermKey; query: string }): CoursePanelGroup[] {
   const trackIds = roadmap.track2Id === null ? [roadmap.track1Id] : [roadmap.track1Id, roadmap.track2Id];
