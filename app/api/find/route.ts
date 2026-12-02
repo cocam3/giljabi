@@ -1,15 +1,17 @@
 // 서버 전용 API. 입력 원문·SDK 오류 객체는 기록하거나 저장하지 않는다.
-import { loadRules, RulesValidationError, type RuleData } from "@/lib/data";
+import { RulesValidationError, type RuleData } from "@/lib/data";
 import { generateStructured } from "@/lib/ai/client";
+import { devAiNotice, isDevFallbackAllowed, loadFindRules } from "@/lib/ai/find/devFallback";
+import { generateDevStructured } from "@/lib/ai/find/devClient";
 import { buildCandidates } from "@/lib/ai/find/candidates";
 import { applyGuardrail, assertNoLeak } from "@/lib/ai/find/guardrail";
 import { buildPrompt } from "@/lib/ai/find/prompt";
 import { redact } from "@/lib/ai/find/redact";
 import { aiFindJsonSchema, aiFindOutputSchema, failedMessage, FindError, findRequestSchema, notices } from "@/lib/ai/find/schemas";
 
-let rulesPromise: Promise<RuleData> | undefined;
+let rulesPromise: ReturnType<typeof loadFindRules> | undefined;
 function getRules() {
-  rulesPromise ??= loadRules();
+  rulesPromise ??= loadFindRules();
   return rulesPromise;
 }
 
@@ -58,9 +60,15 @@ export async function POST(request: Request) {
     const interests = (input.interests ?? []).map(redact);
     const inputNotices: string[] = [...input.notices];
     if ([jobTitle, jobPosting, ...interests].some((value) => value.changed)) inputNotices.push(notices.redacted);
-    if (!process.env.GEMINI_API_KEY) throw new FindError(503, "not_configured", "AI 기능이 아직 설정되지 않았어요");
+    const useDevAi = !process.env.GEMINI_API_KEY && isDevFallbackAllowed();
+    if (!process.env.GEMINI_API_KEY && !useDevAi) throw new FindError(503, "not_configured", "AI 기능이 아직 설정되지 않았어요");
     let rules: RuleData;
-    try { rules = await getRules(); }
+    try {
+      const loaded = await getRules();
+      rules = loaded.rules;
+      inputNotices.unshift(...loaded.notices);
+      if (useDevAi) inputNotices.push(devAiNotice);
+    }
     catch (error) {
       if (!(error instanceof RulesValidationError)) throw error;
       const missing = error.issues.some((issue) => issue.message === "파일이 없습니다");
@@ -75,7 +83,8 @@ export async function POST(request: Request) {
       jobTitle: jobTitle.text, jobPosting: jobPosting.text, interests: interests.map((value) => value.text),
     });
     for (let attempt = 0; attempt < 2; attempt++) {
-      const result = await generateStructured({ system: prompt.system, user: prompt.user, jsonSchema: aiFindJsonSchema });
+      const result = useDevAi ? generateDevStructured(candidates, prompt.source)
+        : await generateStructured({ system: prompt.system, user: prompt.user, jsonSchema: aiFindJsonSchema });
       if (result.stopReason !== "STOP") {
         const knownReasons = ["MAX_TOKENS", "refusal", "SAFETY", "RECITATION", "CONTINUATION", "missing_finish_reason"];
         const reason = knownReasons.includes(result.stopReason) ? result.stopReason : "other";
