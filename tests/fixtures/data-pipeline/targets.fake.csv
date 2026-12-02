@@ -1,0 +1,2 @@
+track_id,name,college,day_night,status,curriculum_url,requirements_url,note
+fake-track,가짜트랙,가짜대학,주간,운영,https://www.hansung.ac.kr/fake/curriculum,https://www.hansung.ac.kr/fake/requirements,
