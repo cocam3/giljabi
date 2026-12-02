@@ -86,6 +86,22 @@ test("잘못된 JSON과 입력은 400이다", async () => {
   expect((await post({})).status).toBe(400);
   expect(mocks.generate).not.toHaveBeenCalled();
 });
+
+test.each([
+  { input: { jobTitle: "직무", interests: Array(6).fill("관심") }, message: "관심 분야는 5개까지 적을 수 있어요" },
+  { input: { jobTitle: 123 }, message: "입력 형식을 확인해 주세요" },
+  { input: { jobTitle: "직무", unknown: "알 수 없는 필드" }, message: "입력 형식을 확인해 주세요" },
+  { input: { jobTitle: "직무", interests: [123] }, message: "입력 형식을 확인해 주세요" },
+  { input: {}, message: "희망 직무나 채용공고 중 하나는 입력해 주세요" },
+  { input: { jobTitle: " " }, message: "빈 값은 입력할 수 없어요" },
+  { input: { jobTitle: "가".repeat(51) }, message: "입력이 너무 길어요" },
+])("잘못된 입력에 한국어 문구만 반환한다: $input", async ({ input, message }) => {
+  const response = await post(input);
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({ error: message });
+  expect(mocks.load).not.toHaveBeenCalled();
+  expect(mocks.generate).not.toHaveBeenCalled();
+});
 test("스키마 실패만 한 번 재시도하고 성공하면 정상 응답한다", async () => {
   mocks.generate.mockResolvedValueOnce(result({ bad: true }));
   expect((await post()).status).toBe(200);

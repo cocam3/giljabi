@@ -12,6 +12,7 @@ export function assertNoLeak(output: unknown): void {
 }
 const normalizeQuote = (value: string) => value.trim().replace(/\r\n?/g, "\n");
 const unsafeLabel = /[<>]|(?:[a-z][a-z\d+.-]*:\/\/)|www\.|\b[a-z\d-]+\.(?:com|net|org|io|example|kr)\b/i;
+const unsafeQuoteUrl = /(?:[a-z][a-z\d+.-]*:\/\/)|www\.|\b[a-z\d-]+\.(?:com|net|org|io|example|kr)\b/i;
 
 export function applyGuardrail(output: AiFindOutput, refMap: RefMap, source: RedactedInput, inputNotices: string[] = []) {
   assertNoLeak(output);
@@ -20,7 +21,7 @@ export function applyGuardrail(output: AiFindOutput, refMap: RefMap, source: Red
   const validExtracted = new Map<number, AiFindOutput["extracted"][number]>();
   output.extracted.forEach((item, index) => {
     const quote = normalizeQuote(item.quote);
-    if (!quote || ![source.jobTitle, source.jobPosting].some((text) => normalizeQuote(text).includes(quote))) {
+    if (!quote || unsafeQuoteUrl.test(quote) || ![source.jobTitle, source.jobPosting].some((text) => normalizeQuote(text).includes(quote))) {
       dropped.quote++;
     } else if (unsafeLabel.test(item.label)) {
       dropped.label++;
