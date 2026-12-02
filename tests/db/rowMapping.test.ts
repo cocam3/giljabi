@@ -88,6 +88,34 @@ describe("DB 행 양방향 변환", () => {
     expect(() => itemToRow({ ...items[1], name: "x".repeat(101) } as RoadmapItem, id, 0)).toThrow(invalid);
     expect(() => nonCreditCheckToRow("x".repeat(65), true)).toThrow(invalid);
   });
+  describe.each([
+    { label: "U+0000", character: "\u0000" },
+    { label: "짝 없는 상위 서러게이트", character: "\uD800" },
+    { label: "짝 없는 하위 서러게이트", character: "\uDFFF" },
+  ])("Postgres가 거절하는 $label", ({ character }) => {
+    const value = `가짜${character}내용`;
+    it.each(items)("$kind 항목 이름은 roadmapToRows에서 invalid다", (item) => {
+      const bad = item.kind === "course" ? { ...item, courseName: value } : { ...item, name: value };
+      expect(() => roadmapToRows({ ...roadmap(), items: [bad] })).toThrow(invalid);
+    });
+    it.each(["name", "career", "memo", "plan"])("%s 글은 roadmapToRows에서 invalid다", (field) => {
+      const saved = { ...roadmap(), items: [items[0]] };
+      if (field === "name" || field === "career") saved[field] = value;
+      else if (field === "memo") saved.items[0] = { ...saved.items[0], memo: value };
+      else saved.fiveYearPlan[4].text = value;
+      expect(() => roadmapToRows(saved)).toThrow(invalid);
+    });
+  });
+  it("정상 서러게이트 쌍인 이모지는 모든 글 필드에서 보존한다", () => {
+    const value = "가짜😀계획";
+    const saved = { ...roadmap(), name: value, career: value, items: items.map((item, index) => ({
+      ...item, id: `00000000-0000-4000-8000-${String(index + 20).padStart(12, "0")}`, memo: value,
+      ...(item.kind === "course" ? { courseName: value } : { name: value }),
+    })) };
+    saved.fiveYearPlan[0].text = value;
+    const rows = roadmapToRows(saved);
+    expect(roadmapFromRows({ ...rows.header, is_main: false, created_at: saved.createdAt, updated_at: saved.updatedAt }, rows.items, rows.plan)).toEqual(saved);
+  });
   it("깨진 DB 로드맵·항목·5년 계획을 버리거나 기본값으로 숨기지 않는다", () => {
     const { row, items: rows, plan } = toReadRows();
     for (const patch of [{ name: "" }, { updated_at: "bad" }, { is_public: "yes" }, { track1_id: null }]) {

@@ -8,6 +8,11 @@ import {
 const roadmapColumns = "id,name,track1_id,track2_id,career,show_seasonal,is_public,is_main,created_at,updated_at";
 const itemColumns = "id,roadmap_id,term,kind,course_code,track_id,program_id,md_id,category,name,credits,done,memo,position";
 
+function planOrEmpty(roadmapId: string, plan: FiveYearPlanRow | null | undefined): FiveYearPlanRow {
+  // 계획 줄이 없으면 한 번도 저장되지 않은 계획이다. 있는 줄의 형식 오류는 변환에서 계속 거절한다.
+  return plan ?? { roadmap_id: roadmapId, entries: Array.from({ length: 5 }, () => ({ chips: [], text: "" })) };
+}
+
 function unavailable(error: unknown): never {
   const code = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
     && /^[A-Za-z0-9_]{1,32}$/.test(error.code) ? error.code : "UNKNOWN";
@@ -45,9 +50,7 @@ export function createSupabaseRepository(client: SupabaseClient, userId: string)
       .order("position").overrideTypes<ItemRow[], { merge: false }>());
     const plan = await run(table("five_year_plans").select("roadmap_id,entries").eq("owner_id", userId).eq("roadmap_id", row.id)
       .maybeSingle().overrideTypes<FiveYearPlanRow | null, { merge: false }>());
-    // 중간에 실패한 저장이나 손상을 빈 계획으로 숨기지 않는다.
-    if (!plan) throw new RoadmapStorageError("invalid");
-    return roadmapFromRows(row, items, plan);
+    return roadmapFromRows(row, items, planOrEmpty(row.id, plan));
   };
 
   const repo: RoadmapRepository = {
@@ -80,8 +83,7 @@ export function createSupabaseRepository(client: SupabaseClient, userId: string)
       const plansByRoadmap = new Map(plans.map((plan) => [plan.roadmap_id, plan]));
       return rows.map((row) => {
         const plan = plansByRoadmap.get(row.id);
-        if (!plan) throw new RoadmapStorageError("invalid");
-        return roadmapFromRows(row, itemsByRoadmap.get(row.id) ?? [], plan);
+        return roadmapFromRows(row, itemsByRoadmap.get(row.id) ?? [], planOrEmpty(row.id, plan));
       });
     },
     async getRoadmap(id) {
@@ -91,6 +93,12 @@ export function createSupabaseRepository(client: SupabaseClient, userId: string)
     async saveRoadmap(roadmap) {
       // 모든 입력을 DB에 쓰기 전에 검증한다.
       const { header, items, plan } = roadmapToRows(roadmap);
+      // 같은 학생의 다른 로드맵 항목도 upsert로 가져오지 못하게 머리 줄 쓰기 전에 확인한다.
+      if (items.length) {
+        const usedItems = await run(table("roadmap_items").select("id,roadmap_id").eq("owner_id", userId).in("id", items.map((item) => item.id))
+          .overrideTypes<{ id: string; roadmap_id: string }[], { merge: false }>());
+        if (usedItems.some((item) => item.roadmap_id !== header.id)) throw new RoadmapStorageError("invalid");
+      }
       const existing = await findHeader(header.id);
       if (existing) {
         const { id, ...update } = header;
@@ -99,21 +107,37 @@ export function createSupabaseRepository(client: SupabaseClient, userId: string)
         await run(table("roadmaps").insert(header));
       }
 
-      const previousItems = await run(table("roadmap_items").select("id").eq("owner_id", userId).eq("roadmap_id", header.id)
-        .overrideTypes<{ id: string }[], { merge: false }>());
-      if (items.length) await run(table("roadmap_items").upsert(items, { onConflict: "id" }));
-      const currentIds = new Set(items.map((item) => item.id));
-      const removedIds = previousItems.filter((item) => !currentIds.has(item.id)).map((item) => item.id);
-      if (removedIds.length) {
-        await run(table("roadmap_items").delete().eq("owner_id", userId).eq("roadmap_id", header.id).in("id", removedIds));
+      try {
+        // 첫 저장은 머리 줄 바로 다음에 계획을 넣어 항목 저장 실패로 계획이 빠지지 않게 한다.
+        if (!existing) await run(table("five_year_plans").insert(plan));
+        const previousItems = await run(table("roadmap_items").select("id").eq("owner_id", userId).eq("roadmap_id", header.id)
+          .overrideTypes<{ id: string }[], { merge: false }>());
+        if (items.length) await run(table("roadmap_items").upsert(items, { onConflict: "id" }));
+        const currentIds = new Set(items.map((item) => item.id));
+        const removedIds = previousItems.filter((item) => !currentIds.has(item.id)).map((item) => item.id);
+        if (removedIds.length) {
+          await run(table("roadmap_items").delete().eq("owner_id", userId).eq("roadmap_id", header.id).in("id", removedIds));
+        }
+        if (existing) {
+          const previousPlan = await run(table("five_year_plans").select("roadmap_id").eq("owner_id", userId).eq("roadmap_id", header.id).maybeSingle());
+          if (previousPlan) {
+            await run(table("five_year_plans").update({ entries: plan.entries }).eq("owner_id", userId).eq("roadmap_id", header.id));
+          } else {
+            await run(table("five_year_plans").insert(plan));
+          }
+        }
+        if (await primaryId() === null) await repo.setPrimaryRoadmap(header.id);
+      } catch (error) {
+        if (!existing) {
+          try {
+            // 새 머리 줄만 지운다. 항목·계획은 FK cascade로 함께 지워진다.
+            await run(table("roadmaps").delete().eq("owner_id", userId).eq("id", header.id));
+          } catch {
+            // run이 삭제 실패 코드만 이미 기록했다. 저장 중 발생한 원래 오류를 유지한다.
+          }
+        }
+        throw error;
       }
-      const previousPlan = await run(table("five_year_plans").select("roadmap_id").eq("owner_id", userId).eq("roadmap_id", header.id).maybeSingle());
-      if (previousPlan) {
-        await run(table("five_year_plans").update({ entries: plan.entries }).eq("owner_id", userId).eq("roadmap_id", header.id));
-      } else {
-        await run(table("five_year_plans").insert(plan));
-      }
-      if (await primaryId() === null) await repo.setPrimaryRoadmap(header.id);
     },
     async deleteRoadmap(id) {
       if (!isDatabaseId(id)) return;
