@@ -57,7 +57,7 @@ describe("API 저장소 요청", () => {
 
 describe("API 저장소 오류", () => {
   it.each([
-    [400, "invalid"], [404, "not_found"], [413, "quota"], [503, "unavailable"],
+    [400, "invalid"], [401, "unauthorized"], [404, "not_found"], [413, "quota"], [503, "unavailable"],
   ] as const)("HTTP %s의 %s를 같은 저장소 오류로 변환한다", async (status, code) => {
     for (const scenario of scenarios) {
       const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ code, error: "비공개 오류 원문" }, { status }));
@@ -65,7 +65,19 @@ describe("API 저장소 오류", () => {
     }
   });
 
-  it.each([401, 403, 500])("HTTP %s의 알 수 없는 오류는 unavailable이다", async (status) => {
+  it.each([
+    ["빈 본문", null],
+    ["코드 없는 JSON", JSON.stringify({ error: "비공개 원문" })],
+    ["알 수 없는 코드", JSON.stringify({ code: "unknown" })],
+    ["JSON이 아닌 본문", "not JSON"],
+  ])("HTTP 401의 %s도 unauthorized로 변환한다", async (_name, body) => {
+    for (const scenario of scenarios) {
+      const repo = createApiRepository(async () => new Response(body, { status: 401 }));
+      await expect(scenario.call(repo)).rejects.toEqual(new RoadmapStorageError("unauthorized"));
+    }
+  });
+
+  it.each([403, 500])("HTTP %s의 알 수 없는 오류는 unavailable이다", async (status) => {
     const repo = createApiRepository(async () => Response.json({ code: "unknown", error: "비공개 원문" }, { status }));
     await expect(repo.getProfile()).rejects.toEqual(new RoadmapStorageError("unavailable"));
   });

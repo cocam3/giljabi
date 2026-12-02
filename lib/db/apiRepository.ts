@@ -3,7 +3,7 @@ import { RoadmapStorageError, type RoadmapRepository } from "@/lib/roadmap/repos
 import { nonCreditChecksSchema, profileSchema, roadmapSchema } from "@/lib/roadmap/schema";
 
 const listSchema = z.object({ roadmaps: z.array(roadmapSchema), primaryRoadmapId: z.string().min(1).nullable() });
-const errorSchema = z.object({ code: z.enum(["invalid", "not_found", "quota", "unavailable"]) });
+const errorSchema = z.object({ code: z.enum(["invalid", "not_found", "quota", "unavailable", "unauthorized"]) });
 
 export function createApiRepository(fetchFn: typeof fetch = fetch): RoadmapRepository {
   async function request(path: string, method = "GET", body?: unknown): Promise<Response> {
@@ -15,6 +15,7 @@ export function createApiRepository(fetchFn: typeof fetch = fetch): RoadmapRepos
       });
     } catch { throw new RoadmapStorageError("unavailable"); }
     if (!response.ok) {
+      if (response.status === 401) throw new RoadmapStorageError("unauthorized");
       let value: unknown;
       try { value = await response.json(); } catch { throw new RoadmapStorageError("unavailable"); }
       const error = errorSchema.safeParse(value);

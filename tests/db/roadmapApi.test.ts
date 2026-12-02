@@ -108,7 +108,9 @@ async function expectError(response: Response, status: number, code: string) {
 
 describe("내 계정 API 인증·보안", () => {
   it.each(endpoints)("로그인 없는 %s %s는 401", async (method, path) => {
-    await expectError(await dispatch(request(path, method)), 401, "unauthorized");
+    const response = await dispatch(request(path, method));
+    await expectError(response.clone(), 401, "unauthorized");
+    expect(await response.json()).toEqual({ code: "unauthorized", error: "로그인이 풀렸습니다. 다시 로그인해 주세요." });
   });
 
   it.each(endpoints)("none 모드의 %s %s는 개발 쿠키가 있어도 503", async (method, path) => {
@@ -225,7 +227,7 @@ describe("API 본문·응답 검증", () => {
   });
 
   it.each([
-    ["invalid", 400], ["not_found", 404], ["quota", 413], ["unavailable", 503],
+    ["invalid", 400], ["not_found", 404], ["quota", 413], ["unavailable", 503], ["unauthorized", 401],
   ] as const)("저장소 %s를 %s로 변환하고 오류 원문은 숨긴다", async (code, status) => {
     await signIn();
     vi.spyOn(serverRepository, "getServerRoadmapRepository").mockRejectedValue(new RoadmapStorageError(code, "비공개 행 내용"));
