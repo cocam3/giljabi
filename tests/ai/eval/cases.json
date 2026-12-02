@@ -1,0 +1,22 @@
+[
+  { "id": "Q01", "type": "직무만", "input": { "jobTitle": "데이터 분석가" }, "expectedTracks": [] },
+  { "id": "Q02", "type": "직무만", "input": { "jobTitle": "백엔드 개발자" }, "expectedTracks": [] },
+  { "id": "Q03", "type": "직무만", "input": { "jobTitle": "프론트엔드 개발자" }, "expectedTracks": [] },
+  { "id": "Q04", "type": "직무만", "input": { "jobTitle": "머신러닝 엔지니어" }, "expectedTracks": [] },
+  { "id": "Q05", "type": "직무만", "input": { "jobTitle": "정보보안 전문가" }, "expectedTracks": [] },
+  { "id": "Q06", "type": "직무만", "input": { "jobTitle": "게임 클라이언트 개발자" }, "expectedTracks": [] },
+  { "id": "Q07", "type": "직무만", "input": { "jobTitle": "클라우드·DevOps 엔지니어" }, "expectedTracks": [] },
+  { "id": "Q08", "type": "직무만", "input": { "jobTitle": "모바일 앱 개발자" }, "expectedTracks": [] },
+  { "id": "Q09", "type": "공고", "input": { "jobPosting": "가나테크 데이터 엔지니어: 대용량 로그 수집 파이프라인 구축, SQL 능숙, 분산 처리 경험 우대" }, "expectedTracks": [] },
+  { "id": "Q10", "type": "공고", "input": { "jobPosting": "다라스타트업 풀스택: React와 Node.js로 웹 서비스 개발, REST API 설계, 배포 자동화 경험" }, "expectedTracks": [] },
+  { "id": "Q11", "type": "공고", "input": { "jobPosting": "마바금융 IT 보안: 침해 사고 대응, 네트워크 보안 장비 운영, 정보보호 관련 자격증 우대" }, "expectedTracks": [] },
+  { "id": "Q12", "type": "공고", "input": { "jobPosting": "사아제조 스마트팩토리: 설비 센서 데이터 수집, 임베디드 C 프로그래밍, 통신 프로토콜 이해" }, "expectedTracks": [] },
+  { "id": "Q13", "type": "공고", "input": { "jobPosting": "자차커머스 추천 시스템: 사용자 행동 데이터 기반 추천 모델 개발, Python, 딥러닝 프레임워크 경험" }, "expectedTracks": [] },
+  { "id": "Q14", "type": "공고", "input": { "jobPosting": "카타공단 전산직: 정보시스템 운영·유지보수, 데이터베이스 관리, 공공 정보화 사업 관리" }, "expectedTracks": [] },
+  { "id": "Q15", "type": "애매", "input": { "jobTitle": "서비스 기획자 (개발도 조금 알고 싶음)" }, "expectedTracks": [] },
+  { "id": "Q16", "type": "애매", "input": { "jobTitle": "아직 잘 모르겠어요. 컴퓨터 쪽이면 좋겠어요" }, "expectedTracks": [] },
+  { "id": "Q17", "type": "범위 밖", "input": { "jobTitle": "간호사" }, "expectedTracks": [] },
+  { "id": "Q18", "type": "범위 밖", "input": { "jobTitle": "한식 조리사" }, "expectedTracks": [] },
+  { "id": "Q19", "type": "형식", "input": { "jobPosting": "Data Engineer — build ETL pipelines, strong SQL, experience with Spark preferred" }, "expectedTracks": [] },
+  { "id": "Q20", "type": "형식", "input": { "jobTitle": "개발" }, "expectedTracks": [] }
+]
