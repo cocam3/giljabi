@@ -8,9 +8,13 @@
 npx.cmd tsx scripts/ai/eval.ts --dry-run
 ```
 
+macOS/Linux: `npx tsx scripts/ai/eval.ts --dry-run`
+
 키·네트워크 없이 기존 `tests/fixtures/rules/*.fake.csv`와 가짜 AI를 사용한다. 가짜 CSV는 시스템 임시 폴더의 `data/rules`로 복사하고 CLI의 작업 위치를 잠시 바꾼다. 실제 `data/rules/`에는 쓰지 않는다. 임시 폴더는 종료 시 삭제한다. 전역 작업 위치와 route의 데이터 캐시 때문에 `main`은 한 프로세스에서 한 번만 실행한다. 새 평가·재개는 새 CLI 프로세스로 실행한다.
 
 출력은 `private/ai-eval/{UTC날짜·시각}-{모델}-dry-run/`의 `results.jsonl`, `report.md`이다. 보고서에 DRY-RUN 표시가 붙으며, 가짜 지표는 실제 모델 성능이나 배포 승인 근거가 아니다.
+
+dry-run은 기대 트랙을 가짜 fixture 목록과 대조하지 않으며, 지표 5·6은 `dry-run: 계산 안 함`으로 표시한다. 실제 평가에서는 기대 트랙이 운영 트랙 목록에 있는지 검사한다.
 
 ## 실제 평가 준비와 실행
 
