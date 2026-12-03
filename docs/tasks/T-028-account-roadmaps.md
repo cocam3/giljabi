@@ -115,12 +115,12 @@ T-004 형식 ↔ DB 행. 양방향 변환과 테스트.
 > 2026-12-03 구체화: T-006 1부(#31)·T-022(#33)가 main에 들어와 화면 코드를 보고 정했다. 2junewoo의 열린 PR(#35·#36·#49)과 덜 부딪히게 **훅의 반환 모양을 바꾸지 않는** 방식으로 한다.
 
 ### 8. 저장소 고르기 — `components/roadmap/useRoadmapRepository.ts` (2junewoo 파일, 이유: T-028 교체 지점으로 T-006에서 정한 곳)
-- 반환 타입은 지금 그대로(`LocalRoadmapRepository \| null`). 기존 호출부(`RoadmapList`·`NewRoadmapForm`·`ProfileClient`·#35의 `RoadmapEditor`)를 고치지 않아도 되게 한다.
+- 반환 타입은 지금 그대로(`LocalRoadmapRepository | null`). 기존 호출부(`RoadmapList`·`NewRoadmapForm`·`ProfileClient`·#35의 `RoadmapEditor`)를 고치지 않아도 되게 한다.
 - 처음에 `GET /api/auth/me` 를 한 번 부른다. **답이 오기 전에는 `null`** (어느 저장소인지 모르는 채로 쓰지 않게).
   - `loggedIn: true` → `createApiRepository()` 에 `getLoadReport: () => ({ recovered: false, droppedRoadmaps: 0 })` 를 붙여 돌려준다.
   - `loggedIn: false`, 503(설정 없음), 네트워크 오류 → 지금처럼 로컬 저장소.
 - 새 훅 `useLocalRoadmapRepository()` (같은 파일): 로그인 여부와 상관없이 **항상 이 기기 저장소**. "이 기기" 동작(지우기·올리기)에만 쓴다.
-- 새 훅 `useAccountStatus()` (`components/account/useAccountStatus.ts`): `{ status: "loading" \| "loggedOut" \| "loggedIn" \| "unavailable", isAdmin, devMode }`. 위 훅과 같은 요청 결과를 나눠 쓴다(모듈 안 한 번만 요청, 로그인·로그아웃 뒤엔 새로 고침).
+- 새 훅 `useAccountStatus()` (`components/account/useAccountStatus.ts`): `{ status: "loading" | "loggedOut" | "loggedIn" | "unavailable", isAdmin, devMode }`. 위 훅과 같은 요청 결과를 나눠 쓴다(모듈 안 한 번만 요청, 로그인·로그아웃 뒤엔 새로 고침).
 
 ### 9. S01 계정 — `app/me/AccountSection.tsx`(새), `app/me/ProfileClient.tsx`, `app/me/ClearDataSection.tsx`
 - `ClearDataSection` 은 **`useLocalRoadmapRepository()` 의 저장소만** 받게 바꾼다. 로그인 중에 "이 기기에 저장된 내 정보 모두 지우기"를 눌러 계정 데이터가 지워지는 일을 막는다 (2junewoo 파일, 이 이유를 PR에 적음).
