@@ -146,7 +146,7 @@ T-006까지는 항목이 생기는 길이 권장 과목 미리 채우기 하나�
 
 ---
 
-## 3부: 졸업 후 5년 계획 탭 (`feat/T-027-five-year`, 2부 브랜치 위)
+## 3부: 졸업 후 5년 계획 탭 (`feat/T-027-five-year`, T-006 3부 `feat/T-006-drag` 위)
 
 ### 해야 할 일
 1. **화면 탭** — `components/roadmap/RoadmapEditor.tsx`
@@ -179,14 +179,42 @@ T-006까지는 항목이 생기는 길이 권장 과목 미리 채우기 하나�
 - **무엇이 부족한지는 T-007(kyu0lee) 판정 결과로만 정한다.** T-005 `CreditSummary` 에는 합계만 있고 필요 학점이 없다. 필요 학점을 여기서 계산하거나 T-007 타입을 대신 만들지 않는다.
 - T-007 결과 타입이 정해지면 이 절에 `coursePanelRows` 에 넘길 값과 테스트를 채워 지시서를 고친 뒤 시작한다. 그 전에는 스위치를 화면에 두지 않는다.
 
-## 5부: 패널에서 칸으로 끌기 (`feat/T-027-panel-drag`) — T-006 3부가 끝난 뒤
+## 5부: 패널에서 칸으로 끌기 (`feat/T-027-panel-drag`, 3부 브랜치 위)
 
-- T-006 3부가 `RoadmapEditor` 에 둔 드래그 영역과 "새 항목 넣기" 자리에 붙인다. 새 패키지는 없다.
-- 끌 수 있는 것: 교과 탭의 과목 행, 학사제도 탭의 마이크로디그리 행. 직접 입력 폼은 끌기 대상이 아니다 (입력 뒤 [넣기]).
-- 놓으면 1부의 넣기 처리 함수를 놓은 칸·놓은 위치로 부른다. `addItem` 은 칸 끝에 넣으므로 중간에 놓았으면 이어서 `moveItem` 으로 옮기고 한 번만 저장한다.
-- 이미 있는 과목은 끌 수 없다. 버튼으로 넣기는 그대로 둔다.
-- 휴대폰의 아래 창에서는 끌기를 켜지 않는다 (창이 칸을 가린다). 버튼만 쓴다.
-- 3부 구현을 본 뒤 이 절에 파일·테스트를 채워 지시서를 고친다.
+> 2026-12-04 3부 구현을 보고 채움. T-006 3부(#50)와 3부가 `RoadmapEditor` 에 둔 것을 그대로 쓴다. 새 패키지는 없다.
+
+### 해야 할 일
+1. **끌 수 있는 것**
+   - 교과 탭의 과목 행 가운데 아직 로드맵에 없는 것 (`existingTerm` 이 없는 행), 학사제도 탭의 마이크로디그리 묶음.
+   - 직접 입력 폼(기타 과목·비교과·그 밖의 제도·교외활동)은 끌기 대상이 아니다 (입력 뒤 [넣기]).
+   - 이미 로드맵에 있는 과목 행에는 손잡이를 그리지 않는다.
+2. **손잡이** — `components/roadmap/CourseTab.tsx`, `AcademicTab.tsx`
+   - 행마다 손잡이를 둔다 (`@dnd-kit/core` `useDraggable`). 끄는 값: `{ kind: "new", input, displayName }` (`input` = 1부·2부 [넣기]가 만드는 것과 같은 항목 입력).
+   - **손잡이는 마우스·터치 전용이다.** `tabIndex={-1}`·`aria-hidden` 으로 두고 키보드 드래그를 붙이지 않는다. 키보드·낭독기는 [넣기] 버튼을 쓴다 (버튼이 기본 길이다, `docs/DECISIONS.md` 2026-12-02).
+   - 패널이 옆 칸으로 붙는 폭(1024px 이상)에서만 손잡이를 그린다. 아래에서 올라오는 창에서는 그리지 않는다 (창이 칸을 가린다).
+3. **놓기** — `components/roadmap/RoadmapEditor.tsx` 의 `finishDrag` "새 항목 넣기 분기 자리"
+   - 놓은 곳 계산: `lib/roadmap/view.ts` 에 `newItemDropTarget(roadmap, over)` → `{ toTerm, toIndex } | null`. 항목 카드 위면 그 카드 자리(그 카드 앞), 학기 칸 빈 곳이면 칸 끝, 칸 밖이면 `null`(아무 일도 없음).
+   - 넣기: `lib/roadmap/panel.ts` 에 `addItemAt(roadmap, input, toIndex)` → `addItem` 뒤 끝이 아니면 `moveItem`. **저장은 한 번**이다.
+   - 같은 과목이 이미 있으면 버튼으로 넣을 때와 같은 글("이미 ○학년 ○학기에 있어요")을 보여 주고 넣지 않는다.
+   - 넣은 뒤 알림·[되돌리기]·저장 실패 글은 버튼으로 넣을 때와 같다. 저장이 실패하면 "넣었어요" 알림을 띄우지 않는다.
+   - 끌어 넣어도 '넣을 학기' 값은 바뀌지 않는다.
+4. **칸 표시** — `components/roadmap/TermCell.tsx`: 새 항목을 끌고 있을 때도 놓일 칸에 테두리 표시를 한다 (T-006 3부와 같은 표시).
+5. 졸업 후 5년 계획 탭에서는 학기 칸과 패널이 없으므로 끌기도 없다.
+
+### 테스트 (5부)
+- `tests/roadmap/view.test.ts` — `newItemDropTarget`: 카드 위 → 그 카드의 칸·순번 / 빈 칸 → 칸 끝(0) / 항목 있는 칸의 빈 곳 → 칸 끝 / 없는 항목 id → `null` / `over` 가 `null` → `null`
+- `tests/roadmap/panel.test.ts` — `addItemAt`: 칸 끝 / 칸 가운데(앞뒤 순서 확인) / 맨 앞 / 같은 과목 코드 → `{ ok: false, reason: "duplicate" }` 이고 원래 로드맵은 그대로 / 다른 학기 항목 순서는 그대로 / 결과가 `roadmapSchema` 로 다시 읽힘
+
+### 건드릴 파일 (5부)
+- `components/roadmap/CourseTab.tsx`, `AcademicTab.tsx`, `AddPanel.tsx`, `RoadmapEditor.tsx`, `TermCell.tsx`, 손잡이 컴포넌트(새)
+- `lib/roadmap/view.ts`(함수 하나 더하기. 이 부만 예외), `panel.ts`, `index.ts`, `tests/roadmap/view.test.ts`, `panel.test.ts`
+
+### 완료 조건 (5부)
+- [ ] 1024px 이상에서 과목 행·마이크로디그리 묶음을 끌어 학기 칸에 놓으면 그 자리에 들어가고 저장된다. 새로고침 뒤에도 남는다.
+- [ ] 이미 있는 과목은 끌 수 없다. 칸 밖에 놓으면 아무 일도 없다.
+- [ ] 저장이 실패하면 칸에 들어가지 않고 "넣었어요" 알림이 뜨지 않는다.
+- [ ] 1024px 미만(아래 창)에서는 손잡이가 없고 [넣기] 버튼은 그대로 된다.
+- [ ] T-006 3부의 항목 옮기기(마우스·터치·키보드)가 그대로 된다.
 
 ---
 
@@ -194,7 +222,7 @@ T-006까지는 항목이 생기는 길이 권장 과목 미리 채우기 하나�
 - `data/rules/**` (기획 담당 관리)
 - `lib/data/**` (import만. 클라이언트 컴포넌트는 `@/lib/data/schemas` 의 타입만)
 - `lib/roadmap/schema.ts`·`repository.ts`·`localRepository.ts`·`ops.ts`·`terms.ts`·`profileForm.ts` (import만. 고쳐야 하면 멈추고 알린다)
-- `lib/roadmap/view.ts`·`prefill.ts` (T-006. import만. 같이 써야 할 함수가 있으면 옮기지 말고 import)
+- `lib/roadmap/view.ts`·`prefill.ts` (T-006. import만. 같이 써야 할 함수가 있으면 옮기지 말고 import. 5부의 `newItemDropTarget` 더하기만 예외)
 - `lib/rules/**` (T-005·T-007. import만)
 - `app/(find)/**`, `app/(guard)/**`, `app/me/**`, `app/page.tsx`, `app/layout.tsx`, `app/api/**`, `app/globals.css`
 - `package.json`, `package-lock.json`, `next.config.*`, `tsconfig.json`, `vitest.config.mts`, `eslint.config.*`
