@@ -37,6 +37,17 @@ export function dropTarget(roadmap: Roadmap, activeId: string, over: DropOver | 
   return { toTerm, toIndex };
 }
 
+export function newItemDropTarget(roadmap: Roadmap, over: DropOver | null): { toTerm: TermKey; toIndex: number } | null {
+  if (!over) return null;
+  if (over.kind === "item") {
+    const target = roadmap.items.find((item) => item.id === over.itemId);
+    if (!target) return null;
+    const termItems = roadmap.items.filter((item) => item.term === target.term);
+    return { toTerm: target.term, toIndex: termItems.findIndex((item) => item.id === target.id) };
+  }
+  return { toTerm: over.term, toIndex: roadmap.items.filter((item) => item.term === over.term).length };
+}
+
 export function validateNewRoadmapInput(
   input: NewRoadmapInput,
   tracks: Track[],

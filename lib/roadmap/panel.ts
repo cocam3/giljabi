@@ -1,10 +1,23 @@
 import type { Course, MicroDegree } from "@/lib/data/schemas";
 import type { Roadmap, RoadmapItemInput } from "./schema";
 import { chipSchema, type Chip } from "./schema";
+import { addItem, moveItem, type AddItemResult } from "./ops";
 import { TERM_ORDER, type TermKey } from "./terms";
 
 export const FIVE_YEAR_CHIPS: readonly Chip[] = chipSchema.options;
 export const FIVE_YEAR_TEXT_MAX = 500;
+
+export type NewItemDragData =
+  | { kind: "new"; source: "course"; row: CoursePanelRow; displayName: string }
+  | { kind: "new"; source: "microDegree"; name: string; mdId: string; displayName: string };
+
+export function addItemAt(roadmap: Roadmap, input: RoadmapItemInput, toIndex: number): AddItemResult {
+  const result = addItem(roadmap, input);
+  if (!result.ok) return result;
+  const existingCount = roadmap.items.filter((item) => item.term === input.term).length;
+  if (toIndex >= existingCount) return result;
+  return { ok: true, roadmap: moveItem(result.roadmap, input.id, input.term, Math.max(0, toIndex)) };
+}
 
 export function toggleChip(chips: readonly Chip[], chip: Chip): Chip[] {
   const selected = new Set(chips);
