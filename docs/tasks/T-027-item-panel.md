@@ -189,8 +189,8 @@ T-006까지는 항목이 생기는 길이 권장 과목 미리 채우기 하나�
    - 직접 입력 폼(기타 과목·비교과·그 밖의 제도·교외활동)은 끌기 대상이 아니다 (입력 뒤 [넣기]).
    - 이미 로드맵에 있는 과목 행에는 손잡이를 그리지 않는다.
 2. **손잡이** — `components/roadmap/CourseTab.tsx`, `AcademicTab.tsx`
-   - 행마다 손잡이를 둔다 (`@dnd-kit/core` `useDraggable`). 끄는 값: `{ kind: "new", input, displayName }` (`input` = 1부·2부 [넣기]가 만드는 것과 같은 항목 입력).
-   - **손잡이는 마우스·터치 전용이다.** `tabIndex={-1}`·`aria-hidden` 으로 두고 키보드 드래그를 붙이지 않는다. 키보드·낭독기는 [넣기] 버튼을 쓴다 (버튼이 기본 길이다, `docs/DECISIONS.md` 2026-12-02).
+   - 행마다 손잡이를 둔다 (`components/roadmap/NewItemHandle.tsx`, `@dnd-kit/core` `useDraggable`). 끄는 값 `NewItemDragData`(`lib/roadmap/panel.ts`): 과목은 `{ kind: "new", source: "course", row, displayName }`, 마이크로디그리는 `{ kind: "new", source: "microDegree", name, mdId, displayName }`. 항목 입력(id·학기)은 놓을 때 만든다.
+   - **손잡이는 마우스·터치 전용이다.** 버튼이 아닌 `span` 에 `aria-hidden` 을 주고 `useDraggable` 의 `attributes`(role·tabIndex)를 붙이지 않는다. 키보드 포커스가 가지 않고 키보드 드래그도 없다. 키보드·낭독기는 [넣기] 버튼을 쓴다 (버튼이 기본 길이다, `docs/DECISIONS.md` 2026-12-02).
    - 패널이 옆 칸으로 붙는 폭(1024px 이상)에서만 손잡이를 그린다. 아래에서 올라오는 창에서는 그리지 않는다 (창이 칸을 가린다).
 3. **놓기** — `components/roadmap/RoadmapEditor.tsx` 의 `finishDrag` "새 항목 넣기 분기 자리"
    - 놓은 곳 계산: `lib/roadmap/view.ts` 에 `newItemDropTarget(roadmap, over)` → `{ toTerm, toIndex } | null`. 항목 카드 위면 그 카드 자리(그 카드 앞), 학기 칸 빈 곳이면 칸 끝, 칸 밖이면 `null`(아무 일도 없음).
@@ -206,7 +206,7 @@ T-006까지는 항목이 생기는 길이 권장 과목 미리 채우기 하나�
 - `tests/roadmap/panel.test.ts` — `addItemAt`: 칸 끝 / 칸 가운데(앞뒤 순서 확인) / 맨 앞 / 같은 과목 코드 → `{ ok: false, reason: "duplicate" }` 이고 원래 로드맵은 그대로 / 다른 학기 항목 순서는 그대로 / 결과가 `roadmapSchema` 로 다시 읽힘
 
 ### 건드릴 파일 (5부)
-- `components/roadmap/CourseTab.tsx`, `AcademicTab.tsx`, `AddPanel.tsx`, `RoadmapEditor.tsx`, `TermCell.tsx`, 손잡이 컴포넌트(새)
+- `components/roadmap/NewItemHandle.tsx`(새), `CourseTab.tsx`, `AcademicTab.tsx`, `RoadmapEditor.tsx`, `TermCell.tsx`
 - `lib/roadmap/view.ts`(함수 하나 더하기. 이 부만 예외), `panel.ts`, `index.ts`, `tests/roadmap/view.test.ts`, `panel.test.ts`
 
 ### 완료 조건 (5부)
