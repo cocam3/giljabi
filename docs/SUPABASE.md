@@ -4,6 +4,15 @@
 구글 로그인에 필요한 외부 설정도 아래에 안내하지만, 앱의 로그인 경로는 T-026 2부에서 구현한다.
 계정에 로드맵을 저장하는 연결은 T-028에서 한다. 실제 키 없이도 테스트와 빌드를 실행할 수 있다.
 
+## 0. 키 없이 개발하기
+
+Supabase 키가 없는 상태에서 `npm run dev`를 실행하면 개발용 가짜 로그인을 쓸 수 있다.
+학생은 `http://localhost:3000/api/auth/login`, 관리자는 `http://localhost:3000/api/auth/login?as=admin`에 접속한다.
+`/api/auth/me`에서 `devMode: true`와 로그인·관리자 여부를 확인한다.
+
+실제 키를 `.env.local`에 넣고 개발 서버를 재시작하면 자동으로 실제 Supabase 로그인을 사용한다.
+Vercel 배포와 production 실행에서는 가짜 로그인이 켜지지 않는다.
+
 ## 1. 프로젝트 만들기
 
 1. [Supabase 대시보드](https://supabase.com/dashboard)에 로그인하고 새 프로젝트를 만든다.
