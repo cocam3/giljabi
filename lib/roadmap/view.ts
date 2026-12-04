@@ -77,3 +77,13 @@ export function termLabel(term: TermKey): string {
 export function canToggleCompleted(item: RoadmapItem, status: TermStatus | null): boolean {
   return status === "past" || status === "current" || (status === "future" && item.completed);
 }
+
+export type SaveState = "saved" | "saving" | "failed";
+// 저장되는 곳. 로그인하지 않으면 이 기기, 로그인하면 계정이다 (SCREENS 7장).
+export type SavePlace = "device" | "account";
+
+export function saveStatusLabel(state: SaveState, place: SavePlace): string {
+  if (state === "saving") return "저장 중…";
+  if (state === "failed") return "저장하지 못했어요";
+  return place === "account" ? "계정에 저장됨" : "이 기기에 저장됨";
+}

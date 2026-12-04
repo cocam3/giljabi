@@ -6,6 +6,7 @@ import type { Course, MicroDegree, Track } from "@/lib/data/schemas";
 import { addItem, moveItem, removeItem, setCompleted, updateItemMemo, updateRoadmapInfo, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
 import type { TermKey } from "@/lib/roadmap/terms";
 import { recommendedCourseItems } from "@/lib/roadmap";
+import { saveStatusLabel, type SavePlace, type SaveState } from "@/lib/roadmap";
 import { courseRowToItemInput, type CoursePanelRow } from "@/lib/roadmap/panel";
 import { summarizeCredits } from "@/lib/rules";
 import { termLabel, visibleTermsWithItems } from "@/lib/roadmap/view";
@@ -23,7 +24,9 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [saveStatus, setSaveStatus] = useState("이 기기에 저장됨");
+  const [saveState, setSaveState] = useState<SaveState>("saved");
+  // 계정 저장(T-028 3부)이 붙으면 로그인 중일 때 "account" 를 넘긴다. 지금 이 화면의 저장소는 이 기기뿐이다.
+  const savePlace: SavePlace = "device";
   const [loadMessages, setLoadMessages] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [undo, setUndo] = useState<{ roadmap: Roadmap; message: string } | null>(null);
@@ -89,16 +92,16 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
       setTargetTerm(profile ? `${profile.currentYear}-${profile.currentSemester}` as TermKey : "1-1");
     }
     setRoadmap(next);
-    setSaveStatus("저장 중…");
+    setSaveState("saving");
     setError("");
     try {
       await repository.saveRoadmap(next);
-      setSaveStatus("이 기기에 저장됨");
+      setSaveState("saved");
       return true;
     } catch (cause) {
       setRoadmap(previous);
       setUndo(null);
-      setSaveStatus("저장하지 못했어요");
+      setSaveState("failed");
       setError(cause instanceof Error ? cause.message : "저장하지 못했어요.");
       return false;
     }
@@ -146,9 +149,9 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     }
     setRoadmap(undo.roadmap);
     setUndo(null);
-    setSaveStatus("저장 중…");
-    try { await repository.saveRoadmap(undo.roadmap); setSaveStatus("이 기기에 저장됨"); }
-    catch (cause) { if (previous) setRoadmap(previous); setSaveStatus("저장하지 못했어요"); setError(cause instanceof Error ? cause.message : "저장하지 못했어요."); }
+    setSaveState("saving");
+    try { await repository.saveRoadmap(undo.roadmap); setSaveState("saved"); }
+    catch (cause) { if (previous) setRoadmap(previous); setSaveState("failed"); setError(cause instanceof Error ? cause.message : "저장하지 못했어요."); }
   }
 
   function addCourse(row: CoursePanelRow): Promise<boolean> {
@@ -222,7 +225,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     {profile === null && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">입학년도와 지금 학기를 입력하면 지난 학기 완료 체크를 할 수 있어요 <Link href="/me" className="font-semibold text-emerald-800 underline">기본 정보 입력</Link></p>}
     <header className="grid min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-start">
       <div className="min-w-0"><h1 className="break-words text-2xl font-bold">{roadmap.name}</h1><p className="mt-2 break-words text-sm text-slate-700">1트랙: {track1?.name ?? `${roadmap.track1Id} · 트랙 데이터 없음`}</p><p className="break-words text-sm text-slate-700">2트랙: {roadmap.track2Id ? track2?.name ?? `${roadmap.track2Id} · 트랙 데이터 없음` : "아직 미정"}</p>{roadmap.career && <p className="break-words text-sm text-slate-700">희망 진로: {roadmap.career}</p>}</div>
-      <p role="status" className="text-xs text-slate-600">{saveStatus}</p>
+      <p role="status" className="text-xs text-slate-600">{saveStatusLabel(saveState, savePlace)}</p>
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => { const showSeasonal = event.target.checked; void save(updateRoadmapInfo(roadmap, { showSeasonal })); }} className="size-4 accent-emerald-800" />계절학기 칸 보이기</label>
     </header>
     {error && !panelOpen && <p role="alert" className="text-sm text-red-700">{error}</p>}

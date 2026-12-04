@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canToggleCompleted, dropTarget, termLabel, validateNewRoadmapInput, visibleTerms, visibleTermsWithItems } from "../../lib/roadmap/view";
+import { canToggleCompleted, dropTarget, saveStatusLabel, termLabel, validateNewRoadmapInput, visibleTerms, visibleTermsWithItems } from "../../lib/roadmap/view";
 import type { Track } from "../../lib/data/schemas";
 import type { Roadmap, RoadmapItem } from "../../lib/roadmap/schema";
 import { TERM_ORDER } from "../../lib/roadmap/terms";
@@ -59,6 +59,14 @@ describe("roadmap editor view helpers", () => {
     expect(canToggleCompleted(item, "future")).toBe(false);
     expect(canToggleCompleted({ ...item, completed: true }, "future")).toBe(true);
     expect(canToggleCompleted(item, null)).toBe(false);
+  });
+  it("labels the save status by state and place", () => {
+    expect(saveStatusLabel("saved", "device")).toBe("이 기기에 저장됨");
+    expect(saveStatusLabel("saved", "account")).toBe("계정에 저장됨");
+    expect(saveStatusLabel("saving", "device")).toBe("저장 중…");
+    expect(saveStatusLabel("saving", "account")).toBe("저장 중…");
+    expect(saveStatusLabel("failed", "device")).toBe("저장하지 못했어요");
+    expect(saveStatusLabel("failed", "account")).toBe("저장하지 못했어요");
   });
 });
 
