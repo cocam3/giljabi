@@ -284,7 +284,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
       <button id="view-tab-terms" type="button" role="tab" aria-selected={view === "terms"} aria-controls="view-panel-terms" tabIndex={view === "terms" ? 0 : -1} onClick={() => changeView("terms")} onKeyDown={handleViewKeyDown} className={`min-h-11 border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${view === "terms" ? "border-emerald-800 text-emerald-950" : "border-transparent text-slate-600"}`}>학기 로드맵</button>
       <button id="view-tab-fiveYear" type="button" role="tab" aria-selected={view === "fiveYear"} aria-controls="view-panel-fiveYear" tabIndex={view === "fiveYear" ? 0 : -1} onClick={() => changeView("fiveYear")} onKeyDown={handleViewKeyDown} className={`min-h-11 border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${view === "fiveYear" ? "border-emerald-800 text-emerald-950" : "border-transparent text-slate-600"}`}>졸업 후 5년 계획</button>
     </div>
-    {view === "terms" ? <div id="view-panel-terms" role="tabpanel" aria-labelledby="view-tab-terms" className="grid min-w-0 gap-5">
+    {view === "terms" && <div id="view-panel-terms" role="tabpanel" aria-labelledby="view-tab-terms" className="grid min-w-0 gap-5">
     {roadmap.items.length === 0 && !prefillDismissed && <PrefillPrompt available={hasTrackCourses} onFill={() => void fillCourses()} onStartEmpty={() => setPrefillDismissed(true)} />}
     <p role="status" className="sr-only">{moveMessage}</p>
     <DndContext id="roadmap-dnd" sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => { setMoveMessage(""); const data = active.data.current; const id = data?.itemId; setDraggedItem(data?.kind === "item" ? roadmap.items.find((item) => item.id === id) ?? null : null); setDraggedNewItemName(data?.kind === "new" && typeof data.displayName === "string" ? data.displayName : null); }} onDragCancel={() => { setMoveMessage(""); setDraggedItem(null); setDraggedNewItemName(null); }} onDragEnd={({ active, over }) => { finishDrag(active, over); setDraggedItem(null); setDraggedNewItemName(null); }} accessibility={{
@@ -310,6 +310,8 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     <DragOverlay>{(draggedItem || draggedNewItemName) && <div className="max-w-xs rounded-lg border border-emerald-700 bg-white px-4 py-3 text-sm font-medium shadow-lg">{draggedItem ? itemName(draggedItem) : draggedNewItemName}</div>}</DragOverlay>
     </DndContext>
     {undo && !panelOpen && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 truncate">{undo.message}</span><button type="button" onClick={() => void restore()} className="shrink-0 rounded border border-white/50 px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
-    </div> : <div id="view-panel-fiveYear" role="tabpanel" aria-labelledby="view-tab-fiveYear" className="grid min-w-0 gap-5"><FiveYearPlanTab plan={roadmap.fiveYearPlan} onSave={saveFiveYearEntry} /></div>}
+    </div>}
+    {/* 탭을 오가도 적던 글이 남도록 5년 계획은 떼지 않고 숨기기만 한다 */}
+    <div id="view-panel-fiveYear" role="tabpanel" aria-labelledby="view-tab-fiveYear" hidden={view !== "fiveYear"} className={view === "fiveYear" ? "grid min-w-0 gap-5" : "hidden"}><FiveYearPlanTab plan={roadmap.fiveYearPlan} onSave={saveFiveYearEntry} /></div>
   </div>;
 }
