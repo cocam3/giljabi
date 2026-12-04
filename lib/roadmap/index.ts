@@ -13,4 +13,5 @@ export type { SavePlace, SaveState } from "./view";
 export { recommendedCourseItems } from "./prefill";
 export { coursePanelRows, courseRowToItemInput, validateOtherCourseInput } from "./panel";
 export { microDegreeGroups, validateNameInput, validateExternalInput, EXTERNAL_CATEGORIES } from "./panel";
+export { FIVE_YEAR_CHIPS, FIVE_YEAR_TEXT_MAX, toggleChip, validateFiveYearText } from "./panel";
 export type { CoursePanelGroup, CoursePanelRow, MicroDegreeGroup, ExternalCategory } from "./panel";

@@ -1,6 +1,24 @@
 import type { Course, MicroDegree } from "@/lib/data/schemas";
 import type { Roadmap, RoadmapItemInput } from "./schema";
+import { chipSchema, type Chip } from "./schema";
 import { TERM_ORDER, type TermKey } from "./terms";
+
+export const FIVE_YEAR_CHIPS: readonly Chip[] = chipSchema.options;
+export const FIVE_YEAR_TEXT_MAX = 500;
+
+export function toggleChip(chips: readonly Chip[], chip: Chip): Chip[] {
+  const selected = new Set(chips);
+  if (selected.has(chip)) selected.delete(chip);
+  else selected.add(chip);
+  return FIVE_YEAR_CHIPS.filter((option) => selected.has(option));
+}
+
+export function validateFiveYearText(text: string): { ok: true; value: string } | { ok: false; errors: { text: string } } {
+  const value = text.trim();
+  return value.length <= FIVE_YEAR_TEXT_MAX
+    ? { ok: true, value }
+    : { ok: false, errors: { text: "500자까지 적을 수 있어요." } };
+}
 
 export interface CoursePanelRow {
   trackId: string; courseCode: string; courseName: string; credits: number;

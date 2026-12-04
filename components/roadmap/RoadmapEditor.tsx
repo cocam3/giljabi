@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Course, MicroDegree, Track } from "@/lib/data/schemas";
-import { addItem, moveItem, removeItem, setCompleted, updateItemMemo, updateRoadmapInfo, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
+import { addItem, moveItem, removeItem, setCompleted, updateFiveYearPlan, updateItemMemo, updateRoadmapInfo, type FiveYearEntry, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
 import type { TermKey } from "@/lib/roadmap/terms";
 import { recommendedCourseItems } from "@/lib/roadmap";
 import { saveStatusLabel, type SavePlace, type SaveState } from "@/lib/roadmap";
@@ -15,6 +15,7 @@ import TermGrid from "./TermGrid";
 import PrefillPrompt from "./PrefillPrompt";
 import { useRoadmapRepository } from "./useRoadmapRepository";
 import AddPanel from "./AddPanel";
+import FiveYearPlanTab from "./FiveYearPlanTab";
 import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, pointerWithin, useSensor, useSensors, type Active, type CollisionDetection, type Over } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { dropTarget, type DropOver } from "@/lib/roadmap/view";
@@ -36,6 +37,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   const [duplicateMessage, setDuplicateMessage] = useState<string | null>(null);
   const [draggedItem, setDraggedItem] = useState<RoadmapItem | null>(null);
   const [moveMessage, setMoveMessage] = useState("");
+  const [view, setView] = useState<"terms" | "fiveYear">("terms");
   const panelTrigger = useRef<HTMLElement | null>(null);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -213,6 +215,31 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     await save(next, roadmap);
   }
 
+  function changeView(nextView: "terms" | "fiveYear") {
+    setView(nextView);
+    if (nextView === "fiveYear") {
+      setPanelOpen(false);
+      setDuplicateMessage(null);
+      setUndo(null);
+      setMoveMessage("");
+    }
+  }
+
+  function handleViewKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const nextView = event.key === "ArrowRight"
+      ? (view === "terms" ? "fiveYear" : "terms")
+      : (view === "terms" ? "fiveYear" : "terms");
+    changeView(nextView);
+    document.getElementById(`view-tab-${nextView}`)?.focus();
+  }
+
+  function saveFiveYearEntry(index: number, entry: FiveYearEntry): Promise<boolean> {
+    if (!roadmap) return Promise.resolve(false);
+    return save(updateFiveYearPlan(roadmap, index, entry));
+  }
+
   if (!loaded) return <p className="py-10 text-sm text-slate-600">로드맵을 불러오는 중…</p>;
   if (!roadmap) return <section className="rounded-xl border border-slate-200 p-6"><p className="font-semibold">로드맵을 찾을 수 없어요</p><Link href="/plan" className="mt-3 inline-block text-emerald-800 underline">내 로드맵 목록으로</Link></section>;
 
@@ -230,6 +257,11 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     </header>
     {error && !panelOpen && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {credits && <ProgressBars total={credits.total} />}
+    <div role="tablist" aria-label="로드맵 보기" className="flex gap-2 border-b border-slate-200">
+      <button id="view-tab-terms" type="button" role="tab" aria-selected={view === "terms"} aria-controls="view-panel-terms" tabIndex={view === "terms" ? 0 : -1} onClick={() => changeView("terms")} onKeyDown={handleViewKeyDown} className={`min-h-11 border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${view === "terms" ? "border-emerald-800 text-emerald-950" : "border-transparent text-slate-600"}`}>학기 로드맵</button>
+      <button id="view-tab-fiveYear" type="button" role="tab" aria-selected={view === "fiveYear"} aria-controls="view-panel-fiveYear" tabIndex={view === "fiveYear" ? 0 : -1} onClick={() => changeView("fiveYear")} onKeyDown={handleViewKeyDown} className={`min-h-11 border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${view === "fiveYear" ? "border-emerald-800 text-emerald-950" : "border-transparent text-slate-600"}`}>졸업 후 5년 계획</button>
+    </div>
+    {view === "terms" ? <div id="view-panel-terms" role="tabpanel" aria-labelledby="view-tab-terms" className="grid min-w-0 gap-5">
     {roadmap.items.length === 0 && !prefillDismissed && <PrefillPrompt available={hasTrackCourses} onFill={() => void fillCourses()} onStartEmpty={() => setPrefillDismissed(true)} />}
     <p role="status" className="sr-only">{moveMessage}</p>
     <DndContext id="roadmap-dnd" sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => { setMoveMessage(""); const id = active.data.current?.itemId; setDraggedItem(roadmap.items.find((item) => item.id === id) ?? null); }} onDragCancel={() => { setMoveMessage(""); setDraggedItem(null); }} onDragEnd={({ active, over }) => { finishDrag(active, over); setDraggedItem(null); }} accessibility={{
@@ -255,5 +287,6 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     <DragOverlay>{draggedItem && <div className="max-w-xs rounded-lg border border-emerald-700 bg-white px-4 py-3 text-sm font-medium shadow-lg">{itemName(draggedItem)}</div>}</DragOverlay>
     </DndContext>
     {undo && !panelOpen && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 truncate">{undo.message}</span><button type="button" onClick={() => void restore()} className="shrink-0 rounded border border-white/50 px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
+    </div> : <div id="view-panel-fiveYear" role="tabpanel" aria-labelledby="view-tab-fiveYear" className="grid min-w-0 gap-5"><FiveYearPlanTab plan={roadmap.fiveYearPlan} onSave={saveFiveYearEntry} /></div>}
   </div>;
 }
