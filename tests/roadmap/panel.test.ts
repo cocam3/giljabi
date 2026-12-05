@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Course, MicroDegree } from "@/lib/data/schemas";
-import { addItem, createRoadmap, roadmapSchema } from "@/lib/roadmap";
-import { coursePanelRows, courseRowToItemInput, microDegreeGroups, validateExternalInput, validateNameInput, validateOtherCourseInput } from "@/lib/roadmap/panel";
+import { addItem, createRoadmap, roadmapSchema, updateFiveYearPlan } from "@/lib/roadmap";
+import { chipSchema } from "@/lib/roadmap/schema";
+import { coursePanelRows, courseRowToItemInput, FIVE_YEAR_CHIPS, FIVE_YEAR_TEXT_MAX, microDegreeGroups, toggleChip, validateExternalInput, validateFiveYearText, validateNameInput, validateOtherCourseInput } from "@/lib/roadmap/panel";
 
 const course = (trackId: string, code: string, name: string, year: number, semester: number): Course => ({
   track_id: trackId, course_code: code, course_name: name, year, semester, category: "전선", credits: 3,
@@ -17,6 +18,40 @@ const courses: Course[] = [
   course("FAKE-OTHER", "FAKE-CXX", "가짜 다른 트랙", 1, 1),
 ];
 const createPlan = (track2Id: string | null = null) => createRoadmap({ name: "가짜 계획", track1Id: "FAKE-T1", track2Id, career: "" }, { id: "FAKE-PLAN", now: new Date("2026-01-01T00:00:00.000Z") });
+
+describe("five-year plan helpers", () => {
+  it("uses the chip schema options as its choices", () => {
+    expect(FIVE_YEAR_CHIPS).toEqual(chipSchema.options);
+  });
+  it("toggles chips on and off without mutating its input", () => {
+    const frozen = Object.freeze(["취업"] as const);
+    expect(toggleChip(frozen, "대학원")).toEqual(["대학원", "취업"]);
+    expect(toggleChip(frozen, "취업")).toEqual([]);
+    expect(frozen).toEqual(["취업"]);
+  });
+  it("returns chip selections in schema order regardless of toggle order", () => {
+    expect(toggleChip(toggleChip([], "이직"), "자격증")).toEqual(["자격증", "이직"]);
+    expect(toggleChip(["이직", "자격증"], "시험")).toEqual(["자격증", "시험", "이직"]);
+  });
+  it("trims text, accepts blank text and the maximum length, and rejects overlong text", () => {
+    expect(validateFiveYearText("")).toEqual({ ok: true, value: "" });
+    expect(validateFiveYearText("   ")).toEqual({ ok: true, value: "" });
+    expect(validateFiveYearText("  FAKE-계획  ")).toEqual({ ok: true, value: "FAKE-계획" });
+    expect(validateFiveYearText("가".repeat(FIVE_YEAR_TEXT_MAX))).toEqual({ ok: true, value: "가".repeat(FIVE_YEAR_TEXT_MAX) });
+    expect(validateFiveYearText("가".repeat(FIVE_YEAR_TEXT_MAX + 1))).toEqual({ ok: false, errors: { text: "500자까지 적을 수 있어요." } });
+    expect(validateFiveYearText(` ${"가".repeat(FIVE_YEAR_TEXT_MAX)} `)).toEqual({ ok: true, value: "가".repeat(FIVE_YEAR_TEXT_MAX) });
+  });
+  it("saves helper results through updateFiveYearPlan and keeps other years unchanged", () => {
+    const roadmap = createPlan();
+    const chips = toggleChip([], "취업");
+    const text = validateFiveYearText(" FAKE-계획 ");
+    expect(text.ok).toBe(true);
+    if (!text.ok) throw new Error("검사 실패");
+    const updated = updateFiveYearPlan(roadmap, 2, { chips, text: text.value });
+    expect(roadmapSchema.parse(updated).fiveYearPlan[2]).toEqual({ chips: ["취업"], text: "FAKE-계획" });
+    expect(updated.fiveYearPlan.filter((_, index) => index !== 2)).toEqual(roadmap.fiveYearPlan.filter((_, index) => index !== 2));
+  });
+});
 
 describe("coursePanelRows", () => {
   it("returns only the first track group when there is no second track", () => {
