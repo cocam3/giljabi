@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Track } from "@/lib/data/schemas";
 import type { Roadmap, RoadmapRepository } from "@/lib/roadmap";
 import { useAccountStatus } from "@/components/account/useAccountStatus";
+import { ACCOUNT_UNAVAILABLE_MESSAGE } from "@/lib/db/accountView";
 import { useRoadmapRepository } from "./useRoadmapRepository";
 import NewRoadmapForm from "./NewRoadmapForm";
 import { copyLatestRoadmap, setLatestRoadmapPublic } from "./roadmapListActions";
@@ -59,7 +60,7 @@ export default function RoadmapList({ tracks, rulesMissing }: { tracks: Track[];
   const buttonClass = "rounded-md border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 disabled:opacity-50";
   return <div className="grid min-w-0 gap-8" aria-busy={busy}>
     {status === "unavailable" && <div className="grid gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-      <p>지금은 계정에 연결할 수 없어요. 이 기기에 저장하며 계속 쓸 수 있어요</p>
+      <p>{ACCOUNT_UNAVAILABLE_MESSAGE}</p>
       {unavailableReason !== "notConfigured" && <button disabled={busy} onClick={() => void retry()} className={`${buttonClass} w-fit`}>다시 시도</button>}
     </div>}
     {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요. 데이터가 들어오면 새 로드맵을 만들 수 있어요.</p>}

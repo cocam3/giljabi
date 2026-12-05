@@ -113,6 +113,93 @@ function deferredResponse() {
 }
 
 describe("로드맵 ID별 저장 순서", () => {
+  it("늦은 PUT 뒤에 DELETE를 보내고 그 뒤 PUT도 DELETE가 끝나야 보낸다", async () => {
+    const putResponse = deferredResponse();
+    const deleteResponse = deferredResponse();
+    const fetchFn = vi.fn<typeof fetch>().mockReturnValueOnce(putResponse.promise)
+      .mockReturnValueOnce(deleteResponse.promise).mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const repo = createApiRepository(fetchFn);
+    const saving = repo.saveRoadmap(roadmap);
+    const deleting = repo.deleteRoadmap(roadmap.id);
+    await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
+    expect(fetchFn.mock.calls[0][1]?.method).toBe("PUT");
+    putResponse.resolve(new Response(null, { status: 204 }));
+    await expect(saving).resolves.toBeUndefined();
+    await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(2));
+    expect(fetchFn.mock.calls[1][1]?.method).toBe("DELETE");
+    const nextSave = repo.saveRoadmap(roadmap);
+    // 앞 PUT이 끝나도 진행 중인 DELETE의 대기열은 지워지지 않는다.
+    await Promise.resolve();
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    deleteResponse.resolve(new Response(null, { status: 204 }));
+    await expect(deleting).resolves.toBeUndefined();
+    await expect(nextSave).resolves.toBeUndefined();
+    expect(fetchFn.mock.calls.map(([input, init]) => [input, init?.method])).toEqual([
+      [`/api/me${path}`, "PUT"], [`/api/me${path}`, "DELETE"], [`/api/me${path}`, "PUT"],
+    ]);
+  });
+
+  it("늦은 DELETE 직후 저장하면 DELETE 다음에 PUT을 보낸다", async () => {
+    const deleteResponse = deferredResponse();
+    const fetchFn = vi.fn<typeof fetch>().mockReturnValueOnce(deleteResponse.promise)
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const repo = createApiRepository(fetchFn);
+    const deleting = repo.deleteRoadmap(roadmap.id);
+    const saving = repo.saveRoadmap(roadmap);
+    await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
+    expect(fetchFn.mock.calls[0][1]?.method).toBe("DELETE");
+    deleteResponse.resolve(new Response(null, { status: 204 }));
+    await expect(deleting).resolves.toBeUndefined();
+    await expect(saving).resolves.toBeUndefined();
+    expect(fetchFn.mock.calls.map(([, init]) => init?.method)).toEqual(["DELETE", "PUT"]);
+  });
+
+  it.each(["서버 오류", "통신 오류"])("앞 PUT의 %s와 관계없이 DELETE는 성공한다", async (failure) => {
+    const putResponse = deferredResponse();
+    const fetchFn = vi.fn<typeof fetch>().mockReturnValueOnce(putResponse.promise)
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const repo = createApiRepository(fetchFn);
+    const saving = repo.saveRoadmap(roadmap);
+    const saveRejection = expect(saving).rejects.toEqual(new RoadmapStorageError("unavailable"));
+    const deleting = repo.deleteRoadmap(roadmap.id);
+    await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
+    if (failure === "서버 오류") putResponse.resolve(Response.json({ code: "unavailable" }, { status: 503 }));
+    else putResponse.reject(new Error("offline"));
+    await saveRejection;
+    await expect(deleting).resolves.toBeUndefined();
+    expect(fetchFn.mock.calls.map(([, init]) => init?.method)).toEqual(["PUT", "DELETE"]);
+  });
+
+  it("DELETE는 자기 오류를 돌려주고 뒤 PUT은 성공한다", async () => {
+    const deleteResponse = deferredResponse();
+    const fetchFn = vi.fn<typeof fetch>().mockReturnValueOnce(deleteResponse.promise)
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const repo = createApiRepository(fetchFn);
+    const deleting = repo.deleteRoadmap(roadmap.id);
+    const deleteRejection = expect(deleting).rejects.toEqual(new RoadmapStorageError("unauthorized"));
+    const saving = repo.saveRoadmap(roadmap);
+    await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
+    deleteResponse.resolve(new Response(null, { status: 401 }));
+    await deleteRejection;
+    await expect(saving).resolves.toBeUndefined();
+    expect(fetchFn.mock.calls.map(([, init]) => init?.method)).toEqual(["DELETE", "PUT"]);
+  });
+
+  it.each(["PUT", "DELETE"])("다른 ID의 삭제·저장은 늦은 %s를 기다리지 않는다", async (method) => {
+    const firstResponse = deferredResponse();
+    const fetchFn = vi.fn<typeof fetch>().mockReturnValueOnce(firstResponse.promise)
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const repo = createApiRepository(fetchFn);
+    const first = method === "PUT" ? repo.saveRoadmap(roadmap) : repo.deleteRoadmap(roadmap.id);
+    const other = method === "PUT" ? repo.deleteRoadmap("other-id") : repo.saveRoadmap({ ...roadmap, id: "other-id" });
+    await expect(other).resolves.toBeUndefined();
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(fetchFn.mock.calls[1][0]).toBe("/api/me/roadmaps/other-id");
+    expect(fetchFn.mock.calls[1][1]?.method).toBe(method === "PUT" ? "DELETE" : "PUT");
+    firstResponse.resolve(new Response(null, { status: 204 }));
+    await expect(first).resolves.toBeUndefined();
+  });
+
   it("같은 ID의 두 번째 요청은 첫 번째 저장이 끝나야 보낸다", async () => {
     const firstResponse = deferredResponse();
     const secondResponse = deferredResponse();
