@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Course, Track } from "@/lib/data/schemas";
-import { addItem, moveItem, removeItem, setCompleted, updateItemMemo, updateRoadmapInfo, type Profile, type Roadmap, type RoadmapItem } from "@/lib/roadmap";
+import type { Course, MicroDegree, Track } from "@/lib/data/schemas";
+import { addItem, moveItem, removeItem, setCompleted, updateItemMemo, updateRoadmapInfo, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
 import type { TermKey } from "@/lib/roadmap/terms";
 import { recommendedCourseItems } from "@/lib/roadmap";
 import { saveStatusLabel, type SavePlace, type SaveState } from "@/lib/roadmap";
@@ -16,7 +16,7 @@ import PrefillPrompt from "./PrefillPrompt";
 import { useRoadmapRepository } from "./useRoadmapRepository";
 import AddPanel from "./AddPanel";
 
-export default function RoadmapEditor({ roadmapId, courses, tracks, rulesMissing }: { roadmapId: string; courses: Course[]; tracks: Track[]; rulesMissing: boolean }) {
+export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees, rulesMissing }: { roadmapId: string; courses: Course[]; tracks: Track[]; microDegrees: MicroDegree[]; rulesMissing: boolean }) {
   const repository = useRoadmapRepository();
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -138,6 +138,21 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, rulesMissing
     return addToTerm({ id: crypto.randomUUID(), term: targetTerm, completed: false, kind: "otherCourse", ...input }, input.name);
   }
 
+  function addExtracurricular(input: { name: string }): Promise<boolean> {
+    const item: RoadmapItemInput = { id: crypto.randomUUID(), term: targetTerm, completed: false, kind: "extracurricular", name: input.name };
+    return addToTerm(item, input.name);
+  }
+
+  function addAcademic(input: { name: string; mdId?: string }): Promise<boolean> {
+    const item: RoadmapItemInput = { id: crypto.randomUUID(), term: targetTerm, completed: false, kind: "academic", ...input };
+    return addToTerm(item, input.name);
+  }
+
+  function addExternal(input: { category: "어학시험" | "자격증" | "인턴" | "대외활동" | "기타"; name: string; memo?: string }): Promise<boolean> {
+    const item: RoadmapItemInput = { id: crypto.randomUUID(), term: targetTerm, completed: false, kind: "external", ...input };
+    return addToTerm(item, input.name);
+  }
+
   async function fillCourses() {
     if (!roadmap || !repository) return;
     let next = roadmap;
@@ -177,7 +192,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, rulesMissing
       onRemove={remove} onMemo={(itemId, memo) => void save(updateItemMemo(roadmap, itemId, memo))}
       onAdd={(term, trigger) => openPanel(term, trigger)} />}
     </div>
-    <AddPanel roadmap={roadmap} courses={courses} tracks={tracks} targetTerm={targetTerm} onTargetTerm={(term) => { setTargetTerm(term); setDuplicateMessage(null); }} rulesMissing={rulesMissing} open={panelOpen} saveError={error} message={undo?.message ?? null} duplicateMessage={duplicateMessage} onClose={closePanel} onUndo={() => void restore()} onAddCourse={addCourse} onAddOther={addOtherCourse} />
+    <AddPanel roadmap={roadmap} courses={courses} tracks={tracks} microDegrees={microDegrees} targetTerm={targetTerm} onTargetTerm={(term) => { setTargetTerm(term); setDuplicateMessage(null); }} rulesMissing={rulesMissing} open={panelOpen} saveError={error} message={undo?.message ?? null} duplicateMessage={duplicateMessage} onClose={closePanel} onUndo={() => void restore()} onAddCourse={addCourse} onAddOther={addOtherCourse} onAddExtracurricular={addExtracurricular} onAddAcademic={addAcademic} onAddExternal={addExternal} />
     </div>
     {undo && !panelOpen && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 truncate">{undo.message}</span><button type="button" onClick={() => void restore()} className="shrink-0 rounded border border-white/50 px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
   </div>;

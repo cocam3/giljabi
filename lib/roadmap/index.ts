@@ -12,4 +12,5 @@ export { visibleTerms, visibleTermsWithItems, termLabel, canToggleCompleted, sav
 export type { SavePlace, SaveState } from "./view";
 export { recommendedCourseItems } from "./prefill";
 export { coursePanelRows, courseRowToItemInput, validateOtherCourseInput } from "./panel";
-export type { CoursePanelGroup, CoursePanelRow } from "./panel";
+export { microDegreeGroups, validateNameInput, validateExternalInput, EXTERNAL_CATEGORIES } from "./panel";
+export type { CoursePanelGroup, CoursePanelRow, MicroDegreeGroup, ExternalCategory } from "./panel";

@@ -1,20 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Course, Track } from "@/lib/data/schemas";
+import type { Course, MicroDegree, Track } from "@/lib/data/schemas";
 import type { Roadmap } from "@/lib/roadmap/schema";
 import type { TermKey } from "@/lib/roadmap/terms";
 import { termLabel, visibleTermsWithItems } from "@/lib/roadmap/view";
 import CourseTab from "./CourseTab";
 import type { CoursePanelRow } from "@/lib/roadmap/panel";
+import ExtracurricularTab from "./ExtracurricularTab";
+import AcademicTab from "./AcademicTab";
+import ExternalTab from "./ExternalTab";
 
 const tabs = ["교과", "비교과", "학사제도", "교외활동"] as const;
 type Tab = (typeof tabs)[number];
 
-export default function AddPanel({ roadmap, courses, tracks, targetTerm, onTargetTerm, rulesMissing, open, saveError, message, duplicateMessage, onClose, onUndo, onAddCourse, onAddOther }: {
-  roadmap: Roadmap; courses: Course[]; tracks: Track[]; targetTerm: TermKey; onTargetTerm: (term: TermKey) => void;
+export default function AddPanel({ roadmap, courses, tracks, microDegrees, targetTerm, onTargetTerm, rulesMissing, open, saveError, message, duplicateMessage, onClose, onUndo, onAddCourse, onAddOther, onAddExtracurricular, onAddAcademic, onAddExternal }: {
+  roadmap: Roadmap; courses: Course[]; tracks: Track[]; microDegrees: MicroDegree[]; targetTerm: TermKey; onTargetTerm: (term: TermKey) => void;
   rulesMissing: boolean; open: boolean; saveError: string; message: string | null; duplicateMessage: string | null;
   onClose: () => void; onUndo: () => void; onAddCourse: (row: CoursePanelRow) => boolean | Promise<boolean>; onAddOther: (input: { name: string; credits: number }) => boolean | Promise<boolean>;
+  onAddExtracurricular: (input: { name: string }) => Promise<boolean>; onAddAcademic: (input: { name: string; mdId?: string }) => Promise<boolean>; onAddExternal: (input: { category: "어학시험" | "자격증" | "인턴" | "대외활동" | "기타"; name: string; memo?: string }) => Promise<boolean>;
 }) {
   const [tab, setTab] = useState<Tab>("교과");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -44,7 +48,7 @@ export default function AddPanel({ roadmap, courses, tracks, targetTerm, onTarge
         {tabs.map((item, index) => <button key={item} ref={(node) => { tabRefs.current[index] = node; }} id={`add-tab-${index}`} type="button" role="tab" aria-selected={tab === item} aria-controls="add-tabpanel" tabIndex={tab === item ? 0 : -1} onClick={() => setTab(item)} className={`min-w-0 px-1 py-2 text-xs ${tab === item ? "border-b-2 border-emerald-800 font-bold text-emerald-900" : "text-slate-600"}`}>{item}</button>)}
       </div>
       <div id="add-tabpanel" role="tabpanel" aria-labelledby={`add-tab-${tabs.indexOf(tab)}`} className="mt-4 min-w-0">
-        {tab === "교과" ? <CourseTab courses={courses} tracks={tracks} roadmap={roadmap} targetTerm={targetTerm} rulesMissing={rulesMissing} onAddCourse={onAddCourse} onAddOther={onAddOther} /> : <p className="text-sm text-slate-600">준비 중</p>}
+        {tab === "교과" ? <CourseTab courses={courses} tracks={tracks} roadmap={roadmap} targetTerm={targetTerm} rulesMissing={rulesMissing} onAddCourse={onAddCourse} onAddOther={onAddOther} /> : tab === "비교과" ? <ExtracurricularTab onAdd={onAddExtracurricular} /> : tab === "학사제도" ? <AcademicTab microDegrees={microDegrees} roadmap={roadmap} rulesMissing={rulesMissing} onAddMicroDegree={(input) => onAddAcademic(input)} onAddOther={(input) => onAddAcademic(input)} /> : <ExternalTab onAdd={onAddExternal} />}
       </div>
     </aside>
   </>;
