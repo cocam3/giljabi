@@ -1,7 +1,16 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
+import { DEV_USER_IDS, getDevUserRole } from "./devAuth";
+import { getBackendMode } from "./mode";
 import { createSupabaseServerClient } from "./server";
 
 export async function getCurrentUserId(): Promise<string | null> {
+  const mode = getBackendMode();
+  if (mode === "none") return null;
+  if (mode === "dev") {
+    const role = await getDevUserRole();
+    return role ? DEV_USER_IDS[role] : null;
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;
 
@@ -11,6 +20,8 @@ export async function getCurrentUserId(): Promise<string | null> {
 }
 
 export async function isCurrentUserAdmin(): Promise<boolean> {
+  if (getBackendMode() === "dev") return await getDevUserRole() === "admin";
+
   const userId = await getCurrentUserId();
   if (!userId) return false;
 
