@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRoadmapRepository } from "@/components/roadmap/useRoadmapRepository";
 import ClearDataSection from "./ClearDataSection";
 import ProfileForm from "./ProfileForm";
+import AccountSection from "./AccountSection";
 
 export default function ProfileClient() {
   const repository = useRoadmapRepository();
@@ -13,8 +14,9 @@ export default function ProfileClient() {
 
   return (
     <div className="mt-8 space-y-10">
+      <AccountSection dataVersion={formVersion} onChanged={() => setFormVersion((version) => version + 1)} />
       <ProfileForm key={formVersion} repository={repository} />
-      <ClearDataSection repository={repository} onCleared={() => setFormVersion((version) => version + 1)} />
+      <ClearDataSection onCleared={() => setFormVersion((version) => version + 1)} />
     </div>
   );
 }

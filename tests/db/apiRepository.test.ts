@@ -104,3 +104,62 @@ describe("API 저장소 오류", () => {
     await expect(scenario.call(repo)).rejects.toEqual(new RoadmapStorageError("invalid"));
   });
 });
+
+function deferredResponse() {
+  let resolve!: (response: Response) => void;
+  let reject!: (cause: Error) => void;
+  const promise = new Promise<Response>((onResolve, onReject) => { resolve = onResolve; reject = onReject; });
+  return { promise, resolve, reject };
+}
+
+describe("로드맵 ID별 저장 순서", () => {
+  it("같은 ID의 두 번째 요청은 첫 번째 저장이 끝나야 보낸다", async () => {
+    const firstResponse = deferredResponse();
+    const secondResponse = deferredResponse();
+    const fetchFn = vi.fn<typeof fetch>().mockReturnValueOnce(firstResponse.promise).mockReturnValueOnce(secondResponse.promise);
+    const repo = createApiRepository(fetchFn);
+    const first = repo.saveRoadmap({ ...roadmap, name: "첫 저장" });
+    const second = repo.saveRoadmap({ ...roadmap, name: "뒤 저장" });
+    await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(String(fetchFn.mock.calls[0][1]?.body)).name).toBe("첫 저장");
+    firstResponse.resolve(new Response(null, { status: 204 }));
+    await first;
+    await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String(fetchFn.mock.calls[1][1]?.body)).name).toBe("뒤 저장");
+    secondResponse.resolve(new Response(null, { status: 204 }));
+    await second;
+    fetchFn.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await repo.saveRoadmap(roadmap);
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+  });
+
+  it.each(["서버 오류", "통신 오류"])("앞 저장의 %s가 뒤 저장을 실패시키지 않는다", async (failure) => {
+    const firstResponse = deferredResponse();
+    const fetchFn = vi.fn<typeof fetch>().mockReturnValueOnce(firstResponse.promise)
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const repo = createApiRepository(fetchFn);
+    const first = repo.saveRoadmap(roadmap);
+    const firstRejection = expect(first).rejects.toEqual(new RoadmapStorageError("unavailable"));
+    const second = repo.saveRoadmap({ ...roadmap, name: "뒤 저장" });
+    await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
+    if (failure === "서버 오류") firstResponse.resolve(Response.json({ code: "unavailable" }, { status: 503 }));
+    else firstResponse.reject(new Error("offline"));
+    await firstRejection;
+    await expect(second).resolves.toBeUndefined();
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it("다른 ID는 앞 저장을 기다리지 않고 보낸다", async () => {
+    const firstResponse = deferredResponse();
+    const fetchFn = vi.fn<typeof fetch>().mockReturnValueOnce(firstResponse.promise)
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const repo = createApiRepository(fetchFn);
+    const first = repo.saveRoadmap(roadmap);
+    const other = repo.saveRoadmap({ ...roadmap, id: "other-id" });
+    await expect(other).resolves.toBeUndefined();
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(fetchFn.mock.calls[1][0]).toBe("/api/me/roadmaps/other-id");
+    firstResponse.resolve(new Response(null, { status: 204 }));
+    await first;
+  });
+});
