@@ -43,7 +43,7 @@ test.each(["https://evil.example", "www.evil.com", "<script>", "Naver.com", "job
   expect(run(output).response.extracted).toEqual([]);
 });
 
-test.each(["ASP.NET 개발", "Socket.IO", "Node.js"])("기술 이름 label %s는 남긴다", (label) => {
+test.each(["ASP.NET 개발", "Socket.IO", "Node.js", "ASP.NET/MVC"])("기술 이름 label %s는 남긴다", (label) => {
   const output = structuredClone(base); output.extracted[0].label = label;
   expect(run(output).dropped.label).toBe(0);
   expect(run(output).response.extracted).toEqual(output.extracted);
@@ -64,7 +64,11 @@ test.each(["https://evil.example/login", "FTP://evil.example", "www.evil.com", "
   },
 );
 
-test.each(["ASP.NET Core 경험", "Socket.IO 실시간 통신", ".NET 개발", "Node.js·Next.js", "Vue.js"])(
+test.each([
+  "ASP.NET Core 경험", "Socket.IO 실시간 통신", ".NET 개발", "Node.js·Next.js", "Vue.js",
+  "ASP.NET/apply", "ASP.NET/MVC 경험", "C#, ASP.NET/C# 개발", "Socket.IO/WebSocket",
+  "ML.NET/모델 개발", "ADO.NET/C# 개발",
+])(
   "기술 이름이 든 인용 %s와 연결된 추천을 보존한다", (quote) => {
     const output = structuredClone(base);
     output.extracted[0].quote = quote;
@@ -82,7 +86,10 @@ test.each([
   "https://jobs.example.com 지원", "www.example.com", "example.com 에서 지원",
   "jobs.example.co.kr", "naver.com/recruit", "careers.hansung.ac.kr",
   "EXAMPLE.COM/apply", "Example.com:8080", "Example.COM?apply=1", "Example.COM#apply",
-  "JOBS.EXAMPLE.COM", "foo.co.kr", "ASP.NET/apply", "Socket.IO:8080",
+  "JOBS.EXAMPLE.COM", "foo.co.kr", "Socket.IO:8080", "Naver.COM/recruit",
+  "Example.ORG/apply", "Naver.KR/recruit", "Example.EXAMPLE/apply",
+  "ASP.NET:8080", "ASP.NET?apply=1", "ASP.NET#apply", "Socket.IO?apply=1", "Socket.IO#apply",
+  "jobs.ASP.NET/MVC", "socket.io/WebSocket", "Draw.io/diagram",
   "Naver.com 에서 지원", "Example.com", "Node.io",
 ])("도메인 구조가 있는 인용 %s와 연결된 match·추천을 버린다", (quote) => {
   const output = structuredClone(base);
