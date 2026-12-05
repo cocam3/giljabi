@@ -1,7 +1,8 @@
 import type { FindResponse } from "@/lib/ai/find/schemas";
+import type { FindResultContext } from "@/lib/ai/find/view";
 import TrackRecommendation from "./TrackRecommendation";
 
-export default function FindResult({ result, onEdit }: { result: FindResponse; onEdit: () => void }) {
+export default function FindResult({ result, context, onEdit }: { result: FindResponse; context: FindResultContext; onEdit: () => void }) {
   return (
     <section aria-labelledby="find-result-heading" className="min-w-0 space-y-6">
       {result.notices.length > 0 && <ul aria-label="추천 안내" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
@@ -23,7 +24,7 @@ export default function FindResult({ result, onEdit }: { result: FindResponse; o
         </ul>
       </div>}
       <div className="grid min-w-0 items-start gap-5 md:grid-cols-2">
-        {result.recommendations.map((recommendation) => <TrackRecommendation key={recommendation.track_id} recommendation={recommendation} />)}
+        {result.recommendations.map((recommendation) => <TrackRecommendation key={recommendation.track_id} recommendation={recommendation} context={context} />)}
       </div>
     </section>
   );
