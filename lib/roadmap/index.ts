@@ -11,3 +11,5 @@ export type { NewRoadmapErrors, NewRoadmapInput } from "./view";
 export { visibleTerms, visibleTermsWithItems, termLabel, canToggleCompleted, saveStatusLabel } from "./view";
 export type { SavePlace, SaveState } from "./view";
 export { recommendedCourseItems } from "./prefill";
+export { coursePanelRows, courseRowToItemInput, validateOtherCourseInput } from "./panel";
+export type { CoursePanelGroup, CoursePanelRow } from "./panel";

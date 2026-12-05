@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Course, Track } from "@/lib/data/schemas";
 import { addItem, moveItem, removeItem, setCompleted, updateItemMemo, updateRoadmapInfo, type Profile, type Roadmap, type RoadmapItem } from "@/lib/roadmap";
 import type { TermKey } from "@/lib/roadmap/terms";
 import { recommendedCourseItems } from "@/lib/roadmap";
 import { saveStatusLabel, type SavePlace, type SaveState } from "@/lib/roadmap";
+import { courseRowToItemInput, type CoursePanelRow } from "@/lib/roadmap/panel";
 import { summarizeCredits } from "@/lib/rules";
+import { termLabel, visibleTermsWithItems } from "@/lib/roadmap/view";
 import ProgressBars from "./ProgressBars";
 import TermGrid from "./TermGrid";
 import PrefillPrompt from "./PrefillPrompt";
 import { useRoadmapRepository } from "./useRoadmapRepository";
+import AddPanel from "./AddPanel";
 
 export default function RoadmapEditor({ roadmapId, courses, tracks, rulesMissing }: { roadmapId: string; courses: Course[]; tracks: Track[]; rulesMissing: boolean }) {
   const repository = useRoadmapRepository();
@@ -23,14 +26,19 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, rulesMissing
   const savePlace: SavePlace = "device";
   const [loadMessages, setLoadMessages] = useState<string[]>([]);
   const [error, setError] = useState("");
-  const [undo, setUndo] = useState<{ roadmap: Roadmap; label: string } | null>(null);
+  const [undo, setUndo] = useState<{ roadmap: Roadmap; message: string } | null>(null);
   const [prefillDismissed, setPrefillDismissed] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [targetTerm, setTargetTerm] = useState<TermKey>("1-1");
+  const [duplicateMessage, setDuplicateMessage] = useState<string | null>(null);
+  const panelTrigger = useRef<HTMLElement | null>(null);
 
   const refresh = useCallback(async () => {
     if (!repository) return;
     const [found, savedProfile] = await Promise.all([repository.getRoadmap(roadmapId), repository.getProfile()]);
     setRoadmap(found);
     setProfile(savedProfile);
+    if (savedProfile) setTargetTerm(`${savedProfile.currentYear}-${savedProfile.currentSemester}` as TermKey);
     const report = repository.getLoadReport();
     setLoadMessages([report.recovered ? "저장된 로드맵 일부를 읽지 못했어요." : "", report.storageUnavailable ? "이 브라우저에서는 저장되지 않아요." : ""].filter(Boolean));
     setLoaded(true);
@@ -42,40 +50,92 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, rulesMissing
     const timer = window.setTimeout(() => setUndo(null), 5000);
     return () => window.clearTimeout(timer);
   }, [undo]);
+  useEffect(() => {
+    if (!panelOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") { event.preventDefault(); closePanel(); }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [panelOpen]);
 
   const credits = useMemo(() => roadmap ? summarizeCredits(roadmap, courses) : null, [roadmap, courses]);
 
-  async function save(next: Roadmap, previous = roadmap, clearUndo = true) {
-    if (!repository || !previous) return;
+  async function save(next: Roadmap, previous = roadmap, clearUndo = true): Promise<boolean> {
+    if (!repository || !previous) return false;
     if (clearUndo) setUndo(null);
+    if (!visibleTermsWithItems(next.showSeasonal, next).includes(targetTerm)) {
+      setTargetTerm(profile ? `${profile.currentYear}-${profile.currentSemester}` as TermKey : "1-1");
+    }
     setRoadmap(next);
     setSaveState("saving");
     setError("");
     try {
       await repository.saveRoadmap(next);
       setSaveState("saved");
+      return true;
     } catch (cause) {
       setRoadmap(previous);
+      setUndo(null);
       setSaveState("failed");
       setError(cause instanceof Error ? cause.message : "저장하지 못했어요.");
+      return false;
     }
   }
 
-  function remove(item: RoadmapItem) {
+  function openPanel(term: TermKey | undefined, trigger: HTMLElement) {
+    panelTrigger.current = trigger;
+    if (term) setTargetTerm(term);
+    setDuplicateMessage(null);
+    setPanelOpen(true);
+  }
+
+  function closePanel() {
+    setPanelOpen(false);
+    setDuplicateMessage(null);
+    requestAnimationFrame(() => panelTrigger.current?.focus());
+  }
+
+  async function addToTerm(input: Parameters<typeof addItem>[1], displayName: string): Promise<boolean> {
+    if (!roadmap || !repository) return false;
+    const result = addItem(roadmap, { ...input, term: targetTerm });
+    if (!result.ok) {
+      setDuplicateMessage(`이미 ${termLabel(result.existingTerm)}에 있어요`);
+      setUndo(null);
+      return false;
+    }
+    setDuplicateMessage(null);
+    const saved = await save(result.roadmap, roadmap, false);
+    if (saved) setUndo({ roadmap, message: `${displayName} 항목을 ${termLabel(targetTerm)}에 넣었어요` });
+    return saved;
+  }
+
+  async function remove(item: RoadmapItem) {
     if (!roadmap) return;
     const old = roadmap;
-    setUndo({ roadmap: old, label: item.kind === "course" ? item.courseName : item.name });
-    void save(removeItem(roadmap, item.id), old, false);
+    const saved = await save(removeItem(roadmap, item.id), old, false);
+    if (saved) setUndo({ roadmap: old, message: `${item.kind === "course" ? item.courseName : item.name} 항목을 뺐어요` });
   }
 
   async function restore() {
     if (!undo || !repository) return;
     const previous = roadmap;
+    if (!visibleTermsWithItems(undo.roadmap.showSeasonal, undo.roadmap).includes(targetTerm)) {
+      setTargetTerm(profile ? `${profile.currentYear}-${profile.currentSemester}` as TermKey : "1-1");
+    }
     setRoadmap(undo.roadmap);
     setUndo(null);
     setSaveState("saving");
     try { await repository.saveRoadmap(undo.roadmap); setSaveState("saved"); }
     catch (cause) { if (previous) setRoadmap(previous); setSaveState("failed"); setError(cause instanceof Error ? cause.message : "저장하지 못했어요."); }
+  }
+
+  function addCourse(row: CoursePanelRow): Promise<boolean> {
+    return addToTerm(courseRowToItemInput(row, targetTerm, crypto.randomUUID()), row.courseName);
+  }
+
+  function addOtherCourse(input: { name: string; credits: number }): Promise<boolean> {
+    return addToTerm({ id: crypto.randomUUID(), term: targetTerm, completed: false, kind: "otherCourse", ...input }, input.name);
   }
 
   async function fillCourses() {
@@ -102,16 +162,23 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, rulesMissing
     <header className="grid min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-start">
       <div className="min-w-0"><h1 className="break-words text-2xl font-bold">{roadmap.name}</h1><p className="mt-2 break-words text-sm text-slate-700">1트랙: {track1?.name ?? `${roadmap.track1Id} · 트랙 데이터 없음`}</p><p className="break-words text-sm text-slate-700">2트랙: {roadmap.track2Id ? track2?.name ?? `${roadmap.track2Id} · 트랙 데이터 없음` : "아직 미정"}</p>{roadmap.career && <p className="break-words text-sm text-slate-700">희망 진로: {roadmap.career}</p>}</div>
       <p role="status" className="text-xs text-slate-600">{saveStatusLabel(saveState, savePlace)}</p>
-      <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => void save(updateRoadmapInfo(roadmap, { showSeasonal: event.target.checked }))} className="size-4 accent-emerald-800" />계절학기 칸 보이기</label>
+      <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => { const showSeasonal = event.target.checked; void save(updateRoadmapInfo(roadmap, { showSeasonal })); }} className="size-4 accent-emerald-800" />계절학기 칸 보이기</label>
     </header>
-    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    {error && !panelOpen && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {credits && <ProgressBars total={credits.total} />}
     {roadmap.items.length === 0 && !prefillDismissed && <PrefillPrompt available={hasTrackCourses} onFill={() => void fillCourses()} onStartEmpty={() => setPrefillDismissed(true)} />}
-    {credits && <TermGrid roadmap={roadmap} profile={profile} credits={credits}
+    <div className="flex min-w-0 items-start gap-4">
+    <div className="min-w-0 flex-1">
+    <div className="mb-3 flex justify-end"><button type="button" onClick={(event) => openPanel(undefined, event.currentTarget)} className="rounded border border-emerald-800 px-3 py-2 text-sm font-semibold text-emerald-900">＋ 항목 추가</button></div>
+    {credits && <TermGrid roadmap={roadmap} profile={profile} credits={credits} panelOpen={panelOpen}
       onComplete={(itemId, completed) => { const item = roadmap.items.find((entry) => entry.id === itemId); if (item) void save(setCompleted(roadmap, itemId, completed)); }}
       rulesMissing={rulesMissing}
       onMove={(itemId, term: TermKey) => void save(moveItem(roadmap, itemId, term, Number.MAX_SAFE_INTEGER))}
-      onRemove={remove} onMemo={(itemId, memo) => void save(updateItemMemo(roadmap, itemId, memo))} />}
-    {undo && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 truncate">{undo.label} 항목을 뺐어요</span><button type="button" onClick={() => void restore()} className="shrink-0 rounded border border-white/50 px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
+      onRemove={remove} onMemo={(itemId, memo) => void save(updateItemMemo(roadmap, itemId, memo))}
+      onAdd={(term, trigger) => openPanel(term, trigger)} />}
+    </div>
+    <AddPanel roadmap={roadmap} courses={courses} tracks={tracks} targetTerm={targetTerm} onTargetTerm={(term) => { setTargetTerm(term); setDuplicateMessage(null); }} rulesMissing={rulesMissing} open={panelOpen} saveError={error} message={undo?.message ?? null} duplicateMessage={duplicateMessage} onClose={closePanel} onUndo={() => void restore()} onAddCourse={addCourse} onAddOther={addOtherCourse} />
+    </div>
+    {undo && !panelOpen && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 truncate">{undo.message}</span><button type="button" onClick={() => void restore()} className="shrink-0 rounded border border-white/50 px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
   </div>;
 }

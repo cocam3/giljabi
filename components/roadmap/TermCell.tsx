@@ -7,11 +7,11 @@ import { itemsInTerm } from "@/lib/roadmap";
 import { termLabel } from "@/lib/roadmap/view";
 import ItemCard from "./ItemCard";
 
-export default function TermCell({ term, roadmap, profile, credits, targetTerms, rulesMissing, onComplete, onMove, onRemove, onMemo }: {
+export default function TermCell({ term, roadmap, profile, credits, targetTerms, rulesMissing, onComplete, onMove, onRemove, onMemo, onAdd }: {
   term: TermKey; roadmap: Roadmap; profile: Profile | null; credits: CreditSummary; targetTerms: TermKey[];
   rulesMissing: boolean;
   onComplete: (itemId: string, completed: boolean) => void; onMove: (itemId: string, term: TermKey) => void;
-  onRemove: (item: RoadmapItem) => void; onMemo: (itemId: string, memo: string | undefined) => void;
+  onRemove: (item: RoadmapItem) => void; onMemo: (itemId: string, memo: string | undefined) => void; onAdd: (term: TermKey, trigger: HTMLButtonElement) => void;
 }) {
   const termItems = itemsInTerm(roadmap, term);
   const pair: CreditPair = credits.byTerm[term];
@@ -20,7 +20,7 @@ export default function TermCell({ term, roadmap, profile, credits, targetTerms,
   return <section aria-labelledby={`term-${term}`} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3">
     <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
       <div><h3 id={`term-${term}`} className="font-semibold">{termLabel(term)}</h3><div className="flex flex-wrap items-center gap-x-2">{status && <p className="text-xs text-slate-600">{status === "past" ? "지난 학기" : status === "current" ? "이번 학기" : "앞으로"}</p>}{seasonalHidden && <p className="text-xs text-amber-800">계절학기 항목</p>}</div></div>
-      <p className="text-xs text-slate-700">{pair.withPlanned}학점 (완료 {pair.completed})</p>
+      <div className="flex shrink-0 items-center gap-2"><p className="text-xs text-slate-700">{pair.withPlanned}학점 (완료 {pair.completed})</p><button type="button" aria-label={`${termLabel(term)}에 항목 추가`} onClick={(event) => onAdd(term, event.currentTarget)} className="rounded border border-emerald-800 px-2 py-1 text-xs font-semibold text-emerald-900">＋ 추가</button></div>
     </div>
     <div className="grid min-w-0 gap-2">
       {termItems.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-center text-sm text-slate-500">아직 항목이 없어요</p> : termItems.map((item) => {
