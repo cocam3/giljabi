@@ -24,7 +24,7 @@ export default function TermCell({ term, roadmap, profile, credits, targetTerms,
   const overData = over?.data.current;
   const activeData = active?.data.current;
   const destinationTerm = overData?.kind === "term" ? overData.term : overData?.kind === "item" ? overData.term : undefined;
-  const destination = activeData?.kind === "item" && destinationTerm === term;
+  const destination = (activeData?.kind === "item" || activeData?.kind === "new") && destinationTerm === term;
   return <section ref={setNodeRef} aria-labelledby={`term-${term}`} className={`min-w-0 rounded-xl border bg-slate-50 p-3 ${isOver || destination ? "border-emerald-600 ring-2 ring-emerald-600" : "border-slate-200"}`}>
     <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
       <div><h3 id={`term-${term}`} className="font-semibold">{termLabel(term)}</h3><div className="flex flex-wrap items-center gap-x-2">{status && <p className="text-xs text-slate-600">{status === "past" ? "지난 학기" : status === "current" ? "이번 학기" : "앞으로"}</p>}{seasonalHidden && <p className="text-xs text-amber-800">계절학기 항목</p>}</div></div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Course, MicroDegree } from "@/lib/data/schemas";
-import { addItem, createRoadmap, roadmapSchema, updateFiveYearPlan } from "@/lib/roadmap";
+import { addItem, addItemAt, createRoadmap, roadmapSchema, updateFiveYearPlan } from "@/lib/roadmap";
 import { chipSchema } from "@/lib/roadmap/schema";
 import { coursePanelRows, courseRowToItemInput, FIVE_YEAR_CHIPS, FIVE_YEAR_TEXT_MAX, microDegreeGroups, toggleChip, validateExternalInput, validateFiveYearText, validateNameInput, validateOtherCourseInput } from "@/lib/roadmap/panel";
 
@@ -109,6 +109,57 @@ describe("coursePanelRows", () => {
     expect(first.ok).toBe(true);
     if (!first.ok) return;
     expect(addItem(first.roadmap, { ...input, id: "FAKE-ITEM-2" })).toEqual({ ok: false, reason: "duplicate", existingTerm: "2-1" });
+  });
+});
+
+describe("addItemAt", () => {
+  const base = createPlan();
+  const courseItem = (id: string, term: "1-1" | "2-1") => ({ id, term, completed: false, kind: "course" as const, courseCode: `FAKE-AT-${id}`, courseName: `가짜 ${id}`, credits: 3, trackId: "FAKE-T1" });
+  const populated = [courseItem("FAKE-AT-A", "1-1"), courseItem("FAKE-AT-B", "1-1"), courseItem("FAKE-AT-C", "1-1"), courseItem("FAKE-AT-OTHER", "2-1")]
+    .reduce((roadmap, item) => {
+      const result = addItem(roadmap, item);
+      if (!result.ok) throw new Error("가짜 과목 추가 실패");
+      return result.roadmap;
+    }, base);
+  const input = courseItem("FAKE-AT-NEW", "1-1");
+
+  it.each([3, 99])("keeps a new item at the end when toIndex is %i", (toIndex) => {
+    const result = addItemAt(populated, input, toIndex);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("추가 실패");
+    expect(result.roadmap.items.filter((item) => item.term === "1-1").map((item) => item.id)).toEqual(["FAKE-AT-A", "FAKE-AT-B", "FAKE-AT-C", "FAKE-AT-NEW"]);
+  });
+  it("inserts into the middle and preserves other term ordering", () => {
+    const result = addItemAt(populated, input, 1);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("추가 실패");
+    expect(result.roadmap.items.filter((item) => item.term === "1-1").map((item) => item.id)).toEqual(["FAKE-AT-A", "FAKE-AT-NEW", "FAKE-AT-B", "FAKE-AT-C"]);
+    expect(result.roadmap.items.filter((item) => item.term === "2-1").map((item) => item.id)).toEqual(["FAKE-AT-OTHER"]);
+    expect(roadmapSchema.parse(result.roadmap)).toEqual(result.roadmap);
+  });
+  it.each([0, -10])("inserts at the beginning for toIndex %i", (toIndex) => {
+    const result = addItemAt(populated, input, toIndex);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("추가 실패");
+    expect(result.roadmap.items.filter((item) => item.term === "1-1").map((item) => item.id)).toEqual(["FAKE-AT-NEW", "FAKE-AT-A", "FAKE-AT-B", "FAKE-AT-C"]);
+  });
+  it("returns a duplicate result unchanged and does not mutate the roadmap", () => {
+    const course = courseItem("FAKE-AT-DUP-OLD", "2-1");
+    const withExisting = addItem(populated, course);
+    if (!withExisting.ok) throw new Error("가짜 과목 추가 실패");
+    const snapshot = structuredClone(withExisting.roadmap);
+    const duplicate = addItemAt(withExisting.roadmap, { ...course, id: "FAKE-AT-DUP-NEW", term: "1-1" }, 0);
+    expect(duplicate).toEqual({ ok: false, reason: "duplicate", existingTerm: "2-1" });
+    expect(withExisting.roadmap).toEqual(snapshot);
+  });
+  it("inserts academic microdegree items in the middle", () => {
+    const first = addItem(base, { id: "FAKE-ACA-FIRST", term: "1-1", completed: false, kind: "academic", name: "가짜 제도 하나" });
+    const second = first.ok ? addItem(first.roadmap, { id: "FAKE-ACA-LAST", term: "1-1", completed: false, kind: "academic", name: "가짜 제도 둘", mdId: "FAKE-MD" }) : first;
+    if (!second.ok) throw new Error("가짜 제도 추가 실패");
+    const result = addItemAt(second.roadmap, { id: "FAKE-ACA-MIDDLE", term: "1-1", completed: false, kind: "academic", name: "가짜 제도 가운데", mdId: "FAKE-MD-2" }, 1);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("가짜 제도 추가 실패");
+    expect(result.roadmap.items.filter((item) => item.term === "1-1").map((item) => item.id)).toEqual(["FAKE-ACA-FIRST", "FAKE-ACA-MIDDLE", "FAKE-ACA-LAST"]);
   });
 });
 

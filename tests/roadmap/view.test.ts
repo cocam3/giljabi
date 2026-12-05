@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canToggleCompleted, dropTarget, saveStatusLabel, termLabel, validateNewRoadmapInput, visibleTerms, visibleTermsWithItems } from "../../lib/roadmap/view";
+import { canToggleCompleted, dropTarget, newItemDropTarget, saveStatusLabel, termLabel, validateNewRoadmapInput, visibleTerms, visibleTermsWithItems } from "../../lib/roadmap/view";
 import type { Track } from "../../lib/data/schemas";
 import type { Roadmap, RoadmapItem } from "../../lib/roadmap/schema";
 import { TERM_ORDER } from "../../lib/roadmap/terms";
@@ -105,5 +105,27 @@ describe("dropTarget", () => {
     expect(dropTarget(roadmap, "FAKE-A", null)).toBeNull();
     expect(dropTarget(roadmap, "FAKE-MISSING", { kind: "term", term: "2-1" })).toBeNull();
     expect(dropTarget(roadmap, "FAKE-A", { kind: "item", itemId: "FAKE-MISSING" })).toBeNull();
+  });
+});
+
+describe("newItemDropTarget", () => {
+  const base = sampleRoadmap.items[0] as Extract<RoadmapItem, { kind: "course" }>;
+  const roadmap: Roadmap = { ...sampleRoadmap, items: [
+    { ...base, id: "FAKE-NEW-A", term: "1-1" },
+    { ...base, id: "FAKE-NEW-B", term: "1-1", courseCode: "FAKE-NEW-C2" },
+    { ...base, id: "FAKE-NEW-C", term: "1-1", courseCode: "FAKE-NEW-C3" },
+    { ...base, id: "FAKE-NEW-D", term: "1-2", courseCode: "FAKE-NEW-C4" },
+    { ...base, id: "FAKE-NEW-E", term: "1-2", courseCode: "FAKE-NEW-C5" },
+  ] };
+  it("targets before a middle card in its term", () => {
+    expect(newItemDropTarget(roadmap, { kind: "item", itemId: "FAKE-NEW-B" })).toEqual({ toTerm: "1-1", toIndex: 1 });
+  });
+  it("targets the end of an empty or populated term", () => {
+    expect(newItemDropTarget(roadmap, { kind: "term", term: "2-1" })).toEqual({ toTerm: "2-1", toIndex: 0 });
+    expect(newItemDropTarget(roadmap, { kind: "term", term: "1-2" })).toEqual({ toTerm: "1-2", toIndex: 2 });
+  });
+  it("returns null for a missing item or no over target", () => {
+    expect(newItemDropTarget(roadmap, { kind: "item", itemId: "FAKE-NEW-MISSING" })).toBeNull();
+    expect(newItemDropTarget(roadmap, null)).toBeNull();
   });
 });
