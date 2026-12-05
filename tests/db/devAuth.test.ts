@@ -120,7 +120,7 @@ describe("개발용 로그인", () => {
     expect(await (await me()).json()).toEqual({ loggedIn: false, isAdmin: false, devMode: true });
     const response = await login(new Request(`http://localhost:3000/api/auth/login${query}`));
     expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe("http://localhost:3000/");
+    expect(response.headers.get("location")).toBe("/");
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     const cookie = response.cookies.get("giljabi_dev_user");
     expect(cookie).toMatchObject({
@@ -139,7 +139,12 @@ describe("개발용 로그인", () => {
 
     const logoutResponse = await logout(new Request("http://localhost:3000/api/auth/logout", { method: "POST" }));
     expect(logoutResponse.status).toBe(303);
-    expect(logoutResponse.headers.get("location")).toBe("http://localhost:3000/");
+    const logoutLocation = logoutResponse.headers.get("location")!;
+    expect(logoutLocation).toBe("/");
+    expect(logoutLocation.startsWith("/")).toBe(true);
+    expect(logoutLocation.startsWith("//")).toBe(false);
+    expect(() => new URL(logoutLocation)).toThrow(TypeError);
+    expect(new URL(logoutLocation, "http://192.168.0.5:3000").host).toBe("192.168.0.5:3000");
     expect(logoutResponse.headers.get("Cache-Control")).toBe("no-store");
     expect(logoutResponse.cookies.get("giljabi_dev_user")).toMatchObject({ value: "", path: "/", maxAge: 0 });
     applyResponseCookies(logoutResponse);
@@ -157,14 +162,27 @@ describe("개발용 로그인", () => {
   });
 
   test.each([
+    ["/me", "/me"],
     ["/plan?tab=1", "/plan?tab=1"],
+    ["/plan?q=데이터 분석", "/plan?q=%EB%8D%B0%EC%9D%B4%ED%84%B0%20%EB%B6%84%EC%84%9D"],
+    ["//evil.com", "/"],
+    ["https://evil.com", "/"],
     ["//evil.example", "/"],
     ["/\\evil.example", "/"],
     ["https://evil.example", "/"],
   ])("로그인 뒤 안전한 내부 주소로만 이동한다: %s", async (next, expected) => {
-    const response = await login(new Request(`http://localhost:3000/api/auth/login?next=${encodeURIComponent(next)}`));
+    const response = await login(new Request(`http://localhost:3000/api/auth/login?next=${encodeURIComponent(next)}`, {
+      headers: { Host: "192.168.0.5:3000" },
+    }));
     expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe(`http://localhost:3000${expected}`);
+    const location = response.headers.get("location")!;
+    expect(location).toBe(expected);
+    expect(location.startsWith("/")).toBe(true);
+    expect(location.startsWith("//")).toBe(false);
+    expect(() => new URL(location)).toThrow(TypeError);
+    expect(new URL(location, "http://192.168.0.5:3000").host).toBe("192.168.0.5:3000");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.cookies.get("giljabi_dev_user")).toMatchObject({ value: "student", path: "/", maxAge: 604800 });
   });
 
   test("개발용 콜백은 코드·next를 사용하지 않고 홈으로 돌아간다", async () => {
