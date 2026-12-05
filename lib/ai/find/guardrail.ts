@@ -11,8 +11,28 @@ export function assertNoLeak(output: unknown): void {
   }
 }
 const normalizeQuote = (value: string) => value.trim().replace(/\r\n?/g, "\n");
-const unsafeLabel = /[<>]|(?:[a-z][a-z\d+.-]*:\/\/)|www\.|\b[a-z\d-]+\.(?:com|net|org|io|example|kr)\b/i;
-const unsafeQuoteUrl = /(?:[a-z][a-z\d+.-]*:\/\/)|www\.|\b[a-z\d-]+\.(?:com|net|org|io|example|kr)\b/i;
+const unsafeQuoteUrlPrefix = /(?<![a-z\d+.-])[a-z][a-z\d+.-]*:\/\/|www\./i;
+const quoteTld = /^(?:com|net|org|io|example|kr)$/i;
+
+function hasUnsafeUrl(quote: string): boolean {
+  if (unsafeQuoteUrlPrefix.test(quote)) return true;
+  // 반복을 중첩하지 않고 토큰별로 검사해 입력 길이에 비례해 처리한다.
+  for (const match of quote.matchAll(/[a-z\d.-]+/gi)) {
+    const token = match[0];
+    const labels = token.split(".").filter(Boolean);
+    if (labels.length < 2 || !quoteTld.test(labels[labels.length - 1])) continue;
+    const end = match.index + token.length;
+    const hasUrlSuffix = /[/?#]/.test(quote[end] ?? "")
+      || (quote[end] === ":" && /\d/.test(quote[end + 1] ?? ""));
+    const tld = labels[labels.length - 1];
+    // 대문자 TLD 한 단계(ASP.NET·Socket.IO)만 기술 이름으로 본다. 소문자 TLD(Naver.com)·여러 단계·URL 구조가 붙으면 도메인.
+    if (labels.length > 2 || tld === tld.toLowerCase() || hasUrlSuffix) return true;
+  }
+  return false;
+}
+
+// 항목 이름(label)도 같은 규칙: 꺾쇠와 URL·도메인은 버리고 기술 이름은 남긴다.
+const hasUnsafeLabel = (label: string) => /[<>]/.test(label) || hasUnsafeUrl(label);
 
 export function applyGuardrail(output: AiFindOutput, refMap: RefMap, source: RedactedInput, inputNotices: string[] = []) {
   assertNoLeak(output);
@@ -21,9 +41,9 @@ export function applyGuardrail(output: AiFindOutput, refMap: RefMap, source: Red
   const validExtracted = new Map<number, AiFindOutput["extracted"][number]>();
   output.extracted.forEach((item, index) => {
     const quote = normalizeQuote(item.quote);
-    if (!quote || unsafeQuoteUrl.test(quote) || ![source.jobTitle, source.jobPosting].some((text) => normalizeQuote(text).includes(quote))) {
+    if (!quote || hasUnsafeUrl(quote) || ![source.jobTitle, source.jobPosting].some((text) => normalizeQuote(text).includes(quote))) {
       dropped.quote++;
-    } else if (unsafeLabel.test(item.label)) {
+    } else if (hasUnsafeLabel(item.label)) {
       dropped.label++;
     } else {
       validExtracted.set(index, item);

@@ -37,10 +37,16 @@ test("앞뒤 공백·CRLF 차이를 허용하지만 내부 단어를 바꾸거�
     expect(run(output).dropped.quote).toBe(1);
   }
 });
-test.each(["https://evil.example", "www.evil.com", "<script>"])("위험한 label %s를 버린다", (label) => {
+test.each(["https://evil.example", "www.evil.com", "<script>", "Naver.com", "jobs.example.co.kr"])("위험한 label %s를 버린다", (label) => {
   const output = structuredClone(base); output.extracted[0].label = label;
   expect(run(output).dropped.label).toBe(1);
   expect(run(output).response.extracted).toEqual([]);
+});
+
+test.each(["ASP.NET 개발", "Socket.IO", "Node.js"])("기술 이름 label %s는 남긴다", (label) => {
+  const output = structuredClone(base); output.extracted[0].label = label;
+  expect(run(output).dropped.label).toBe(0);
+  expect(run(output).response.extracted).toEqual(output.extracted);
 });
 
 test.each(["https://evil.example/login", "FTP://evil.example", "www.evil.com", "evil.net", "evil.org", "evil.io", "evil.kr"])(
@@ -57,6 +63,38 @@ test.each(["https://evil.example/login", "FTP://evil.example", "www.evil.com", "
     expect(JSON.stringify(response)).not.toContain(url);
   },
 );
+
+test.each(["ASP.NET Core 경험", "Socket.IO 실시간 통신", ".NET 개발", "Node.js·Next.js", "Vue.js"])(
+  "기술 이름이 든 인용 %s와 연결된 추천을 보존한다", (quote) => {
+    const output = structuredClone(base);
+    output.extracted[0].quote = quote;
+    const { response, dropped } = applyGuardrail(output, buildCandidates(data).refMap, {
+      ...source, jobPosting: redact(quote).text,
+    });
+    expect(dropped).toMatchObject({ quote: 0, match: 0, noMatches: 0 });
+    expect(response.extracted).toEqual(output.extracted);
+    expect(response.recommendations).toHaveLength(1);
+    expect(response.recommendations[0].reasons[0].posting_quote).toBe(quote);
+  },
+);
+
+test.each([
+  "https://jobs.example.com 지원", "www.example.com", "example.com 에서 지원",
+  "jobs.example.co.kr", "naver.com/recruit", "careers.hansung.ac.kr",
+  "EXAMPLE.COM/apply", "Example.com:8080", "Example.COM?apply=1", "Example.COM#apply",
+  "JOBS.EXAMPLE.COM", "foo.co.kr", "ASP.NET/apply", "Socket.IO:8080",
+  "Naver.com 에서 지원", "Example.com", "Node.io",
+])("도메인 구조가 있는 인용 %s와 연결된 match·추천을 버린다", (quote) => {
+  const output = structuredClone(base);
+  output.extracted[0].quote = quote;
+  const { response, dropped } = applyGuardrail(output, buildCandidates(data).refMap, {
+    ...source, jobPosting: redact(quote).text,
+  });
+  expect(dropped).toMatchObject({ quote: 1, label: 0, match: 1, noMatches: 1 });
+  expect(response.extracted).toEqual([]);
+  expect(response.recommendations).toEqual([]);
+  expect(JSON.stringify(response)).not.toContain(quote);
+});
 
 test("URL 인용 제거 뒤에도 원래 extracted_index로 안전한 인용을 연결한다", () => {
   const output = structuredClone(base);
