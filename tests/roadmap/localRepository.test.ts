@@ -115,3 +115,21 @@ describe("이 기기 로드맵 저장소", () => {
     expect(Array.from({ length: storage.length }, (_, index) => storage.key(index))).toEqual(["other:key"]);
   });
 });
+
+describe("RoadmapStorageError", () => {
+  it("unauthorized 기본값과 사용자 지정 문구를 설정한다", () => {
+    const error = new RoadmapStorageError("unauthorized");
+    expect(error.code).toBe("unauthorized");
+    expect(error.message).toBe("로그인이 풀렸습니다. 다시 로그인해 주세요.");
+    expect(error.name).toBe("RoadmapStorageError");
+    expect(error).toBeInstanceOf(Error);
+    expect(new RoadmapStorageError("unauthorized", "FAKE-문구").message).toBe("FAKE-문구");
+  });
+
+  it("모든 저장소 오류 코드에 서로 다른 기본 문구가 있다", () => {
+    const codes = ["invalid", "not_found", "quota", "unavailable", "unauthorized"] as const;
+    const messages = codes.map((code) => new RoadmapStorageError(code).message);
+    expect(messages.every((message) => message.trim().length > 0)).toBe(true);
+    expect(new Set(messages).size).toBe(messages.length);
+  });
+});

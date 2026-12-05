@@ -1,8 +1,16 @@
 import { NextResponse } from "next/server";
+import { DEV_USER_COOKIE_NAME, DEV_USER_COOKIE_OPTIONS } from "@/lib/db/devAuth";
+import { getBackendMode } from "@/lib/db/mode";
 import { createSupabaseServerClient } from "@/lib/db/server";
 
 export async function POST(request: Request) {
   const headers = new Headers({ "Cache-Control": "no-store" });
+  if (getBackendMode() === "dev") {
+    const response = NextResponse.redirect(new URL("/", request.url), { status: 303, headers });
+    response.cookies.set(DEV_USER_COOKIE_NAME, "", { ...DEV_USER_COOKIE_OPTIONS, maxAge: 0 });
+    return response;
+  }
+
   const supabase = await createSupabaseServerClient(headers);
   if (!supabase) {
     return NextResponse.json({ error: "서버 설정이 아직 없어요" }, { status: 503, headers });
