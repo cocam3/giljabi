@@ -36,13 +36,13 @@ export default function RoadmapList({ tracks, rulesMissing }: { tracks: Track[];
   }
 
   return <div className="grid gap-8">
-    {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요.</p>}
+    {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요. 데이터가 들어오면 새 로드맵을 만들 수 있어요.</p>}
     {report.recovered && <p className="text-sm text-amber-800">저장된 로드맵 일부를 읽지 못했어요.</p>}
     {report.storageUnavailable && <p className="text-sm text-amber-800">이 브라우저에서는 저장되지 않아요.</p>}
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     <section className="grid gap-3">
-      <h2 className="text-lg font-semibold">내 로드맵</h2>
-      {roadmaps.length === 0 ? <div className="rounded-xl border border-dashed p-6 text-center"><p>아직 로드맵이 없어요</p><a href="#new-roadmap" className="mt-3 inline-block font-semibold text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">새 로드맵</a></div> : roadmaps.map((roadmap) => {
+      <h2 className="text-lg font-semibold">로드맵 목록</h2>
+      {roadmaps.length === 0 ? <div className="rounded-xl border border-dashed p-6 text-center"><p>아직 로드맵이 없어요</p>{tracks.some((track) => track.status === "운영") && <a href="#new-roadmap" className="mt-3 inline-block font-semibold text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">새 로드맵</a>}</div> : roadmaps.map((roadmap) => {
         const track1 = tracks.find((track) => track.track_id === roadmap.track1Id);
         const track2 = roadmap.track2Id ? tracks.find((track) => track.track_id === roadmap.track2Id) : null;
         return <article key={roadmap.id} className="grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
@@ -59,6 +59,6 @@ export default function RoadmapList({ tracks, rulesMissing }: { tracks: Track[];
         </article>;
       })}
     </section>
-    <div id="new-roadmap"><NewRoadmapForm tracks={tracks} /></div>
+    <div id="new-roadmap"><NewRoadmapForm tracks={tracks} rulesMissing={rulesMissing} /></div>
   </div>;
 }

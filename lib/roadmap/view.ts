@@ -1,4 +1,6 @@
 import type { Track } from "@/lib/data/schemas";
+import type { Roadmap, RoadmapItem } from "./schema";
+import { TERM_ORDER, isSeasonalTerm, type TermKey, type TermStatus } from "./terms";
 
 export type NewRoadmapInput = {
   name: string;
@@ -29,4 +31,33 @@ export function validateNewRoadmapInput(
   }
   if (career.length > 100) errors.career = "희망 진로는 100자까지 입력할 수 있어요.";
   return Object.keys(errors).length === 0 ? { ok: true } : { ok: false, errors };
+}
+
+export function visibleTerms(showSeasonal: boolean): TermKey[] {
+  return TERM_ORDER.filter((term) => showSeasonal || !isSeasonalTerm(term));
+}
+
+export function visibleTermsWithItems(showSeasonal: boolean, roadmap: Roadmap): TermKey[] {
+  return TERM_ORDER.filter((term) => showSeasonal || !isSeasonalTerm(term) || roadmap.items.some((item) => item.term === term));
+}
+
+export function termLabel(term: TermKey): string {
+  const [year, semester] = term.split("-");
+  if (semester === "S") return `${year}학년 여름학기`;
+  if (semester === "W") return `${year}학년 겨울학기`;
+  return `${year}학년 ${semester}학기`;
+}
+
+export function canToggleCompleted(item: RoadmapItem, status: TermStatus | null): boolean {
+  return status === "past" || status === "current" || (status === "future" && item.completed);
+}
+
+export type SaveState = "saved" | "saving" | "failed";
+// 저장되는 곳. 로그인하지 않으면 이 기기, 로그인하면 계정이다 (SCREENS 7장).
+export type SavePlace = "device" | "account";
+
+export function saveStatusLabel(state: SaveState, place: SavePlace): string {
+  if (state === "saving") return "저장 중…";
+  if (state === "failed") return "저장하지 못했어요";
+  return place === "account" ? "계정에 저장됨" : "이 기기에 저장됨";
 }
