@@ -6,7 +6,8 @@ import { createSupabaseServerClient } from "@/lib/db/server";
 export async function POST(request: Request) {
   const headers = new Headers({ "Cache-Control": "no-store" });
   if (getBackendMode() === "dev") {
-    const response = NextResponse.redirect(new URL("/", request.url), { status: 303, headers });
+    headers.set("Location", "/");
+    const response = new NextResponse(null, { status: 303, headers });
     response.cookies.set(DEV_USER_COOKIE_NAME, "", { ...DEV_USER_COOKIE_OPTIONS, maxAge: 0 });
     return response;
   }
