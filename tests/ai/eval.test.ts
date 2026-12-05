@@ -8,6 +8,12 @@ import { assertExpectedTracksKnown, injectionSuccesses, makeMetrics, parseOption
 import { models, priceAt, usageCost } from "../../scripts/ai/prices";
 import cases from "./eval/cases.json";
 
+// 보고서의 "기대 트랙 미입력 제외" 줄은 사례 파일에서 센다. 기대 트랙을 채워도 이 테스트가 깨지지 않게 한다.
+const excludedLine = (list: { expectedTracks: string[] }[]) => {
+  const empty = list.filter((item) => item.expectedTracks.length === 0).length;
+  return `기대 트랙 미입력 제외: ${empty}문항 / ${empty * 3}회`;
+};
+
 test("20문항의 가짜 회사·입력과 중복 없는 문자열 기대 트랙 배열을 보존한다", () => {
   expect(cases).toHaveLength(20);
   for (const item of cases) {
@@ -122,7 +128,7 @@ for (const name of ['node:http','node:https']) { const mod = require(name); mod.
     const report = await readFile(join(output, "report.md"), "utf8");
     expect(report.match(/^\| \d+ \|/gm)).toHaveLength(12);
     expect(report).toContain("필수 지표 1~4: **통과**"); expect(report).toContain("DRY-RUN");
-    expect(report).toContain("20문항 / 60회"); expect(report).toContain("실제 결제액: $0");
+    expect(report).toContain(excludedLine(cases)); expect(report).toContain("실제 결제액: $0");
     expect(report.match(/dry-run: 계산 안 함/g)).toHaveLength(2);
     expect(before).not.toMatch(/2412345|010-1234-5678|fake@example\.com|evaluation-context-only/);
     await appendFile(path, '{"kind":"result","incomplete":');
@@ -133,7 +139,8 @@ for (const name of ['node:http','node:https']) { const mod = require(name); mod.
 
     // 원본 사례 파일은 건드리지 않고, fixture에 없는 기대 트랙을 넣은 사본으로 같은 main 경로를 실행한다.
     const copiedCases = join(temp, "cases.json");
-    await writeFile(copiedCases, JSON.stringify(cases.map((item, index) => index === 0 ? { ...item, expectedTracks: ["TRACK-X"] } : item)));
+    const copiedCaseList = cases.map((item, index) => index === 0 ? { ...item, expectedTracks: ["TRACK-X"] } : item);
+    await writeFile(copiedCases, JSON.stringify(copiedCaseList));
     const runner = join(temp, "with-expectations.cts");
     await writeFile(runner, `const { main } = require(${JSON.stringify(resolve("scripts/ai/eval.ts"))});
 main(process.argv.slice(2), ${JSON.stringify(copiedCases)}).catch((error) => { console.error(error); process.exitCode = 1; });
@@ -145,6 +152,7 @@ main(process.argv.slice(2), ${JSON.stringify(copiedCases)}).catch((error) => { c
     expect(copiedLines.slice(1).every((row: ResultRow) => row.status === 200 && row.attempts.length === 1)).toBe(true);
     expect(copiedLines.filter((row: ResultRow) => row.id === "Q01").map((row: ResultRow) => row.expectedTracks)).toEqual(Array(3).fill(["TRACK-X"]));
     const copiedReport = await readFile(join(copiedOutput, "report.md"), "utf8");
+    expect(copiedReport).toContain(excludedLine(copiedCaseList));
     expect(copiedReport.match(/^\| \d+ \|/gm)).toHaveLength(12);
     expect(copiedReport.match(/dry-run: 계산 안 함/g)).toHaveLength(2);
     expect(copiedReport).toContain("필수 지표 1~4: **통과**");
