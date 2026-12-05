@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { copyRoadmap, meResponseToStatus, planUpload } from "@/lib/db/accountView";
+import { copyRoadmap, countUploadRoadmaps, meResponseToStatus, planUpload, uploadErrorMessage } from "@/lib/db/accountView";
+import { RoadmapStorageError } from "@/lib/roadmap/repository";
 import { createLocalRepository, createRoadmap, roadmapSchema, type Roadmap } from "@/lib/roadmap";
 
 const originalId = "10000000-0000-4000-8000-000000000001";
@@ -119,5 +120,24 @@ describe("인증 응답 변환", () => {
   });
   it.each([null, undefined, { error: "설정 없음" }, { loggedIn: "true", isAdmin: false }, { loggedIn: true }, { loggedIn: true, isAdmin: false, devMode: "true" }])("잘못된 응답 %j는 unavailable", (response) => {
     expect(meResponseToStatus(response)).toEqual({ status: "unavailable", isAdmin: false, devMode: false });
+  });
+});
+
+describe("올리기 안내", () => {
+  it("계정에 없는 고유 ID만 세며 미리 UUID를 만들지 않는다", () => {
+    const existing = fixture();
+    const pending = { ...existing, id: "old-id" };
+    expect(countUploadRoadmaps([existing, pending, pending], [existing])).toBe(1);
+    expect(countUploadRoadmaps([existing], [existing])).toBe(0);
+    expect(countUploadRoadmaps([], [])).toBe(0);
+    expect(countUploadRoadmaps([pending], [])).toBe(1);
+  });
+
+  it("unauthorized는 다시 로그인하라는 문구를 보여 준다", () => {
+    expect(uploadErrorMessage(new RoadmapStorageError("unauthorized"), 1)).toBe("로그인이 풀렸어요. 다시 로그인해 주세요");
+  });
+
+  it("그 밖의 실패는 부분 성공 수와 재시도 안내를 유지한다", () => {
+    expect(uploadErrorMessage(new RoadmapStorageError("unavailable"), 2)).toBe("2개를 올린 뒤 완료하지 못했어요. 다시 누르면 이미 올린 로드맵은 건너뛰어요.");
   });
 });

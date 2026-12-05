@@ -1,24 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { meResponseToStatus, type AccountStatus } from "@/lib/db/accountView";
+import { useEffect, useSyncExternalStore } from "react";
+import type { AccountStatus } from "@/lib/db/accountView";
+import { createAccountStatusStore } from "./accountStatusStore";
 
-const loading: AccountStatus = { status: "loading", isAdmin: false, devMode: false };
-let sharedRequest: Promise<AccountStatus> | null = null;
+const store = createAccountStatusStore();
 
-function loadStatus() {
-  sharedRequest ??= fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" })
-    .then(async (response) => meResponseToStatus(response.ok ? await response.json() : null))
-    .catch(() => meResponseToStatus(null));
-  return sharedRequest;
-}
-
-export function useAccountStatus(): AccountStatus {
-  const [account, setAccount] = useState(loading);
+export function useAccountStatus(): AccountStatus & { retry: () => Promise<AccountStatus> } {
+  const account = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
   useEffect(() => {
-    let active = true;
-    void loadStatus().then((result) => { if (active) setAccount(result); });
-    return () => { active = false; };
+    void store.load();
   }, []);
-  return account;
+  return { ...account, retry: store.retry };
 }

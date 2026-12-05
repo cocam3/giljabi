@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAccountStatus } from "@/components/account/useAccountStatus";
 import { useLocalRoadmapRepository, useRoadmapRepository } from "@/components/roadmap/useRoadmapRepository";
-import { planUpload } from "@/lib/db/accountView";
+import { countUploadRoadmaps, planUpload, uploadErrorMessage } from "@/lib/db/accountView";
 import type { Roadmap } from "@/lib/roadmap";
 
 export default function AccountSection({ dataVersion, onChanged }: { dataVersion: number; onChanged: () => void }) {
   const account = useAccountStatus();
   const repository = useRoadmapRepository();
   const local = useLocalRoadmapRepository();
-  const [localCount, setLocalCount] = useState(0);
+  const [uploadCount, setUploadCount] = useState(0);
   const [accountCount, setAccountCount] = useState<number | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -22,13 +22,13 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
   const pendingUpload = useRef<Roadmap[] | null>(null);
 
   useEffect(() => {
-    if (!local) return;
+    if (!local || !repository || account.status !== "loggedIn") return;
     let active = true;
-    void local.listRoadmaps().then((roadmaps) => {
-      if (active) setLocalCount(roadmaps.length);
-    }).catch(() => { if (active) setError("이 기기의 로드맵을 읽지 못했어요."); });
+    void Promise.all([local.listRoadmaps(), repository.listRoadmaps()]).then(([localRoadmaps, accountRoadmaps]) => {
+      if (active) setUploadCount(countUploadRoadmaps(pendingUpload.current ?? localRoadmaps, accountRoadmaps));
+    }).catch(() => { if (active) setError("올릴 로드맵을 확인하지 못했어요."); });
     return () => { active = false; };
-  }, [local, dataVersion]);
+  }, [local, repository, account.status, dataVersion]);
 
   async function upload() {
     if (!repository || !local || account.status !== "loggedIn" || busy) return;
@@ -41,7 +41,10 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
       ]);
       const plan = planUpload(pendingUpload.current ?? localRoadmaps, accountRoadmaps);
       pendingUpload.current = plan.toUpload;
-      for (const roadmap of plan.toUpload) { await repository.saveRoadmap(roadmap); uploaded += 1; }
+      for (const roadmap of plan.toUpload) {
+        await repository.saveRoadmap(roadmap); uploaded += 1;
+        setUploadCount(plan.toUpload.length - uploaded);
+      }
       if (!accountProfile && profile) await repository.saveProfile(profile);
       for (const [key, done] of Object.entries(checks)) {
         if (!Object.hasOwn(accountChecks, key)) await repository.setNonCreditCheck(key, done);
@@ -50,8 +53,8 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
       setDismissed(true);
       setMessage(`${uploaded}개를 올렸어요. 이 기기의 로드맵은 그대로 있어요. 이미 계정에 있는 ${plan.skipped}개는 건너뛰었어요.`);
       onChanged();
-    } catch {
-      setError(`${uploaded}개를 올린 뒤 완료하지 못했어요. 다시 누르면 이미 올린 로드맵은 건너뛰어요.`);
+    } catch (cause) {
+      setError(uploadErrorMessage(cause, uploaded));
     } finally { setBusy(false); }
   }
 
@@ -79,7 +82,10 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
   return <section aria-labelledby="account-heading" aria-busy={busy} className="grid min-w-0 gap-4 rounded-xl border border-slate-200 p-4 sm:p-5">
     <h2 id="account-heading" className="text-xl font-semibold">로그인과 저장</h2>
     {account.status === "loading" && <p role="status">로그인 상태를 확인하는 중…</p>}
-    {account.status === "unavailable" && <p className="text-sm text-amber-900">지금은 계정에 연결할 수 없어요. 이 기기에 저장하며 계속 쓸 수 있어요.</p>}
+    {account.status === "unavailable" && <div className="grid gap-3 text-sm text-amber-900">
+      <p>지금은 계정에 연결할 수 없어요. 이 기기에 저장하며 계속 쓸 수 있어요</p>
+      {account.unavailableReason !== "notConfigured" && <button disabled={busy} onClick={() => void account.retry()} className={`${buttonClass} w-fit`}>다시 시도</button>}
+    </div>}
     {account.status === "loggedOut" && <div className="flex flex-wrap items-center gap-3">
       <a href="/api/auth/login?next=/me" className={`${buttonClass} bg-emerald-800 text-white`}>구글로 로그인</a>
       {account.devMode && <span className="text-sm text-slate-600">개발용 가짜 로그인</span>}
@@ -90,8 +96,8 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
         <form action="/api/auth/logout" method="post"><button disabled={busy} className={buttonClass}>로그아웃</button></form>
       </div>
       <p className="text-sm text-slate-600">기본 정보와 로드맵은 계정에 저장돼요.</p>
-      {localCount > 0 && !dismissed && <div className="grid gap-3 rounded-lg bg-emerald-50 p-4">
-        <p>이 기기의 로드맵 {localCount}개를 계정에 올릴까요?</p>
+      {uploadCount > 0 && !dismissed && <div className="grid gap-3 rounded-lg bg-emerald-50 p-4">
+        <p>이 기기의 로드맵 {uploadCount}개를 계정에 올릴까요?</p>
         <p className="text-sm text-slate-600">같은 ID의 로드맵과 계정에 있는 기본 정보·비학점 체크는 덮어쓰지 않아요.</p>
         <div className="flex flex-wrap gap-2"><button disabled={busy || !repository} onClick={() => void upload()} className={`${buttonClass} bg-emerald-800 text-white`}>{busy ? "처리 중…" : "올리기"}</button><button disabled={busy} onClick={() => setDismissed(true)} className={buttonClass}>나중에</button></div>
       </div>}

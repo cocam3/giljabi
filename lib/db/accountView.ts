@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { roadmapSchema, type Roadmap } from "@/lib/roadmap";
+import { RoadmapStorageError } from "@/lib/roadmap/repository";
 
 export type AccountStatus = {
   status: "loading" | "loggedOut" | "loggedIn" | "unavailable";
   isAdmin: boolean;
   devMode: boolean;
+  unavailableReason?: "notConfigured";
 };
 
 const meSchema = z.object({ loggedIn: z.boolean(), isAdmin: z.boolean(), devMode: z.boolean().optional() });
@@ -32,6 +34,18 @@ export function copyRoadmap(roadmap: Roadmap, makeId: () => string, now: Date): 
     items: roadmap.items.map((item) => ({ ...item, id: makeId() })),
     createdAt: now.toISOString(), updatedAt: now.toISOString(),
   });
+}
+
+export function countUploadRoadmaps(localRoadmaps: readonly Roadmap[], accountRoadmaps: readonly Roadmap[]): number {
+  const knownIds = new Set(accountRoadmaps.map((roadmap) => roadmap.id));
+  return new Set(localRoadmaps.filter((roadmap) => !knownIds.has(roadmap.id)).map((roadmap) => roadmap.id)).size;
+}
+
+export function uploadErrorMessage(cause: unknown, uploaded: number): string {
+  if (cause instanceof RoadmapStorageError && cause.code === "unauthorized") {
+    return "로그인이 풀렸어요. 다시 로그인해 주세요";
+  }
+  return `${uploaded}개를 올린 뒤 완료하지 못했어요. 다시 누르면 이미 올린 로드맵은 건너뛰어요.`;
 }
 
 export function planUpload(

@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Track } from "@/lib/data/schemas";
 import type { Roadmap, RoadmapRepository } from "@/lib/roadmap";
-import { copyRoadmap } from "@/lib/db/accountView";
 import { useAccountStatus } from "@/components/account/useAccountStatus";
 import { useRoadmapRepository } from "./useRoadmapRepository";
 import NewRoadmapForm from "./NewRoadmapForm";
+import { copyLatestRoadmap, setLatestRoadmapPublic } from "./roadmapListActions";
 
 export default function RoadmapList({ tracks, rulesMissing }: { tracks: Track[]; rulesMissing: boolean }) {
   const repository = useRoadmapRepository();
-  const { status } = useAccountStatus();
+  const { status, unavailableReason, retry } = useAccountStatus();
   const [roadmaps, setRoadmaps] = useState<Roadmap[]>([]);
   const [primaryId, setPrimaryId] = useState<string | null>(null);
   const [report, setReport] = useState<{ recovered: boolean; storageUnavailable?: true }>({ recovered: false });
@@ -44,20 +44,24 @@ export default function RoadmapList({ tracks, rulesMissing }: { tracks: Track[];
 
   async function duplicate(roadmap: Roadmap) {
     await mutate(async (repo) => {
-      await repo.saveRoadmap(copyRoadmap(roadmap, () => crypto.randomUUID(), new Date()));
+      setError(await copyLatestRoadmap(repo, roadmap.id, () => crypto.randomUUID(), new Date()) ?? "");
     });
   }
 
   async function setPublic(roadmap: Roadmap, isPublic: boolean) {
     if (status !== "loggedIn") return;
     await mutate(async (repo) => {
-      await repo.saveRoadmap({ ...roadmap, isPublic, updatedAt: new Date().toISOString() });
+      setError(await setLatestRoadmapPublic(repo, roadmap.id, isPublic, new Date()) ?? "");
       setConfirmPublic(null);
     });
   }
 
   const buttonClass = "rounded-md border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 disabled:opacity-50";
   return <div className="grid min-w-0 gap-8" aria-busy={busy}>
+    {status === "unavailable" && <div className="grid gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+      <p>지금은 계정에 연결할 수 없어요. 이 기기에 저장하며 계속 쓸 수 있어요</p>
+      {unavailableReason !== "notConfigured" && <button disabled={busy} onClick={() => void retry()} className={`${buttonClass} w-fit`}>다시 시도</button>}
+    </div>}
     {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요.</p>}
     {report.recovered && <p className="text-sm text-amber-800">저장된 로드맵 일부를 읽지 못했어요.</p>}
     {report.storageUnavailable && <p className="text-sm text-amber-800">이 브라우저에서는 저장되지 않아요.</p>}
