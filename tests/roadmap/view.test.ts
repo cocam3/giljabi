@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { canToggleCompleted, saveStatusLabel, termLabel, validateNewRoadmapInput, visibleTerms, visibleTermsWithItems } from "../../lib/roadmap/view";
+import { canToggleCompleted, dropTarget, saveStatusLabel, termLabel, validateNewRoadmapInput, visibleTerms, visibleTermsWithItems } from "../../lib/roadmap/view";
 import type { Track } from "../../lib/data/schemas";
 import type { Roadmap, RoadmapItem } from "../../lib/roadmap/schema";
 import { TERM_ORDER } from "../../lib/roadmap/terms";
+import { itemsInTerm, moveItem } from "../../lib/roadmap/ops";
 
 const tracks: Track[] = [
   { track_id: "FAKE-PL-T1", name: "가짜 트랙 하나", college: "가짜 단과대", day_night: "주간", status: "운영", source: "https://example.com", as_of: "2026-01-01" },
@@ -66,5 +67,43 @@ describe("roadmap editor view helpers", () => {
     expect(saveStatusLabel("saving", "account")).toBe("저장 중…");
     expect(saveStatusLabel("failed", "device")).toBe("저장하지 못했어요");
     expect(saveStatusLabel("failed", "account")).toBe("저장하지 못했어요");
+  });
+});
+
+describe("dropTarget", () => {
+  const baseCourse = sampleRoadmap.items[0] as Extract<RoadmapItem, { kind: "course" }>;
+  const roadmap: Roadmap = { ...sampleRoadmap, showSeasonal: true, items: [
+    { ...baseCourse, id: "FAKE-A", term: "1-1" },
+    { ...baseCourse, id: "FAKE-B", term: "1-1", courseCode: "FAKE-C-2" },
+    { ...baseCourse, id: "FAKE-C", term: "1-1", courseCode: "FAKE-C-3" },
+    { ...baseCourse, id: "FAKE-D", term: "1-2", courseCode: "FAKE-C-4" },
+    { ...baseCourse, id: "FAKE-E", term: "1-2", courseCode: "FAKE-C-5" },
+  ] };
+  function expectMove(activeId: string, over: { kind: "item"; itemId: string } | { kind: "term"; term: "1-1" | "1-2" | "2-1" }, expectedTerm: "1-1" | "1-2" | "2-1", expectedIds: string[]) {
+    const target = dropTarget(roadmap, activeId, over);
+    expect(target).not.toBeNull();
+    if (!target) throw new Error("expected a drop target");
+    const moved = moveItem(roadmap, activeId, target.toTerm, target.toIndex);
+    expect(target.toTerm).toBe(expectedTerm);
+    expect(itemsInTerm(moved, expectedTerm).map((item) => item.id)).toEqual(expectedIds);
+  }
+  it("moves above and below an item in the same term", () => {
+    expectMove("FAKE-C", { kind: "item", itemId: "FAKE-A" }, "1-1", ["FAKE-C", "FAKE-A", "FAKE-B"]);
+    expectMove("FAKE-A", { kind: "item", itemId: "FAKE-B" }, "1-1", ["FAKE-B", "FAKE-A", "FAKE-C"]);
+  });
+  it("moves before middle and first items in another term", () => {
+    expectMove("FAKE-A", { kind: "item", itemId: "FAKE-E" }, "1-2", ["FAKE-D", "FAKE-A", "FAKE-E"]);
+    expectMove("FAKE-A", { kind: "item", itemId: "FAKE-D" }, "1-2", ["FAKE-A", "FAKE-D", "FAKE-E"]);
+  });
+  it("moves to the end of an empty or populated term", () => {
+    expectMove("FAKE-A", { kind: "term", term: "2-1" }, "2-1", ["FAKE-A"]);
+    expectMove("FAKE-A", { kind: "term", term: "1-2" }, "1-2", ["FAKE-D", "FAKE-E", "FAKE-A"]);
+  });
+  it("returns null for unchanged or invalid drops", () => {
+    expect(dropTarget(roadmap, "FAKE-A", { kind: "item", itemId: "FAKE-A" })).toBeNull();
+    expect(dropTarget(roadmap, "FAKE-B", { kind: "term", term: "1-1" })).toBeNull();
+    expect(dropTarget(roadmap, "FAKE-A", null)).toBeNull();
+    expect(dropTarget(roadmap, "FAKE-MISSING", { kind: "term", term: "2-1" })).toBeNull();
+    expect(dropTarget(roadmap, "FAKE-A", { kind: "item", itemId: "FAKE-MISSING" })).toBeNull();
   });
 });

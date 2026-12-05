@@ -15,6 +15,9 @@ import TermGrid from "./TermGrid";
 import PrefillPrompt from "./PrefillPrompt";
 import { useRoadmapRepository } from "./useRoadmapRepository";
 import AddPanel from "./AddPanel";
+import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, pointerWithin, useSensor, useSensors, type Active, type CollisionDetection, type Over } from "@dnd-kit/core";
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { dropTarget, type DropOver } from "@/lib/roadmap/view";
 
 export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees, rulesMissing }: { roadmapId: string; courses: Course[]; tracks: Track[]; microDegrees: MicroDegree[]; rulesMissing: boolean }) {
   const repository = useRoadmapRepository();
@@ -31,7 +34,28 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   const [panelOpen, setPanelOpen] = useState(false);
   const [targetTerm, setTargetTerm] = useState<TermKey>("1-1");
   const [duplicateMessage, setDuplicateMessage] = useState<string | null>(null);
+  const [draggedItem, setDraggedItem] = useState<RoadmapItem | null>(null);
+  const [moveMessage, setMoveMessage] = useState("");
   const panelTrigger = useRef<HTMLElement | null>(null);
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  const collisionDetection: CollisionDetection = (args) => {
+    const pointerHits = pointerWithin(args);
+    const termHit = pointerHits.find((hit) => args.droppableContainers.find((container) => container.id === hit.id)?.data.current?.kind === "term");
+    if (termHit) {
+      const term = args.droppableContainers.find((container) => container.id === termHit.id)?.data.current?.term;
+      const cardHits = pointerHits.filter((hit) => {
+        const data = args.droppableContainers.find((container) => container.id === hit.id)?.data.current;
+        return data?.kind === "item" && data.term === term;
+      });
+      return cardHits.length ? closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((container) => cardHits.some((hit) => hit.id === container.id)) }) : [termHit];
+    }
+    if (args.pointerCoordinates) return [];
+    return closestCenter(args);
+  };
 
   const refresh = useCallback(async () => {
     if (!repository) return;
@@ -153,6 +177,31 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     return addToTerm(item, input.name);
   }
 
+  function itemName(item: RoadmapItem) { return item.kind === "course" ? item.courseName : item.name; }
+  function overValue(over: Over | null): DropOver | null {
+    const data = over?.data.current;
+    if (data?.kind === "item" && typeof data.itemId === "string") return { kind: "item", itemId: data.itemId };
+    if (data?.kind === "term" && typeof data.term === "string") return { kind: "term", term: data.term as TermKey };
+    return null;
+  }
+  function finishDrag(active: Active, over: Over | null) {
+    const data = active.data.current;
+    if (data?.kind === "item" && typeof data.itemId === "string" && roadmap) {
+      const target = dropTarget(roadmap, data.itemId, overValue(over));
+      const item = roadmap.items.find((entry) => entry.id === data.itemId);
+      if (!target || !item) {
+        setMoveMessage("");
+        return;
+      }
+      void save(moveItem(roadmap, data.itemId, target.toTerm, target.toIndex)).then(
+        (saved) => setMoveMessage(saved ? `${itemName(item)} 항목을 ${termLabel(target.toTerm)}로 옮겼어요` : `${itemName(item)} 항목을 옮기지 못했어요`),
+        () => setMoveMessage(`${itemName(item)} 항목을 옮기지 못했어요`),
+      );
+      return;
+    }
+    // T-027 5부: 패널의 새 항목 넣기 분기 자리
+  }
+
   async function fillCourses() {
     if (!roadmap || !repository) return;
     let next = roadmap;
@@ -182,6 +231,15 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     {error && !panelOpen && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {credits && <ProgressBars total={credits.total} />}
     {roadmap.items.length === 0 && !prefillDismissed && <PrefillPrompt available={hasTrackCourses} onFill={() => void fillCourses()} onStartEmpty={() => setPrefillDismissed(true)} />}
+    <p role="status" className="sr-only">{moveMessage}</p>
+    <DndContext id="roadmap-dnd" sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => { setMoveMessage(""); const id = active.data.current?.itemId; setDraggedItem(roadmap.items.find((item) => item.id === id) ?? null); }} onDragCancel={() => { setMoveMessage(""); setDraggedItem(null); }} onDragEnd={({ active, over }) => { finishDrag(active, over); setDraggedItem(null); }} accessibility={{
+      announcements: {
+        onDragStart: ({ active }) => { const id = active.data.current?.itemId; const item = roadmap.items.find((entry) => entry.id === id); return item ? `${itemName(item)} 항목을 잡았어요` : undefined; },
+        onDragOver: ({ active, over }) => { const target = overValue(over); if (target?.kind === "item" && target.itemId === active.data.current?.itemId) return undefined; const term = target?.kind === "term" ? target.term : target?.kind === "item" ? roadmap.items.find((item) => item.id === target.itemId)?.term : undefined; return term ? `${termLabel(term)} 위에 있어요` : undefined; },
+        onDragEnd: ({ active, over }) => { const id = active.data.current?.itemId; const item = roadmap.items.find((entry) => entry.id === id); const target = dropTarget(roadmap, String(id ?? ""), overValue(over)); return item && !target ? `${itemName(item)} 항목을 제자리에 놓았어요` : undefined; },
+        onDragCancel: () => "옮기기를 취소했어요",
+      }, screenReaderInstructions: { draggable: "스페이스를 눌러 잡고 화살표로 옮긴 뒤 스페이스로 놓아요. Esc 를 누르면 취소해요." },
+    }}>
     <div className="flex min-w-0 items-start gap-4">
     <div className="min-w-0 flex-1">
     <div className="mb-3 flex justify-end"><button type="button" onClick={(event) => openPanel(undefined, event.currentTarget)} className="rounded border border-emerald-800 px-3 py-2 text-sm font-semibold text-emerald-900">＋ 항목 추가</button></div>
@@ -194,6 +252,8 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     </div>
     <AddPanel roadmap={roadmap} courses={courses} tracks={tracks} microDegrees={microDegrees} targetTerm={targetTerm} onTargetTerm={(term) => { setTargetTerm(term); setDuplicateMessage(null); }} rulesMissing={rulesMissing} open={panelOpen} saveError={error} message={undo?.message ?? null} duplicateMessage={duplicateMessage} onClose={closePanel} onUndo={() => void restore()} onAddCourse={addCourse} onAddOther={addOtherCourse} onAddExtracurricular={addExtracurricular} onAddAcademic={addAcademic} onAddExternal={addExternal} />
     </div>
+    <DragOverlay>{draggedItem && <div className="max-w-xs rounded-lg border border-emerald-700 bg-white px-4 py-3 text-sm font-medium shadow-lg">{itemName(draggedItem)}</div>}</DragOverlay>
+    </DndContext>
     {undo && !panelOpen && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 truncate">{undo.message}</span><button type="button" onClick={() => void restore()} className="shrink-0 rounded border border-white/50 px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
   </div>;
 }

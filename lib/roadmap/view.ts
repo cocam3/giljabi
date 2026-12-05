@@ -11,6 +11,32 @@ export type NewRoadmapInput = {
 
 export type NewRoadmapErrors = Partial<Record<keyof NewRoadmapInput, string>>;
 
+export type DropOver = { kind: "item"; itemId: string } | { kind: "term"; term: TermKey };
+
+export function dropTarget(roadmap: Roadmap, activeId: string, over: DropOver | null): { toTerm: TermKey; toIndex: number } | null {
+  const active = roadmap.items.find((item) => item.id === activeId);
+  if (!active || !over) return null;
+
+  let toTerm: TermKey;
+  let toIndex: number;
+  if (over.kind === "item") {
+    const target = roadmap.items.find((item) => item.id === over.itemId);
+    if (!target || target.id === activeId) return null;
+    const targetItems = roadmap.items.filter((item) => item.term === target.term);
+    const targetIndex = targetItems.findIndex((item) => item.id === target.id);
+    toTerm = target.term;
+    toIndex = targetIndex;
+  } else {
+    if (over.term === active.term) return null;
+    toTerm = over.term;
+    toIndex = roadmap.items.filter((item) => item.term === toTerm).length;
+  }
+
+  const activeIndex = roadmap.items.filter((item) => item.term === active.term).findIndex((item) => item.id === activeId);
+  if (toTerm === active.term && toIndex === activeIndex) return null;
+  return { toTerm, toIndex };
+}
+
 export function validateNewRoadmapInput(
   input: NewRoadmapInput,
   tracks: Track[],
