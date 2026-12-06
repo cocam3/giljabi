@@ -8,9 +8,10 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const headers = new Headers({ "Cache-Control": "no-store" });
   if (getBackendMode() === "dev") {
-    const response = NextResponse.redirect(new URL(safeNextPath(url.searchParams.get("next")), url.origin), {
-      status: 302, headers,
-    });
+    // 개발 서버의 request.url 호스트에 의존하지 않고 접속 중인 사이트 안에서 이동한다.
+    // 헤더 값은 ASCII 만 되므로 한글·공백 같은 글자만 퍼센트 인코딩한다 (슬래시는 더하지 않으므로 // 가 생기지 않음).
+    headers.set("Location", safeNextPath(url.searchParams.get("next")).replace(/[^\x21-\x7e]+/gu, (part) => encodeURIComponent(part)));
+    const response = new NextResponse(null, { status: 302, headers });
     const role = url.searchParams.get("as") === "admin" ? "admin" : "student";
     response.cookies.set(DEV_USER_COOKIE_NAME, role, DEV_USER_COOKIE_OPTIONS);
     return response;
