@@ -105,7 +105,7 @@ export const JUDGEMENT_NOT_READY: CheckJudgement = { ready: false };
 - 알림 (해당할 때만, 표 아래):
   - `sharedCourses`: "두 트랙에 모두 있는 과목 ○개는 두 트랙에 다 더했어요. 두 트랙 사이 중복 인정 규정 데이터는 아직 없어요." + 과목 이름 목록 (항목의 `courseName`)
   - `needsCheck`: "내 1·2트랙 교육과정에 없는 과목 ○개 — 확인 필요" + 과목 이름 목록
-  - `dataIssues`: "학교 데이터 확인 필요" + 각 `message`
+  - `dataIssues`: "학교 데이터 확인 필요" + 각 "과목 이름: `message`" (과목 이름은 로드맵의 같은 과목 코드 교과에서, 없으면 과목 코드)
 - 표는 `<table>` 에 `<caption>`, 머리 칸 `<th scope>` 을 쓴다. 375px에서 가로로 넘치지 않게 열은 '이수구분·완료·계획 포함' 셋만 둔다.
 
 **1-5. 요건 카드**
