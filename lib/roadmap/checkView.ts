@@ -1,6 +1,8 @@
-import type { Requirement, Track } from "@/lib/data/schemas";
-import type { CreditPair, CreditSummary, TrackCreditSummary } from "@/lib/rules";
+import type { Course, MicroDegree, Requirement, Track } from "@/lib/data/schemas";
+import type { CourseCategory, CreditPair, CreditSummary, TrackCreditSummary } from "@/lib/rules";
 import type { Roadmap } from "./schema";
+import { coursePanelRows, type CoursePanelRow } from "./panel";
+import { TERM_ORDER } from "./terms";
 
 /** 요건 하나의 판정 상태. 판정은 T-007 이 한다. */
 export type RequirementStatus = "met" | "short" | "risk";
@@ -13,7 +15,14 @@ export interface RequirementJudgement {
   earned: CreditPair | null;
   /** null = 판정할 데이터가 없음. 화면은 '아직 판정할 데이터가 없어요' */
   status: RequirementStatus | null;
+  /** 이 요건을 채울 수 있는 이수구분. [로드맵에 넣기] 과목 목록에 쓴다. 모르면 빈 배열 */
+  fillCategories: CourseCategory[];
+  /** 계획 포함 기준으로 모자란 양(학점·포인트). 충족이면 0, 모르면 null */
+  shortBy: number | null;
 }
+
+/** 마이크로디그리 하나의 진행. 이름은 micro_degrees.csv 에서 md_id 로 찾는다 */
+export interface MicroDegreeProgress { mdId: string; earned: CreditPair; required: number | null; needsApplication: boolean }
 
 /**
  * S22 가 받는 판정 결과.
@@ -22,7 +31,7 @@ export interface RequirementJudgement {
  */
 export type CheckJudgement =
   | { ready: false }
-  | { ready: true; requirements: RequirementJudgement[]; riskComputed: boolean };
+  | { ready: true; requirements: RequirementJudgement[]; riskComputed: boolean; microDegrees: MicroDegreeProgress[] };
 
 export const JUDGEMENT_NOT_READY: CheckJudgement = { ready: false };
 
@@ -54,7 +63,7 @@ export function requirementTitle(row: Requirement, tracks: readonly Track[]): st
 export interface RequirementCardView { title: string; requiredText: string; earnedText: string | null; statusText: string }
 
 export function requirementCardView(row: CreditRequirement, tracks: readonly Track[], judgement: CheckJudgement): RequirementCardView {
-  const found = judgement.ready ? judgement.requirements.find((entry) => entry.ruleId === row.rule_id) : undefined;
+  const found = judgementFor(judgement, row.rule_id) ?? undefined;
   const unit = row.type === "비교과" ? "포인트" : "학점";
   let earnedText: string | null = null;
   let statusText = "판정 준비 중";
@@ -63,6 +72,46 @@ export function requirementCardView(row: CreditRequirement, tracks: readonly Tra
     statusText = found.status === "met" ? "충족" : found.status === "short" ? "부족" : found.status === "risk" ? "졸업 위험" : "아직 판정할 데이터가 없어요";
   }
   return { title: requirementTitle(row, tracks), requiredText: `필요 ${row.value}${unit}`, earnedText, statusText };
+}
+
+export function judgementFor(judgement: CheckJudgement, ruleId: string): RequirementJudgement | null {
+  return judgement.ready ? judgement.requirements.find((entry) => entry.ruleId === ruleId) ?? null : null;
+}
+
+export function shortageText(row: CreditRequirement, found: RequirementJudgement): string | null {
+  if ((found.status !== "short" && found.status !== "risk") || found.shortBy === null || found.shortBy <= 0) return null;
+  return `${found.shortBy}${row.type === "비교과" ? "포인트" : "학점"} 더 필요해요`;
+}
+
+export function fillCourseRows(row: CreditRequirement, found: RequirementJudgement, roadmap: Roadmap, courses: readonly Course[]): CoursePanelRow[] {
+  if ((found.status !== "short" && found.status !== "risk") || found.fillCategories.length === 0) return [];
+  const allowedTracks = row.applies_track === "ALL"
+    ? [roadmap.track1Id, ...(roadmap.track2Id ? [roadmap.track2Id] : [])]
+    : [row.applies_track];
+  const seen = new Set<string>();
+  return coursePanelRows(courses, roadmap, { targetTerm: "1-1", query: "" })
+    .flatMap((group) => group.rows)
+    .filter((course) => {
+      if (!found.fillCategories.includes(course.category) || course.existingTerm !== null || !allowedTracks.includes(course.trackId) || seen.has(course.courseCode)) return false;
+      seen.add(course.courseCode);
+      return true;
+    })
+    .sort((a, b) => TERM_ORDER.indexOf(a.recommendedTerm) - TERM_ORDER.indexOf(b.recommendedTerm));
+}
+
+export function microDegreeRows(judgement: CheckJudgement, microDegrees: readonly MicroDegree[]): { mdId: string; name: string; source: string | null; earnedText: string; requiredText: string; needsApplication: boolean }[] {
+  if (!judgement.ready) return [];
+  return judgement.microDegrees.map((progress) => {
+    const row = microDegrees.find((entry) => entry.md_id === progress.mdId);
+    return {
+      mdId: progress.mdId,
+      name: row?.name ?? progress.mdId,
+      source: row?.source ?? null,
+      earnedText: `완료 ${progress.earned.completed}학점 / 계획 포함 ${progress.earned.withPlanned}학점`,
+      requiredText: progress.required === null ? "필요 학점 데이터가 아직 없어요" : `필요 ${progress.required}학점`,
+      needsApplication: progress.needsApplication,
+    };
+  });
 }
 
 export function riskNotice(judgement: CheckJudgement): string | null {

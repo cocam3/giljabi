@@ -6,9 +6,13 @@ import {
   applicableRequirements,
   creditNotices,
   creditTableRows,
+  fillCourseRows,
+  judgementFor,
+  microDegreeRows,
   requirementCardView,
   requirementTitle,
   riskNotice,
+  shortageText,
   type CreditRequirement,
 } from "../../lib/roadmap/checkView";
 import { summarizeCredits } from "../../lib/rules";
@@ -187,6 +191,7 @@ describe("requirementCardView", () => {
       ready: true,
       requirements: [],
       riskComputed: true,
+      microDegrees: [],
     }).statusText).toBe("판정 준비 중");
   });
 
@@ -202,8 +207,11 @@ describe("requirementCardView", () => {
         ruleId: row.rule_id,
         earned: { completed: 1, withPlanned: 2 },
         status,
+        fillCategories: [],
+        shortBy: null,
       }],
       riskComputed: true,
+      microDegrees: [],
     })).toMatchObject({
       earnedText: "완료 1학점 / 계획 포함 2학점",
       statusText: text,
@@ -213,8 +221,9 @@ describe("requirementCardView", () => {
   it("earned가 null이면 셀 데이터 없음 문구를 표시한다", () => {
     expect(requirementCardView(row, tracks, {
       ready: true,
-      requirements: [{ ruleId: row.rule_id, earned: null, status: null }],
+      requirements: [{ ruleId: row.rule_id, earned: null, status: null, fillCategories: [], shortBy: null }],
       riskComputed: false,
+      microDegrees: [],
     }).earnedText).toBe("아직 셀 데이터가 없어요");
   });
 
@@ -232,12 +241,68 @@ describe("riskNotice", () => {
   });
 
   it("위험 계산을 마쳤으면 안내를 표시하지 않는다", () => {
-    expect(riskNotice({ ready: true, requirements: [], riskComputed: true })).toBeNull();
+    expect(riskNotice({ ready: true, requirements: [], riskComputed: true, microDegrees: [] })).toBeNull();
   });
 
   it("위험 계산을 할 수 없으면 최대 학점 안내를 표시한다", () => {
-    expect(riskNotice({ ready: true, requirements: [], riskComputed: false }))
+    expect(riskNotice({ ready: true, requirements: [], riskComputed: false, microDegrees: [] }))
       .toContain("학기당 최대 학점");
+  });
+});
+
+describe("2부 다음 행동 보기", () => {
+  const row = req("fill", "전공") as CreditRequirement;
+  const judgement = (status: "met" | "short" | "risk", fillCategories = ["전필"] as const, shortBy: number | null = 2) => ({
+    ruleId: row.rule_id,
+    earned: { completed: 1, withPlanned: 1 },
+    status,
+    fillCategories: [...fillCategories],
+    shortBy,
+  });
+  const course = (track_id: string, course_code: string, year: number, semester: number, category: Course["category"] = "전필"): Course => ({
+    track_id, year, semester, category, course_code, course_name: `가짜 ${course_code}`, credits: 3, source, as_of: "2000-01-01",
+  });
+
+  it("judgementFor는 준비 전과 없는 ruleId에 null, 있으면 판정을 준다", () => {
+    const found = judgement("short");
+    expect(judgementFor({ ready: false }, row.rule_id)).toBeNull();
+    expect(judgementFor({ ready: true, requirements: [found], riskComputed: true, microDegrees: [] }, "FAKE-missing")).toBeNull();
+    expect(judgementFor({ ready: true, requirements: [found], riskComputed: true, microDegrees: [] }, row.rule_id)).toEqual(found);
+  });
+
+  it("부족·위험 문구는 받은 shortBy만 사용한다", () => {
+    expect(shortageText(row, judgement("short"))).toBe("2학점 더 필요해요");
+    expect(shortageText(req("points", "비교과") as CreditRequirement, { ...judgement("risk"), ruleId: "FAKE-points" })).toBe("2포인트 더 필요해요");
+    expect(shortageText(row, judgement("met"))).toBeNull();
+    expect(shortageText(row, judgement("short", ["전필"], 0))).toBeNull();
+    expect(shortageText(row, judgement("risk", ["전필"], null))).toBeNull();
+  });
+
+  it("요건에 맞고 로드맵에 없는 과목을 학기 순으로 중복 없이 고른다", () => {
+    const courses = [
+      course("FAKE-T1", "FAKE-LATE", 3, 1),
+      course("FAKE-T1", "FAKE-EARLY", 1, 1),
+      course("FAKE-T1", "FAKE-EXISTING", 2, 1),
+      course("FAKE-T1", "FAKE-CATEGORY", 1, 2, "전선"),
+      course("FAKE-T2", "FAKE-ALL", 1, 2),
+      course("FAKE-T1", "FAKE-EARLY", 2, 1),
+    ];
+    const existingRoadmap = { ...base, items: [...base.items, { id: "FAKE-EX", kind: "course" as const, term: "2-1" as const, completed: false, courseCode: "FAKE-EXISTING", courseName: "가짜 기존", credits: 3, trackId: "FAKE-T1" }] };
+    const found = judgement("short");
+    expect(fillCourseRows(row, { ...found, status: "met" }, base, courses)).toEqual([]);
+    expect(fillCourseRows(row, { ...found, fillCategories: [] }, base, courses)).toEqual([]);
+    expect(fillCourseRows(row, found, existingRoadmap, courses).map((entry) => entry.courseCode)).toEqual(["FAKE-EARLY", "FAKE-ALL", "FAKE-LATE"]);
+    expect(fillCourseRows({ ...row, applies_track: "FAKE-T2" }, found, base, courses).map((entry) => entry.trackId)).toEqual(["FAKE-T2"]);
+  });
+
+  it("마이크로디그리 행은 이름·출처를 찾고 데이터가 없으면 id와 null을 쓴다", () => {
+    const data = { md_id: "FAKE-MD", name: "가짜 디그리", type: "가짜 유형", needs_application: true, course_name: "가짜 과목", credits: 3, source, as_of: "2000-01-01" };
+    const progress = { mdId: "FAKE-MD", earned: { completed: 1, withPlanned: 2 }, required: null, needsApplication: true };
+    expect(microDegreeRows({ ready: false }, [data])).toEqual([]);
+    expect(microDegreeRows({ ready: true, requirements: [], riskComputed: true, microDegrees: [progress] }, [data])).toEqual([{
+      mdId: "FAKE-MD", name: "가짜 디그리", source, earnedText: "완료 1학점 / 계획 포함 2학점", requiredText: "필요 학점 데이터가 아직 없어요", needsApplication: true,
+    }]);
+    expect(microDegreeRows({ ready: true, requirements: [], riskComputed: true, microDegrees: [{ ...progress, mdId: "FAKE-UNKNOWN" }] }, [])).toMatchObject([{ name: "FAKE-UNKNOWN", source: null }]);
   });
 });
 
