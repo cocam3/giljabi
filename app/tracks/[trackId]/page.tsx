@@ -1,0 +1,30 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { loadPlanRules } from "@/app/(plan)/loadPlanRules";
+import TrackDetail from "@/components/tracks/TrackDetail";
+
+export default function TrackPage({ params }: { params: Promise<{ trackId: string }> }) {
+  return (
+    <Suspense fallback={<main className="mx-auto max-w-6xl px-6 py-16">트랙 정보를 불러오는 중…</main>}>
+      <TrackContent params={params} />
+    </Suspense>
+  );
+}
+
+async function TrackContent({ params }: { params: Promise<{ trackId: string }> }) {
+  const { trackId } = await params;
+  const rules = await loadPlanRules();
+  if (!rules.ok) {
+    return <main className="mx-auto max-w-6xl px-6 py-16">아직 학교 데이터가 없어요</main>;
+  }
+  const track = rules.data.tracks.find((item) => item.track_id === trackId);
+  if (!track) {
+    return (
+      <main className="mx-auto max-w-6xl px-6 py-16">
+        <p>트랙을 찾을 수 없어요</p>
+        <Link href="/find" className="mt-4 inline-flex min-h-11 items-center rounded text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-4">트랙 찾기</Link>
+      </main>
+    );
+  }
+  return <TrackDetail track={track} competencies={rules.data.competencies} courses={rules.data.courses} />;
+}
