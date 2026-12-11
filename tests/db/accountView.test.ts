@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { copyRoadmap, countUploadRoadmaps, meResponseToStatus, planUpload, uploadErrorMessage } from "@/lib/db/accountView";
+import { ACCOUNT_UNAVAILABLE_MESSAGE, accountErrorMessage, copyRoadmap, countUploadRoadmaps, meResponseToStatus, planUpload, uploadErrorMessage } from "@/lib/db/accountView";
 import { RoadmapStorageError } from "@/lib/roadmap/repository";
 import { createLocalRepository, createRoadmap, roadmapSchema, type Roadmap } from "@/lib/roadmap";
 
@@ -139,5 +139,23 @@ describe("올리기 안내", () => {
 
   it("그 밖의 실패는 부분 성공 수와 재시도 안내를 유지한다", () => {
     expect(uploadErrorMessage(new RoadmapStorageError("unavailable"), 2)).toBe("2개를 올린 뒤 완료하지 못했어요. 다시 누르면 이미 올린 로드맵은 건너뛰어요.");
+  });
+});
+
+describe("계정 읽기 오류 안내", () => {
+  const fallbacks = ["올릴 로드맵을 확인하지 못했어요.", "계정의 로드맵 수를 확인하지 못했어요. 다시 시도해 주세요."];
+
+  it.each(fallbacks)("%s: unauthorized는 기존의 다시 로그인 안내를 쓴다", (fallback) => {
+    expect(accountErrorMessage(new RoadmapStorageError("unauthorized"), fallback)).toBe("로그인이 풀렸어요. 다시 로그인해 주세요");
+  });
+
+  it.each(fallbacks)("%s: 그 밖의 오류는 원래 안내를 유지한다", (fallback) => {
+    for (const cause of [new RoadmapStorageError("unavailable"), new RoadmapStorageError("invalid"), new Error("unauthorized"), { code: "unauthorized" }, null]) {
+      expect(accountErrorMessage(cause, fallback)).toBe(fallback);
+    }
+  });
+
+  it("연결 실패 안내는 수정 내용이 이 기기에만 남는다고 알려 준다", () => {
+    expect(ACCOUNT_UNAVAILABLE_MESSAGE).toBe("지금은 계정에 연결할 수 없어요. 이 기기에 저장하며 계속 쓸 수 있어요. 지금 고친 내용은 이 기기에만 남고 계정에는 올라가지 않아요.");
   });
 });
