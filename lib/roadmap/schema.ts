@@ -6,6 +6,13 @@ const requiredText = trimmed.min(1, "값을 입력해 주세요");
 const credits = z.number().finite().min(0);
 const isoDateTime = z.iso.datetime();
 
+export const TERM_GOAL_MAX = 60;
+export const termGoalTextSchema = z.string().trim()
+  .min(1, "목표를 입력해 주세요")
+  .refine((text) => !/[\r\n]/.test(text), "한 줄로 적어 주세요")
+  .refine((text) => !/\p{Cc}/u.test(text), "쓸 수 없는 글자가 있어요")
+  .refine((text) => [...text].length <= TERM_GOAL_MAX, "60자 이하로 적어 주세요");
+
 export const profileSchema = z.object({
   admissionYear: z.number().int().min(1000).max(9999),
   dayNight: z.enum(["주간", "야간"]),
@@ -44,6 +51,9 @@ export type Chip = z.infer<typeof chipSchema>;
 export type FiveYearEntry = z.infer<typeof fiveYearEntrySchema>;
 export type FiveYearPlan = z.infer<typeof fiveYearPlanSchema>;
 
+export const termGoalsSchema = z.partialRecord(z.enum(TERM_ORDER), termGoalTextSchema).default({});
+export type TermGoals = z.infer<typeof termGoalsSchema>;
+
 export const roadmapSchema = z.object({
   id: requiredText,
   name: requiredText.max(40),
@@ -54,6 +64,8 @@ export const roadmapSchema = z.object({
   items: z.array(roadmapItemSchema),
   // 5년 계획은 항상 비공개이며 공개용 변환에서는 이 필드를 제외한다.
   fiveYearPlan: fiveYearPlanSchema,
+  // 학기 목표는 항상 비공개. 공개용 변환·사용 기록·AI 에 넣지 않는다.
+  termGoals: termGoalsSchema,
   isPublic: z.boolean(),
   createdAt: isoDateTime,
   updatedAt: isoDateTime,
