@@ -86,6 +86,20 @@ describe("이 기기 로드맵 저장소", () => {
     expect(await repo.listRoadmaps()).toHaveLength(1);
     expect(repo.getLoadReport().droppedRoadmaps).toBe(1);
   });
+  it("termGoals 없는 옛 v1 로드맵을 채워 저장하고 다시 읽어도 기존 값이 같다", async () => {
+    const storage = new MemoryStorage();
+    const current = roadmap("fake-old-goal", "2026-01-01T00:00:00.000Z");
+    const { termGoals: _termGoals, ...oldRoadmap } = current;
+    void _termGoals;
+    storage.setItem("giljabi:data:v1", JSON.stringify({ version: 1, profile: null, roadmaps: [oldRoadmap], primaryRoadmapId: current.id, nonCreditChecks: {} }));
+    const repo = createLocalRepository({ storage, now: fixedNow });
+    const loaded = await repo.getRoadmap(current.id);
+    expect(loaded?.termGoals).toEqual({});
+    expect(loaded).toMatchObject(oldRoadmap);
+    await repo.saveRoadmap(loaded!);
+    const reloaded = await createLocalRepository({ storage, now: fixedNow }).getRoadmap(current.id);
+    expect(reloaded).toEqual(loaded);
+  });
   it("스토리지 접근 불가 시 메모리에서 읽고 쓴다", async () => {
     const storage = new MemoryStorage();
     storage.failGet = true;

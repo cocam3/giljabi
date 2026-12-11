@@ -19,6 +19,7 @@ describe("목록의 공개·복사는 최신 로드맵을 사용한다", () => {
       ...stale, name: "다른 기기에서 바꾼 이름", isPublic: !isPublic,
       items: [{ id: "added-item", term: "1-2", kind: "external", category: "기타", name: "가짜 활동", completed: true, memo: "최신 메모" }],
       fiveYearPlan: [{ chips: ["취업"], text: "최신 계획" }, ...stale.fiveYearPlan.slice(1)],
+      termGoals: { "1-1": "가짜 학기 목표" },
     };
     await repo.saveRoadmap(latest);
     const get = vi.spyOn(repo, "getRoadmap");

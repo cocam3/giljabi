@@ -1,10 +1,13 @@
-import { fiveYearEntrySchema, roadmapItemSchema, roadmapSchema, type FiveYearEntry, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "./schema";
+import { TERM_GOAL_MAX, fiveYearEntrySchema, roadmapItemSchema, roadmapSchema, termGoalTextSchema, type FiveYearEntry, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "./schema";
 import type { TermKey } from "./terms";
 
 export interface RoadmapOptions { now?: Date; id?: string }
 export type AddItemResult =
   | { ok: true; roadmap: Roadmap }
   | { ok: false; reason: "duplicate"; existingTerm: TermKey };
+export type SetTermGoalResult =
+  | { ok: true; roadmap: Roadmap }
+  | { ok: false; reason: "tooLong" | "lineBreak" | "control" };
 
 const emptyPlan = () => Array.from({ length: 5 }, () => ({ chips: [], text: "" }));
 const time = (now?: Date) => (now ?? new Date()).toISOString();
@@ -18,8 +21,25 @@ export function createRoadmap(
   return validate({
     id: opts.id ?? crypto.randomUUID(), name: input.name, track1Id: input.track1Id,
     track2Id: input.track2Id, career: input.career, showSeasonal: false, items: [],
-    fiveYearPlan: emptyPlan(), isPublic: false, createdAt: timestamp, updatedAt: timestamp,
+    fiveYearPlan: emptyPlan(), termGoals: {}, isPublic: false, createdAt: timestamp, updatedAt: timestamp,
   });
+}
+
+export function setTermGoal(roadmap: Roadmap, term: TermKey, text: string, opts?: RoadmapOptions): SetTermGoalResult {
+  const normalized = text.trim();
+  if (/[\r\n]/.test(normalized)) return { ok: false, reason: "lineBreak" };
+  if (/\p{Cc}/u.test(normalized)) return { ok: false, reason: "control" };
+  if ([...normalized].length > TERM_GOAL_MAX) return { ok: false, reason: "tooLong" };
+
+  if (!normalized) {
+    if (!(term in roadmap.termGoals)) return { ok: true, roadmap };
+    const termGoals = { ...roadmap.termGoals };
+    delete termGoals[term];
+    return { ok: true, roadmap: validate({ ...roadmap, termGoals, updatedAt: time(opts?.now) }) };
+  }
+  if (roadmap.termGoals[term] === normalized) return { ok: true, roadmap };
+  const termGoals = { ...roadmap.termGoals, [term]: termGoalTextSchema.parse(normalized) };
+  return { ok: true, roadmap: validate({ ...roadmap, termGoals, updatedAt: time(opts?.now) }) };
 }
 
 export function addItem(roadmap: Roadmap, input: RoadmapItemInput, opts: RoadmapOptions = {}): AddItemResult {
