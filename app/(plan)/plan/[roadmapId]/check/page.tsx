@@ -20,6 +20,7 @@ async function CheckContent({ params }: { params: Promise<{ roadmapId: string }>
       <CheckScreen
         roadmapId={roadmapId}
         courses={rules.ok ? rules.data.courses : []}
+        microDegrees={rules.ok ? rules.data.micro_degrees : []}
         tracks={rules.ok ? rules.data.tracks : []}
         requirements={rules.ok ? rules.data.requirements : []}
         rulesMissing={!rules.ok}

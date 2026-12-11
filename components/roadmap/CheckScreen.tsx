@@ -2,27 +2,37 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Course, Requirement, Track } from "@/lib/data/schemas";
+import type { Course, MicroDegree, Requirement, Track } from "@/lib/data/schemas";
 import {
   applicableRequirements,
   creditNotices,
+  fillCourseRows,
+  judgementFor,
   JUDGEMENT_NOT_READY,
+  microDegreeRows,
   requirementCardView,
   requirementTitle,
   riskNotice,
+  shortageText,
 } from "@/lib/roadmap/checkView";
 import type { CheckJudgement } from "@/lib/roadmap/checkView";
 import type { NonCreditChecks, Profile, Roadmap } from "@/lib/roadmap";
 import { summarizeCredits } from "@/lib/rules";
+import { addItem } from "@/lib/roadmap/ops";
+import { courseRowToItemInput, type CoursePanelRow } from "@/lib/roadmap/panel";
+import { termLabel, visibleTermsWithItems } from "@/lib/roadmap/view";
+import type { TermKey } from "@/lib/roadmap/terms";
 import ProgressBars from "./ProgressBars";
 import CreditTable from "./CreditTable";
 import RequirementCard from "./RequirementCard";
 import NonCreditCard from "./NonCreditCard";
+import MicroDegreeProgressList from "./MicroDegreeProgressList";
 import { useRoadmapRepository } from "./useRoadmapRepository";
 
 export default function CheckScreen({
   roadmapId,
   courses,
+  microDegrees,
   tracks,
   requirements,
   rulesMissing,
@@ -30,6 +40,7 @@ export default function CheckScreen({
 }: {
   roadmapId: string;
   courses: Course[];
+  microDegrees: MicroDegree[];
   tracks: Track[];
   requirements: Requirement[];
   rulesMissing: boolean;
@@ -41,6 +52,11 @@ export default function CheckScreen({
   const [checks, setChecks] = useState<NonCreditChecks>({});
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [targetTerm, setTargetTerm] = useState<TermKey>("1-1");
+  const [undo, setUndo] = useState<{ roadmap: Roadmap; message: string } | null>(null);
+  const [duplicateMessages, setDuplicateMessages] = useState<Record<string, string>>({});
+  const [cardErrors, setCardErrors] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async () => {
     if (!repository) return;
@@ -52,6 +68,7 @@ export default function CheckScreen({
       ]);
       setRoadmap(nextRoadmap);
       setProfile(nextProfile);
+      if (nextProfile) setTargetTerm(`${nextProfile.currentYear}-${nextProfile.currentSemester}` as TermKey);
       setChecks(nextChecks);
       setLoadError(false);
     } catch {
@@ -66,6 +83,12 @@ export default function CheckScreen({
       void refresh();
     });
   }, [refresh]);
+
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
 
   const summary = useMemo(
     () => roadmap ? summarizeCredits(roadmap, courses) : null,
@@ -82,6 +105,50 @@ export default function CheckScreen({
       setChecks((old) => ({ ...old, [ruleId]: previous }));
       throw error;
     }
+  }
+
+  /** 저장하고, 실패하면 이전 로드맵으로 되돌린 뒤 오류 글을 돌려준다. 성공이면 null */
+  async function save(next: Roadmap): Promise<string | null> {
+    if (!repository || !roadmap) return "저장하지 못했어요.";
+    const previous = roadmap;
+    setRoadmap(next);
+    setSaveError("");
+    try {
+      await repository.saveRoadmap(next);
+      return null;
+    } catch (error) {
+      setRoadmap(previous);
+      return error instanceof Error ? error.message : "저장하지 못했어요.";
+    }
+  }
+
+  async function addCourse(row: CoursePanelRow, ruleId: string) {
+    if (!roadmap) return;
+    setCardErrors((old) => ({ ...old, [ruleId]: "" }));
+    const result = addItem(roadmap, courseRowToItemInput(row, targetTerm, crypto.randomUUID()));
+    if (!result.ok) {
+      setDuplicateMessages((old) => ({ ...old, [ruleId]: `이미 ${termLabel(result.existingTerm)}에 있어요` }));
+      return;
+    }
+    setDuplicateMessages((old) => ({ ...old, [ruleId]: "" }));
+    const error = await save(result.roadmap);
+    // 누른 카드 안에 알려야 학생이 본다 (화면 맨 위는 보이지 않을 수 있음)
+    if (error) {
+      setUndo(null);
+      setCardErrors((old) => ({ ...old, [ruleId]: error }));
+      return;
+    }
+    setUndo({ roadmap, message: `${row.courseName} 항목을 ${termLabel(targetTerm)}에 넣었어요` });
+  }
+
+  async function restore() {
+    if (!undo) return;
+    const previous = roadmap;
+    const restored = undo.roadmap;
+    setUndo(null);
+    if (!previous) return;
+    const error = await save(restored);
+    if (error) setSaveError(`되돌리지 못했어요. ${error}`);
   }
 
   if (!repository || !loaded) return <p>불러오는 중…</p>;
@@ -112,6 +179,8 @@ export default function CheckScreen({
   const notices = creditNotices(summary, roadmap);
   const trackSummaries = [summary.track1, ...(summary.track2 ? [summary.track2] : [])];
   const riskMessage = riskNotice(judgement);
+  const terms = visibleTermsWithItems(roadmap.showSeasonal, roadmap).map((term) => ({ term, label: termLabel(term) }));
+  const microRows = microDegreeRows(judgement, microDegrees);
 
   return (
     <div className="space-y-6">
@@ -165,12 +234,23 @@ export default function CheckScreen({
                       key={row.rule_id}
                       row={row}
                       view={requirementCardView(row, tracks, judgement)}
+                      found={judgementFor(judgement, row.rule_id)}
+                      shortage={judgementFor(judgement, row.rule_id) ? shortageText(row, judgementFor(judgement, row.rule_id)!) : null}
+                      fillRows={judgementFor(judgement, row.rule_id) ? fillCourseRows(row, judgementFor(judgement, row.rule_id)!, roadmap, courses) : []}
+                      terms={terms}
+                      targetTerm={targetTerm}
+                      onTargetTerm={(term) => setTargetTerm(term as TermKey)}
+                      onAdd={(course) => void addCourse(course, row.rule_id)}
+                      duplicateMessage={duplicateMessages[row.rule_id] || null}
+                      errorMessage={cardErrors[row.rule_id] || null}
+                      roadmapHref={`/plan/${roadmap.id}`}
                     />
                   ))}
                 </ul>
               </>
             )}
           </section>
+          <MicroDegreeProgressList rows={microRows} />
           <section>
             <h2 className="mb-3 text-xl font-bold">이수구분별 학점</h2>
             <div className="grid gap-5 md:grid-cols-2">
@@ -221,6 +301,12 @@ export default function CheckScreen({
           </section>
         </>
       )}
+      {saveError && (
+        <p role="alert" className="fixed inset-x-3 bottom-4 z-20 mx-auto max-w-xl rounded-lg bg-red-700 px-4 py-3 text-sm text-white shadow-lg">
+          {saveError}
+        </p>
+      )}
+      {undo && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 break-words">{undo.message}</span><button type="button" onClick={() => void restore()} className="min-h-11 shrink-0 rounded border border-white/50 px-3 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
     </div>
   );
 }
