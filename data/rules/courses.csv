@@ -1,36 +1,36 @@
 track_id,year,semester,category,course_code,course_name,credits,source,as_of
-ai_application,1,1,전공선택,Y030002,선형대수,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,1,1,전공기초,Y030036,인공지능 개론,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,1,2,전공선택,Y030003,확률 및 통계,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,1,2,전공기초,Y030036,인공지능 개론,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,2,1,전공선택,Y030008,C프로그래밍,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,2,1,전공선택,Y030007,웹프로그래밍,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,2,1,전공선택,Y030006,오픈소스 HW,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,2,1,전공선택,Y030005,디지털 논리 및 회로,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,2,1,전공필수,Y030004,인공지능 수학,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,2,2,전공선택,Y030009,객체지향프로그래밍,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,2,2,전공필수,Y030010,자료구조 및 실습,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,2,2,전공선택,Y030011,컴퓨터구조,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,2,2,전공선택,Y030012,데이터베이스,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,2,2,전공필수,Y030013,머신러닝,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,1,전공선택,Y030014,모바일 프로그래밍,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,1,전공선택,Y030037,지능HCI,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,1,전공선택,Y030015,알고리즘 및 실습,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,1,전공선택,Y030016,소프트웨어 설계 패턴,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,1,전공필수,Y030017,지능형 임베디드 시스템,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,1,전공필수,Y030018,딥러닝,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,1,전공선택,Y030019,컴퓨터비전,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,2,전공선택,Y030020,시스템 프로그래밍,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,2,전공선택,Y030021,운영체제,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,2,전공선택,Y030022,클라우드 컴퓨팅,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,2,전공선택,Y030026,지능형 IoT 통신시스템,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,2,전공선택,Y030024,시각지능 학습,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,2,전공필수,Y030035,기업연계 AI캡스톤디자인,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,3,2,전선(상호),M020039,의료 인공지능,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,4,1,전공선택,Y030023,컴퓨터네트워크,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,4,1,전공선택,Y030027,자연어처리,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,4,1,전공선택,Y030029,소프트웨어공학,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,4,1,전공필수,Y030028,인공지능 캡스톤 디자인,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,4,2,전공선택,Y030030,강화학습,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,4,2,전공선택,Y030033,산학협력프로젝트,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
-ai_application,4,2,전공선택,Y030038,AI온캠퍼스인턴십,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,1,1,전선,Y030002,선형대수,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,1,1,전기,Y030036,인공지능 개론,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,1,2,전선,Y030003,확률 및 통계,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,1,2,전기,Y030036,인공지능 개론,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,2,1,전선,Y030008,C프로그래밍,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,2,1,전선,Y030007,웹프로그래밍,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,2,1,전선,Y030006,오픈소스 HW,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,2,1,전선,Y030005,디지털 논리 및 회로,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,2,1,전필,Y030004,인공지능 수학,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,2,2,전선,Y030009,객체지향프로그래밍,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,2,2,전필,Y030010,자료구조 및 실습,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,2,2,전선,Y030011,컴퓨터구조,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,2,2,전선,Y030012,데이터베이스,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,2,2,전필,Y030013,머신러닝,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,1,전선,Y030014,모바일 프로그래밍,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,1,전선,Y030037,지능HCI,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,1,전선,Y030015,알고리즘 및 실습,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,1,전선,Y030016,소프트웨어 설계 패턴,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,1,전필,Y030017,지능형 임베디드 시스템,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,1,전필,Y030018,딥러닝,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,1,전선,Y030019,컴퓨터비전,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,2,전선,Y030020,시스템 프로그래밍,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,2,전선,Y030021,운영체제,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,2,전선,Y030022,클라우드 컴퓨팅,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,2,전선,Y030026,지능형 IoT 통신시스템,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,2,전선,Y030024,시각지능 학습,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,2,전필,Y030035,기업연계 AI캡스톤디자인,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,3,2,전선,M020039,의료 인공지능,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,4,1,전선,Y030023,컴퓨터네트워크,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,4,1,전선,Y030027,자연어처리,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,4,1,전선,Y030029,소프트웨어공학,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,4,1,전필,Y030028,인공지능 캡스톤 디자인,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,4,2,전선,Y030030,강화학습,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,4,2,전선,Y030033,산학협력프로젝트,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,4,2,전선,Y030038,AI온캠퍼스인턴십,3,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
