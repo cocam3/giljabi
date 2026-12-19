@@ -9,7 +9,7 @@ const memoryGlobal = globalThis as typeof globalThis & {
   giljabiMemoryStore?: MemoryStore;
   giljabiDemoInitializations?: WeakMap<MemoryStore, Promise<void>>;
 };
-const defaultStore = () => memoryGlobal.giljabiMemoryStore ??= new Map<string, StoredData>();
+export const defaultStore = () => memoryGlobal.giljabiMemoryStore ??= new Map<string, StoredData>();
 const emptyData = (): StoredData => ({ version: 1, profile: null, roadmaps: [], primaryRoadmapId: null, nonCreditChecks: {} });
 const sortRoadmaps = (roadmaps: Roadmap[]) => [...roadmaps].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
