@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Course, MicroDegree, Track } from "@/lib/data/schemas";
-import { addItem, moveItem, removeItem, setCompleted, updateFiveYearPlan, updateItemMemo, updateRoadmapInfo, type FiveYearEntry, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
+import { addItem, moveItem, removeItem, setCompleted, setTermGoal, updateFiveYearPlan, updateItemMemo, updateRoadmapInfo, type FiveYearEntry, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
 import type { TermKey } from "@/lib/roadmap/terms";
 import { recommendedCourseItems } from "@/lib/roadmap";
 import { saveStatusLabel, type SavePlace, type SaveState } from "@/lib/roadmap";
@@ -19,8 +19,10 @@ import FiveYearPlanTab from "./FiveYearPlanTab";
 import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, pointerWithin, useSensor, useSensors, type Active, type CollisionDetection, type Over } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { dropTarget, newItemDropTarget, type DropOver } from "@/lib/roadmap/view";
+import { useAccountStatus } from "@/components/account/useAccountStatus";
 
 export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees, rulesMissing }: { roadmapId: string; courses: Course[]; tracks: Track[]; microDegrees: MicroDegree[]; rulesMissing: boolean }) {
+  const { status: accountStatus } = useAccountStatus();
   const repository = useRoadmapRepository();
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -135,6 +137,15 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     const saved = await save(result.roadmap, roadmap, false);
     if (saved) setUndo({ roadmap, message: `${displayName} 항목을 ${termLabel(targetTerm)}에 넣었어요` });
     return saved;
+  }
+
+  async function setGoal(term: TermKey, text: string): Promise<"tooLong" | "lineBreak" | "control" | null> {
+    if (!roadmap) return null;
+    const result = setTermGoal(roadmap, term, text);
+    if (!result.ok) return result.reason;
+    if (result.roadmap === roadmap) return null;
+    await save(result.roadmap);
+    return null;
   }
 
   async function remove(item: RoadmapItem) {
@@ -299,6 +310,8 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     <div className="min-w-0 flex-1">
     <div className="mb-3 flex justify-end"><button type="button" onClick={(event) => openPanel(undefined, event.currentTarget)} className="rounded border border-emerald-800 px-3 py-2 text-sm font-semibold text-emerald-900">＋ 항목 추가</button></div>
     {credits && <TermGrid roadmap={roadmap} profile={profile} credits={credits} panelOpen={panelOpen}
+      // 계정 저장(supabase)은 T-038 2부에서 붙인다. 그 전에 로그인 상태에서 적으면 서버에 안 남아 사라지므로 숨긴다.
+      goalEditable={accountStatus !== "loggedIn"} onGoal={setGoal}
       onComplete={(itemId, completed) => { const item = roadmap.items.find((entry) => entry.id === itemId); if (item) void save(setCompleted(roadmap, itemId, completed)); }}
       rulesMissing={rulesMissing}
       onMove={(itemId, term: TermKey) => void save(moveItem(roadmap, itemId, term, Number.MAX_SAFE_INTEGER))}
