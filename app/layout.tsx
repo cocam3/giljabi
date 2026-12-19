@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import DemoDataBanner from "@/components/DemoDataBanner";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,6 +14,9 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body className="min-h-dvh bg-slate-50 font-sans text-slate-900 antialiased">
+        <Suspense fallback={null}>
+          <DemoDataBanner />
+        </Suspense>
         {children}
       </body>
     </html>
