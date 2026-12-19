@@ -8,6 +8,8 @@ export type { LocalRoadmapRepository, LoadReport } from "./localRepository";
 export { createLocalRepository } from "./localRepository";
 export { validateNewRoadmapInput, dropTarget, newItemDropTarget } from "./view";
 export type { NewRoadmapErrors, NewRoadmapInput, DropOver } from "./view";
+export { curriculumTerms, trackCompetencies, newRoadmapInputForTrack, trackSources } from "./trackView";
+export type { CurriculumTerm } from "./trackView";
 export { visibleTerms, visibleTermsWithItems, termLabel, canToggleCompleted, saveStatusLabel } from "./view";
 export type { SavePlace, SaveState } from "./view";
 export { recommendedCourseItems } from "./prefill";
