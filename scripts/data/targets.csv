@@ -1,3 +1,4 @@
 track_id,name,college,day_night,status,curriculum_url,requirements_url,note
 # kyu0lee가 학교 사이트에서 확인해 채움. URL은 hansung.ac.kr 만
 bigdata,빅데이터트랙,IT공과대학,주간,운영,https://www.hansung.ac.kr/Engineering/4896/subview.do,,트랙 페이지 내 별도 졸업요건 탭 미노출
+mobile_software,모바일소프트웨어트랙,IT공과대학,주간,운영,https://www.hansung.ac.kr/Engineering/4889/subview.do,,트랙 페이지 내 별도 졸업요건 표 미노출
