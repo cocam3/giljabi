@@ -1,12 +1,14 @@
 import type { NonCreditChecks, Profile, Roadmap } from "./schema";
+import { MAX_ROADMAPS, MAX_ROADMAP_ITEMS } from "./limits";
 
-export type RoadmapStorageErrorCode = "invalid" | "not_found" | "quota" | "unavailable" | "unauthorized";
+export type RoadmapStorageErrorCode = "invalid" | "not_found" | "quota" | "unavailable" | "unauthorized" | "limit";
 
 export class RoadmapStorageError extends Error {
   readonly code: RoadmapStorageErrorCode;
 
   constructor(code: RoadmapStorageErrorCode, message?: string) {
     const defaults: Record<RoadmapStorageErrorCode, string> = {
+      limit: `로드맵은 ${MAX_ROADMAPS}개까지, 로드맵 하나에 항목은 ${MAX_ROADMAP_ITEMS}개까지 저장할 수 있어요.`,
       invalid: "저장할 정보의 형식이 올바르지 않습니다.",
       not_found: "선택한 로드맵을 찾을 수 없습니다.",
       quota: "저장 공간이 부족해 정보를 저장하지 못했습니다.",
