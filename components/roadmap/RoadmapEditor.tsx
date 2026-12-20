@@ -14,6 +14,7 @@ import ProgressBars from "./ProgressBars";
 import TermGrid from "./TermGrid";
 import PrefillPrompt from "./PrefillPrompt";
 import { useRoadmapRepository } from "./useRoadmapRepository";
+import { useAccountStatus } from "@/components/account/useAccountStatus";
 import AddPanel from "./AddPanel";
 import FiveYearPlanTab from "./FiveYearPlanTab";
 import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, pointerWithin, useSensor, useSensors, type Active, type CollisionDetection, type Over } from "@dnd-kit/core";
@@ -26,8 +27,9 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("saved");
-  // 계정 저장(T-028 3부)이 붙으면 로그인 중일 때 "account" 를 넘긴다. 지금 이 화면의 저장소는 이 기기뿐이다.
-  const savePlace: SavePlace = "device";
+  // 로그인해서 계정 저장소를 쓰는 동안에만 "계정에 저장됨" 으로 보인다 (SCREENS 7장).
+  const { status: accountStatus } = useAccountStatus();
+  const savePlace: SavePlace = accountStatus === "loggedIn" ? "account" : "device";
   const [loadMessages, setLoadMessages] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [undo, setUndo] = useState<{ roadmap: Roadmap; message: string } | null>(null);
