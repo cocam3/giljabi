@@ -20,10 +20,8 @@ import FiveYearPlanTab from "./FiveYearPlanTab";
 import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, pointerWithin, useSensor, useSensors, type Active, type CollisionDetection, type Over } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { dropTarget, newItemDropTarget, type DropOver } from "@/lib/roadmap/view";
-import { useAccountStatus } from "@/components/account/useAccountStatus";
 
 export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees, rulesMissing }: { roadmapId: string; courses: Course[]; tracks: Track[]; microDegrees: MicroDegree[]; rulesMissing: boolean }) {
-  const { status: accountStatus } = useAccountStatus();
   const repository = useRoadmapRepository();
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
