@@ -14,6 +14,7 @@ import ProgressBars from "./ProgressBars";
 import TermGrid from "./TermGrid";
 import PrefillPrompt from "./PrefillPrompt";
 import { useRoadmapRepository } from "./useRoadmapRepository";
+import { useAccountStatus } from "@/components/account/useAccountStatus";
 import AddPanel from "./AddPanel";
 import FiveYearPlanTab from "./FiveYearPlanTab";
 import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, pointerWithin, useSensor, useSensors, type Active, type CollisionDetection, type Over } from "@dnd-kit/core";
@@ -28,8 +29,9 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("saved");
-  // 계정 저장(T-028 3부)이 붙으면 로그인 중일 때 "account" 를 넘긴다. 지금 이 화면의 저장소는 이 기기뿐이다.
-  const savePlace: SavePlace = "device";
+  // 로그인해서 계정 저장소를 쓰는 동안에만 "계정에 저장됨" 으로 보인다 (SCREENS 7장).
+  const { status: accountStatus } = useAccountStatus();
+  const savePlace: SavePlace = accountStatus === "loggedIn" ? "account" : "device";
   const [loadMessages, setLoadMessages] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [undo, setUndo] = useState<{ roadmap: Roadmap; message: string } | null>(null);
@@ -285,7 +287,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     {loadMessages.map((message) => <p key={message} className="text-sm text-amber-800">{message}</p>)}
     {profile === null && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">입학년도와 지금 학기를 입력하면 지난 학기 완료 체크를 할 수 있어요 <Link href="/me" className="font-semibold text-emerald-800 underline">기본 정보 입력</Link></p>}
     <header className="grid min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-start">
-      <div className="min-w-0"><h1 className="break-words text-2xl font-bold">{roadmap.name}</h1><p className="mt-2 break-words text-sm text-slate-700">1트랙: {track1?.name ?? `${roadmap.track1Id} · 트랙 데이터 없음`}</p><p className="break-words text-sm text-slate-700">2트랙: {roadmap.track2Id ? track2?.name ?? `${roadmap.track2Id} · 트랙 데이터 없음` : "아직 미정"}</p>{roadmap.career && <p className="break-words text-sm text-slate-700">희망 진로: {roadmap.career}</p>}</div>
+      <div className="min-w-0"><h1 className="break-words text-2xl font-bold">{roadmap.name}</h1><p className="mt-2 break-words text-sm text-slate-700">1트랙: {track1 ? <Link href={`/tracks/${track1.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track1.name}</Link> : `${roadmap.track1Id} · 트랙 데이터 없음`}</p><p className="break-words text-sm text-slate-700">2트랙: {roadmap.track2Id && track2 ? <Link href={`/tracks/${track2.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track2.name}</Link> : roadmap.track2Id ? `${roadmap.track2Id} · 트랙 데이터 없음` : "아직 미정"}</p>{roadmap.career && <p className="break-words text-sm text-slate-700">희망 진로: {roadmap.career}</p>}</div>
       <p role="status" className="text-xs text-slate-600">{saveStatusLabel(saveState, savePlace)}</p>
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => { const showSeasonal = event.target.checked; void save(updateRoadmapInfo(roadmap, { showSeasonal })); }} className="size-4 accent-emerald-800" />계절학기 칸 보이기</label>
     </header>

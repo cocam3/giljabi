@@ -6,7 +6,17 @@ const listSchema = z.object({ roadmaps: z.array(roadmapSchema), primaryRoadmapId
 const errorSchema = z.object({ code: z.enum(["invalid", "not_found", "quota", "unavailable", "unauthorized"]) });
 
 export function createApiRepository(fetchFn: typeof fetch = fetch): RoadmapRepository {
-  const pendingSaves = new Map<string, Promise<void>>();
+  const pendingOperations = new Map<string, Promise<void>>();
+  async function enqueueRoadmapOperation(id: string, operation: () => Promise<void>): Promise<void> {
+    const previous = pendingOperations.get(id) ?? Promise.resolve();
+    const running = previous.then(operation);
+    // 뒤 저장·삭제는 앞 작업의 성공·실패와 관계없이 차례를 기다린다.
+    const settled = running.then(() => {}, () => {});
+    pendingOperations.set(id, settled);
+    try { await running; }
+    finally { if (pendingOperations.get(id) === settled) pendingOperations.delete(id); }
+  }
+
   async function request(path: string, method = "GET", body?: unknown): Promise<Response> {
     let response: Response;
     try {
@@ -44,15 +54,11 @@ export function createApiRepository(fetchFn: typeof fetch = fetch): RoadmapRepos
       const result = roadmapSchema.safeParse(roadmap);
       if (!result.success) throw new RoadmapStorageError("invalid");
       const id = result.data.id;
-      const previous = pendingSaves.get(id) ?? Promise.resolve();
-      const saving = previous.then(async () => { await request(roadmapPath(id), "PUT", result.data); });
-      // 뒤 저장은 앞 저장의 성공·실패와 관계없이 차례를 기다린다.
-      const settled = saving.then(() => {}, () => {});
-      pendingSaves.set(id, settled);
-      try { await saving; }
-      finally { if (pendingSaves.get(id) === settled) pendingSaves.delete(id); }
+      await enqueueRoadmapOperation(id, async () => { await request(roadmapPath(id), "PUT", result.data); });
     },
-    async deleteRoadmap(id) { await request(roadmapPath(id), "DELETE"); },
+    async deleteRoadmap(id) {
+      await enqueueRoadmapOperation(id, async () => { await request(roadmapPath(id), "DELETE"); });
+    },
     async getPrimaryRoadmapId() { return (await read("/roadmaps", listSchema)).primaryRoadmapId; },
     async setPrimaryRoadmap(id) { await request(`${roadmapPath(id)}/primary`, "POST"); },
     getNonCreditChecks: () => read("/non-credit-checks", nonCreditChecksSchema),
