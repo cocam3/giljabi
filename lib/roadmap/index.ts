@@ -8,6 +8,8 @@ export type { LocalRoadmapRepository, LoadReport } from "./localRepository";
 export { createLocalRepository } from "./localRepository";
 export { validateNewRoadmapInput, dropTarget, newItemDropTarget } from "./view";
 export type { NewRoadmapErrors, NewRoadmapInput, DropOver } from "./view";
+export { curriculumTerms, trackCompetencies, newRoadmapInputForTrack, trackSources } from "./trackView";
+export type { CurriculumTerm } from "./trackView";
 export { visibleTerms, visibleTermsWithItems, termLabel, canToggleCompleted, saveStatusLabel } from "./view";
 export type { SavePlace, SaveState } from "./view";
 export { recommendedCourseItems } from "./prefill";
@@ -18,3 +20,4 @@ export { FIVE_YEAR_CHIPS, FIVE_YEAR_TEXT_MAX, toggleChip, validateFiveYearText }
 export type { CoursePanelGroup, CoursePanelRow, MicroDegreeGroup, ExternalCategory } from "./panel";
 export { applicableRequirements, requirementTitle, requirementCardView, judgementFor, shortageText, fillCourseRows, microDegreeRows, riskNotice, creditTableRows, creditNotices, JUDGEMENT_NOT_READY } from "./checkView";
 export type { CreditRequirement, NonCreditRequirement, RequirementStatus, RequirementJudgement, MicroDegreeProgress, CheckJudgement, RequirementCardView, CreditTableRow } from "./checkView";
+export * from "./termStatusView";
