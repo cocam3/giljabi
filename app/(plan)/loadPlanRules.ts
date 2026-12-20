@@ -1,12 +1,12 @@
 // 서버 전용: 학교 규칙 CSV를 읽어 페이지에 필요한 데이터만 전달한다.
-import { loadRules, RulesValidationError, type RuleData } from "@/lib/data";
+import { loadRulesWithDevFallback, RulesValidationError, type RuleData } from "@/lib/data";
 
-export type PlanRulesResult = { ok: true; data: RuleData } | { ok: false };
+export type PlanRulesResult = { ok: true; data: RuleData; isFake: boolean } | { ok: false };
 
 export async function loadPlanRules(): Promise<PlanRulesResult> {
   "use cache";
   try {
-    return { ok: true, data: await loadRules() };
+    return { ok: true, ...await loadRulesWithDevFallback() };
   } catch (error) {
     if (!(error instanceof RulesValidationError)) throw error;
     console.error("학교 데이터(data/rules)를 읽지 못했습니다", {
