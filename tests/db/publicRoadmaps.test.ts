@@ -5,6 +5,7 @@ import { createPublicMemoryRepository, createPublicMemoryState } from "@/lib/db/
 import { createPublicSupabaseRepository } from "@/lib/db/publicSupabase";
 import { publicRoadmapItemSchema, publicRoadmapSchema, publicRoadmapSummarySchema } from "@/lib/db/publicRoadmaps";
 import { RoadmapStorageError } from "@/lib/roadmap/repository";
+import { MAX_ROADMAPS } from "@/lib/roadmap/limits";
 import { roadmapSchema, type Roadmap } from "@/lib/roadmap/schema";
 
 const owner = "PRIVATE_OWNER_MARKER";
@@ -111,8 +112,10 @@ describe("공개 메모리 저장소", () => {
   });
   it("가져간 수 → 수정 시각 → ID 순이며 20·21 경계와 페이지 상한이 같다", async () => {
     const db = memory();
-    for (let index = 59; index >= 0; index--) await db.privateRepo.saveRoadmap(roadmap(`fake-${String(index).padStart(3, "0")}`));
-    await db.privateRepo.saveRoadmap({ ...roadmap("fake-040"), updatedAt: "2026-12-16T00:00:00.000Z" });
+    // 학생별 저장 상한 안에서 여러 학생의 공개 목록을 구성한다.
+    const ownerRepo = (index: number) => createMemoryRepository(`${owner}-${Math.floor(index / MAX_ROADMAPS)}`, { store: db.store });
+    for (let index = 59; index >= 0; index--) await ownerRepo(index).saveRoadmap(roadmap(`fake-${String(index).padStart(3, "0")}`));
+    await ownerRepo(40).saveRoadmap({ ...roadmap("fake-040"), updatedAt: "2026-12-16T00:00:00.000Z" });
     await db.repo.recordImport("fake-050");
     const first = await db.repo.list({}); const next = await db.repo.list({ offset: 20 });
     expect(first.roadmaps).toHaveLength(20); expect(next.roadmaps).toHaveLength(20); expect(first.total).toBe(60);

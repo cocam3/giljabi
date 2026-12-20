@@ -8,7 +8,7 @@ import { RoadmapStorageError, type RoadmapRepository, type RoadmapStorageErrorCo
 export const headers = { "Cache-Control": "no-store" };
 const bodyLimit = 200 * 1024;
 export const errorStatus: Record<RoadmapStorageErrorCode, number> = {
-  invalid: 400, not_found: 404, quota: 413, unavailable: 503, unauthorized: 401,
+  invalid: 400, not_found: 404, quota: 413, unavailable: 503, unauthorized: 401, limit: 409,
 };
 
 export type RoadmapContext = { params: Promise<{ id: string }> };
