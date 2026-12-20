@@ -36,6 +36,7 @@ const sampleRoadmap: Roadmap = {
   id: "FAKE-ROADMAP", name: "가짜 로드맵", track1Id: "FAKE-PL-T1", track2Id: null, career: "", showSeasonal: false,
   items: [{ id: "FAKE-ITEM", kind: "course", term: "1-S", completed: false, courseCode: "FAKE-C-1", courseName: "가짜 과목", credits: 3, trackId: "FAKE-PL-T1" }],
   fiveYearPlan: Array.from({ length: 5 }, () => ({ chips: [], text: "" })), isPublic: false,
+  termGoals: {},
   createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
