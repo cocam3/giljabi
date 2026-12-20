@@ -22,10 +22,14 @@ function hasUnsafeUrl(quote: string): boolean {
     const labels = token.split(".").filter(Boolean);
     if (labels.length < 2 || !quoteTld.test(labels[labels.length - 1])) continue;
     const end = match.index + token.length;
-    const hasUrlSuffix = /[/?#]/.test(quote[end] ?? "")
-      || (quote[end] === ":" && /\d/.test(quote[end + 1] ?? ""));
     const tld = labels[labels.length - 1];
-    // 대문자 TLD 한 단계(ASP.NET·Socket.IO)만 기술 이름으로 본다. 소문자 TLD(Naver.com)·여러 단계·URL 구조가 붙으면 도메인.
+    const allowsSlash = labels.length === 2 && (tld === "NET" || tld === "IO");
+    const hasUrlSuffix = (quote[end] === "/" && !allowsSlash) || /[?#]/.test(quote[end] ?? "")
+      || (quote[end] === ":" && /\d/.test(quote[end + 1] ?? ""));
+    // TLD에 대문자가 하나라도 있는 한 단계 토큰(ASP.NET·Socket.IO뿐 아니라 evil.COM·Naver.KR·Example.Com 포함)을 기술 이름으로 본다.
+    // 뒤의 /는 대문자 NET·IO에서만 허용하며, :숫자·?·#은 TLD와 관계없이 도메인으로 본다.
+    // 대문자 TLD 도메인이 남는 알려진 빈틈이 있지만, 인용은 공고 원문에 그대로 있어야 하고 화면에서 링크 아닌 글자로만 나와 위험이 작다.
+    // 소문자로 쓴 socket.io·Draw.io는 실제 도메인과 구별할 수 없어 버린다.
     if (labels.length > 2 || tld === tld.toLowerCase() || hasUrlSuffix) return true;
   }
   return false;

@@ -11,6 +11,8 @@ export type AccountStatus = {
 
 const meSchema = z.object({ loggedIn: z.boolean(), isAdmin: z.boolean(), devMode: z.boolean().optional() });
 
+export const ACCOUNT_UNAVAILABLE_MESSAGE = "지금은 계정에 연결할 수 없어요. 이 기기에 저장하며 계속 쓸 수 있어요. 지금 고친 내용은 이 기기에만 남고 계정에는 올라가지 않아요.";
+
 export function meResponseToStatus(response: unknown): AccountStatus {
   const parsed = meSchema.safeParse(response);
   if (!parsed.success) return { status: "unavailable", isAdmin: false, devMode: false };
@@ -41,11 +43,15 @@ export function countUploadRoadmaps(localRoadmaps: readonly Roadmap[], accountRo
   return new Set(localRoadmaps.filter((roadmap) => !knownIds.has(roadmap.id)).map((roadmap) => roadmap.id)).size;
 }
 
-export function uploadErrorMessage(cause: unknown, uploaded: number): string {
+export function accountErrorMessage(cause: unknown, fallback: string): string {
   if (cause instanceof RoadmapStorageError && cause.code === "unauthorized") {
     return "로그인이 풀렸어요. 다시 로그인해 주세요";
   }
-  return `${uploaded}개를 올린 뒤 완료하지 못했어요. 다시 누르면 이미 올린 로드맵은 건너뛰어요.`;
+  return fallback;
+}
+
+export function uploadErrorMessage(cause: unknown, uploaded: number): string {
+  return accountErrorMessage(cause, `${uploaded}개를 올린 뒤 완료하지 못했어요. 다시 누르면 이미 올린 로드맵은 건너뛰어요.`);
 }
 
 export function planUpload(

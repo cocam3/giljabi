@@ -74,6 +74,7 @@ const base: Roadmap = {
   }],
   fiveYearPlan: Array.from({ length: 5 }, () => ({ chips: [], text: "" })),
   isPublic: false,
+  termGoals: {},
   createdAt: "2000-01-01T00:00:00.000Z",
   updatedAt: "2000-01-01T00:00:00.000Z",
 };

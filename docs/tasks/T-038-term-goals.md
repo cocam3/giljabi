@@ -58,10 +58,11 @@
 3. `lib/db/supabaseRepository.ts`: 저장·읽기·목록에 `term_goals` 를 같이 쓰고 읽는다. 목록은 지금처럼 요청 수가 로드맵 수에 비례하지 않게 `in` 한 번으로.
 4. 메모리 저장소(T-036)·API(T-028 2부)·apiRepository: 형식이 그대로 지나가는지 테스트로 확인.
 5. `docs/SUPABASE.md` 테이블 목록에 한 줄.
+6. S21 목표 입력의 **로그인 상태 숨김을 뺀다** (`components/roadmap/RoadmapEditor.tsx` 의 `goalEditable`). 1부는 서버 저장이 없어 로그인 상태에서 적으면 사라지므로 숨겨 두었다 (2026-12-12).
 
 ### 건드릴 파일
 - `supabase/migrations/` 새 파일 1개 (기존 마이그레이션은 고치지 않는다)
-- `lib/db/rowMapping.ts`, `lib/db/supabaseRepository.ts`, `tests/db/**`, `docs/SUPABASE.md`
+- `lib/db/rowMapping.ts`, `lib/db/supabaseRepository.ts`, `tests/db/**`, `docs/SUPABASE.md`, `components/roadmap/RoadmapEditor.tsx` (숨김 조건 한 줄)
 
 ### 완료 조건
 - [ ] 가짜 클라이언트 테스트: 저장 → 읽기에 목표가 그대로, 행 없는 로드맵은 `{}`, 다른 학생의 로드맵 id로는 읽기·쓰기 안 됨
