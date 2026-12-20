@@ -10,7 +10,7 @@ export class RoadmapStorageError extends Error {
       invalid: "저장할 정보의 형식이 올바르지 않습니다.",
       not_found: "선택한 로드맵을 찾을 수 없습니다.",
       quota: "저장 공간이 부족해 정보를 저장하지 못했습니다.",
-      unavailable: "이 브라우저에서는 정보를 저장할 수 없습니다.",
+      unavailable: "지금은 정보를 저장하거나 불러올 수 없습니다. 잠시 뒤 다시 시도해 주세요.",
       unauthorized: "로그인이 풀렸습니다. 다시 로그인해 주세요.",
     };
     super(message ?? defaults[code]);
