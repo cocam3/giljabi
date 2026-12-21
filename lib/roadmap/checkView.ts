@@ -1,11 +1,11 @@
 import type { Course, MicroDegree, Requirement, Track } from "@/lib/data/schemas";
-import type { CourseCategory, CreditPair, CreditSummary, TrackCreditSummary } from "@/lib/rules";
+import type { CourseCategory, CreditPair, CreditSummary, GraduationResult, TrackCreditSummary } from "@/lib/rules";
 import type { Roadmap } from "./schema";
 import { coursePanelRows, type CoursePanelRow } from "./panel";
 import { TERM_ORDER } from "./terms";
 
 /** 요건 하나의 판정 상태. 판정은 T-007 이 한다. */
-export type RequirementStatus = "met" | "short" | "risk";
+export type RequirementStatus = "met" | "planned" | "short" | "risk";
 
 /** 학점·포인트 요건 하나의 판정 (총학점·전공·교양·비교과). 비학점 요건은 판정하지 않는다. */
 export interface RequirementJudgement {
@@ -19,6 +19,8 @@ export interface RequirementJudgement {
   fillCategories: CourseCategory[];
   /** 계획 포함 기준으로 모자란 양(학점·포인트). 충족이면 0, 모르면 null */
   shortBy: number | null;
+  /** CSV 비고와 판정 근거를 합친 글 */
+  note: string | null;
 }
 
 /** 마이크로디그리 하나의 진행. 이름은 micro_degrees.csv 에서 md_id 로 찾는다 */
@@ -26,14 +28,56 @@ export interface MicroDegreeProgress { mdId: string; earned: CreditPair; require
 
 /**
  * S22 가 받는 판정 결과.
- * - ready: false → T-007 이 아직 없음. 요건 카드에 '판정 준비 중'
+ * - ready: false → 판정 결과 없음. 요건 카드에 '판정 준비 중'
  * - riskComputed: false → 학기 최대 학점 데이터가 없어 졸업 위험을 계산하지 않았음
  */
 export type CheckJudgement =
   | { ready: false }
-  | { ready: true; requirements: RequirementJudgement[]; riskComputed: boolean; microDegrees: MicroDegreeProgress[] };
+  | {
+      ready: true;
+      requirements: RequirementJudgement[];
+      riskComputed: boolean;
+      microDegrees: MicroDegreeProgress[];
+      notes: string[];
+    };
 
 export const JUDGEMENT_NOT_READY: CheckJudgement = { ready: false };
+
+export function toCheckJudgement(result: GraduationResult): CheckJudgement {
+  return {
+    ready: true,
+    requirements: result.requirements.map(({ ruleId, earned, status, fillCategories, shortBy, basis }) => ({
+      ruleId, earned, status, fillCategories, shortBy, note: basis.note,
+    })),
+    riskComputed: result.riskComputed,
+    microDegrees: result.microDegrees,
+    notes: result.notes,
+  };
+}
+
+export interface ProgressView {
+  graduationCredits: string;
+  roadmapItems: string;
+}
+
+export function progressView(result: GraduationResult, admissionYear: number | null): ProgressView {
+  const { graduationCredits, roadmapItems } = result.progress;
+  let creditText = admissionYear === null
+    ? "입학년도를 넣으면 필요 학점을 보여 줘요"
+    : "내 입학년도의 졸업학점 데이터가 아직 없어요";
+  if (graduationCredits) {
+    const required = Math.max(...result.requirements.filter((row) => row.type === "총학점").map((row) => row.required));
+    const completed = Math.round(graduationCredits.completedRatio * 100);
+    const planned = Math.round(graduationCredits.plannedRatio * 100);
+    creditText = `필요 ${required}학점 · 완료 ${completed}% · 계획 포함 ${planned}%`;
+  }
+  return {
+    graduationCredits: creditText,
+    roadmapItems: roadmapItems.total === 0
+      ? "아직 넣은 항목이 없어요"
+      : `항목 ${roadmapItems.total}개 중 ${roadmapItems.done}개 완료`,
+  };
+}
 
 export type CreditRequirement = Extract<Requirement, { type: "총학점" | "전공" | "교양" | "비교과" }>;
 export type NonCreditRequirement = Extract<Requirement, { type: "비학점" }>;
@@ -62,6 +106,17 @@ export function requirementTitle(row: Requirement, tracks: readonly Track[]): st
 
 export interface RequirementCardView { title: string; requiredText: string; earnedText: string | null; statusText: string }
 
+const statusLabels: Record<RequirementStatus, string> = {
+  met: "충족",
+  planned: "계획대로면 충족",
+  short: "부족",
+  risk: "졸업 위험",
+};
+
+export function requirementNoteText(row: Requirement, found: RequirementJudgement | null): string | null {
+  return found?.note ?? row.note ?? null;
+}
+
 export function requirementCardView(row: CreditRequirement, tracks: readonly Track[], judgement: CheckJudgement): RequirementCardView {
   const found = judgementFor(judgement, row.rule_id) ?? undefined;
   const unit = row.type === "비교과" ? "포인트" : "학점";
@@ -69,7 +124,7 @@ export function requirementCardView(row: CreditRequirement, tracks: readonly Tra
   let statusText = "판정 준비 중";
   if (found) {
     earnedText = found.earned === null ? "아직 셀 데이터가 없어요" : `완료 ${found.earned.completed}${unit} / 계획 포함 ${found.earned.withPlanned}${unit}`;
-    statusText = found.status === "met" ? "충족" : found.status === "short" ? "부족" : found.status === "risk" ? "졸업 위험" : "아직 판정할 데이터가 없어요";
+    statusText = found.status === null ? "아직 판정할 데이터가 없어요" : statusLabels[found.status];
   }
   return { title: requirementTitle(row, tracks), requiredText: `필요 ${row.value}${unit}`, earnedText, statusText };
 }

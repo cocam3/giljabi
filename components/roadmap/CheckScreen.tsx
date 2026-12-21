@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Course, MicroDegree, Requirement, Track } from "@/lib/data/schemas";
+import type { Course, MicroDegree, Requirement, RuleData, Track } from "@/lib/data/schemas";
 import {
   applicableRequirements,
   creditNotices,
@@ -10,6 +10,8 @@ import {
   judgementFor,
   JUDGEMENT_NOT_READY,
   microDegreeRows,
+  progressView,
+  toCheckJudgement,
   requirementCardView,
   requirementTitle,
   riskNotice,
@@ -17,7 +19,7 @@ import {
 } from "@/lib/roadmap/checkView";
 import type { CheckJudgement } from "@/lib/roadmap/checkView";
 import type { NonCreditChecks, Profile, Roadmap } from "@/lib/roadmap";
-import { summarizeCredits } from "@/lib/rules";
+import { judgeGraduation, summarizeCredits } from "@/lib/rules";
 import { addItem } from "@/lib/roadmap/ops";
 import { courseRowToItemInput, type CoursePanelRow } from "@/lib/roadmap/panel";
 import { termLabel, visibleTermsWithItems } from "@/lib/roadmap/view";
@@ -36,7 +38,7 @@ export default function CheckScreen({
   tracks,
   requirements,
   rulesMissing,
-  judgement = JUDGEMENT_NOT_READY,
+  judgement: previewJudgement,
 }: {
   roadmapId: string;
   courses: Course[];
@@ -90,10 +92,29 @@ export default function CheckScreen({
     return () => window.clearTimeout(timer);
   }, [undo]);
 
-  const summary = useMemo(
-    () => roadmap ? summarizeCredits(roadmap, courses) : null,
-    [roadmap, courses],
-  );
+  const admissionYear = profile?.admissionYear ?? null;
+  const evaluation = useMemo(() => {
+    if (!roadmap) return null;
+    if (rulesMissing || previewJudgement) {
+      return {
+        credits: summarizeCredits(roadmap, courses),
+        judgement: previewJudgement ?? JUDGEMENT_NOT_READY,
+      };
+    }
+    const rules: RuleData = {
+      courses,
+      tracks,
+      requirements,
+      micro_degrees: microDegrees,
+      competencies: [], // 졸업 판정에는 역량 데이터를 쓰지 않는다.
+    };
+    const result = judgeGraduation({ roadmap, admissionYear, rules });
+    return {
+      credits: result.credits,
+      progress: progressView(result, admissionYear),
+      judgement: toCheckJudgement(result),
+    };
+  }, [roadmap, admissionYear, rulesMissing, courses, tracks, requirements, microDegrees, previewJudgement]);
 
   async function saveCheck(ruleId: string, done: boolean) {
     const previous = checks[ruleId] === true;
@@ -171,7 +192,8 @@ export default function CheckScreen({
     );
   }
 
-  if (!summary) return null;
+  if (!evaluation) return null;
+  const { credits: summary, judgement } = evaluation;
 
   const chosen = profile
     ? applicableRequirements(requirements, profile.admissionYear, roadmap.track1Id, roadmap.track2Id)
@@ -194,7 +216,7 @@ export default function CheckScreen({
         <p className="text-sm text-slate-600">{roadmap.name}</p>
         <h1 className="text-2xl font-bold">졸업요건·달성률</h1>
       </div>
-      <ProgressBars total={summary.total} />
+      <ProgressBars total={summary.total} progress={evaluation.progress} />
       {rulesMissing ? (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
           아직 학교 데이터가 없어요. 데이터가 들어오면 졸업요건과 이수구분별 학점을 보여 줘요.
@@ -217,6 +239,9 @@ export default function CheckScreen({
               <p>내 입학년도의 졸업요건 데이터가 아직 없어요</p>
             ) : (
               <>
+                {judgement.ready && judgement.notes.map((note) => (
+                  <p key={note} className="mb-3 break-words rounded-lg bg-slate-50 p-3">{note}</p>
+                ))}
                 {riskMessage && (
                   <p className="mb-3 rounded-lg bg-amber-50 p-3">{riskMessage}</p>
                 )}

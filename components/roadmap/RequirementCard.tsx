@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { Requirement } from "@/lib/data/schemas";
 import type { RequirementCardView as View } from "@/lib/roadmap/checkView";
 import type { CoursePanelRow } from "@/lib/roadmap/panel";
-import type { RequirementJudgement } from "@/lib/roadmap/checkView";
+import { requirementNoteText, type RequirementJudgement } from "@/lib/roadmap/checkView";
 import type { TermKey } from "@/lib/roadmap/terms";
 import FillCourseList from "./FillCourseList";
 
@@ -22,6 +22,7 @@ export default function RequirementCard({ view, row, found, shortage, fillRows, 
   errorMessage: string | null;
   roadmapHref: string;
 }) {
+  const note = requirementNoteText(row, found);
   return (
     <li className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-4">
       <h3 className="font-semibold">{view.title}</h3>
@@ -55,7 +56,7 @@ export default function RequirementCard({ view, row, found, shortage, fillRows, 
         >
           출처
         </a>
-        {" · 기준일 "}{row.as_of}{row.note ? ` · ${row.note}` : ""}
+        {" · 기준일 "}{row.as_of}{note ? ` · ${note}` : ""}
       </p>
     </li>
   );

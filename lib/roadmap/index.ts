@@ -19,6 +19,6 @@ export type { NewItemDragData } from "./panel";
 export { microDegreeGroups, validateNameInput, validateExternalInput, EXTERNAL_CATEGORIES } from "./panel";
 export { FIVE_YEAR_CHIPS, FIVE_YEAR_TEXT_MAX, toggleChip, validateFiveYearText } from "./panel";
 export type { CoursePanelGroup, CoursePanelRow, MicroDegreeGroup, ExternalCategory } from "./panel";
-export { applicableRequirements, requirementTitle, requirementCardView, judgementFor, shortageText, fillCourseRows, microDegreeRows, riskNotice, creditTableRows, creditNotices, JUDGEMENT_NOT_READY } from "./checkView";
-export type { CreditRequirement, NonCreditRequirement, RequirementStatus, RequirementJudgement, MicroDegreeProgress, CheckJudgement, RequirementCardView, CreditTableRow } from "./checkView";
+export { toCheckJudgement, progressView, requirementNoteText, applicableRequirements, requirementTitle, requirementCardView, judgementFor, shortageText, fillCourseRows, microDegreeRows, riskNotice, creditTableRows, creditNotices, JUDGEMENT_NOT_READY } from "./checkView";
+export type { ProgressView, CreditRequirement, NonCreditRequirement, RequirementStatus, RequirementJudgement, MicroDegreeProgress, CheckJudgement, RequirementCardView, CreditTableRow } from "./checkView";
 export * from "./termStatusView";

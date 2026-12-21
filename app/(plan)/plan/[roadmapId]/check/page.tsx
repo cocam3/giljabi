@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { loadPlanRules } from "@/app/(plan)/loadPlanRules";
 import CheckScreen from "@/components/roadmap/CheckScreen";
-import { JUDGEMENT_NOT_READY } from "@/lib/roadmap/checkView";
 
 export default function CheckPage({ params }: { params: Promise<{ roadmapId: string }> }) {
   return (
@@ -24,7 +23,6 @@ async function CheckContent({ params }: { params: Promise<{ roadmapId: string }>
         tracks={rules.ok ? rules.data.tracks : []}
         requirements={rules.ok ? rules.data.requirements : []}
         rulesMissing={!rules.ok}
-        judgement={JUDGEMENT_NOT_READY}
       />
     </main>
   );
