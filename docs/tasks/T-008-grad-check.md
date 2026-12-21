@@ -268,6 +268,7 @@ export const JUDGEMENT_NOT_READY: CheckJudgement = { ready: false };
 
 ## 사람이 확인할 점 (리뷰 때)
 1. (임솔) 3부 `toCheckJudgement` 가 T-007 결과를 빠짐없이 옮기는지, `planned` 글("계획대로면 충족")이 뜻에 맞는지.
+   - ALL 전공 요건이 `short` 일 때: 엔진의 `shortBy`·"판정 기준"은 더 모자란 트랙 하나 기준인데, 결과에 그 트랙 id 가 없어 화면의 [로드맵에 넣기] 목록은 두 트랙 과목을 다 보여 준다. 고치려면 T-007 결과에 기준 트랙 id 가 필요하다 (`lib/rules`, 임솔 판단).
 2. 요건 카드 순서(종류 → ALL·1트랙·2트랙)와 제목 규칙.
 3. 비교과 요건 단위를 "포인트"로 쓴 것 (`requirements.csv` 에 단위 열이 없음).
 4. 판정이 없을 때 학점 카드에 숫자를 안 쓰고 "판정 준비 중"만 쓰는 것.
