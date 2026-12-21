@@ -14,6 +14,7 @@ import { createApiRepository } from "@/lib/db/apiRepository";
 import { createLocalRepository } from "@/lib/roadmap/localRepository";
 import { addItem, createRoadmap } from "@/lib/roadmap/ops";
 import { RoadmapStorageError, type RoadmapRepository } from "@/lib/roadmap/repository";
+import { MAX_ROADMAP_ITEMS } from "@/lib/roadmap/limits";
 import type { Profile, Roadmap } from "@/lib/roadmap/schema";
 
 const mocks = vi.hoisted(() => ({ cookieJar: new Map<string, string>() }));
@@ -169,6 +170,17 @@ describe("내 계정 API 인증·보안", () => {
 });
 
 describe("API 본문·응답 검증", () => {
+  it("저장 상한 초과는 409와 limit을 반환하고 API 저장소가 같은 오류를 돌려준다", async () => {
+    await signIn();
+    const saved = itemRoadmap();
+    const oversized = { ...saved, items: Array.from({ length: MAX_ROADMAP_ITEMS + 1 }, (_, index) => ({ ...saved.items[0], id: `fake-${index}` })) };
+    const response = await roadmapRoute.PUT(request(`/roadmaps/${saved.id}`, "PUT", oversized), { params: Promise.resolve({ id: saved.id }) });
+    await expectError(response.clone(), 409, "limit");
+    expect(await response.json()).toEqual({ code: "limit", error: new RoadmapStorageError("limit").message });
+    await expect(createApiRepository(routeFetch).saveRoadmap(oversized)).rejects.toEqual(new RoadmapStorageError("limit"));
+    expect(await createMemoryRepository(DEV_USER_IDS.student).listRoadmaps()).toEqual([]);
+  });
+
   it.each([
     ["/profile", { admissionYear: 0 }], ["/profile", null],
     [`/roadmaps/${firstId}`, { ...roadmap(), name: " " }],
@@ -227,7 +239,7 @@ describe("API 본문·응답 검증", () => {
   });
 
   it.each([
-    ["invalid", 400], ["not_found", 404], ["quota", 413], ["unavailable", 503], ["unauthorized", 401],
+    ["invalid", 400], ["not_found", 404], ["limit", 409], ["quota", 413], ["unavailable", 503], ["unauthorized", 401],
   ] as const)("저장소 %s를 %s로 변환하고 오류 원문은 숨긴다", async (code, status) => {
     await signIn();
     vi.spyOn(serverRepository, "getServerRoadmapRepository").mockRejectedValue(new RoadmapStorageError(code, "비공개 행 내용"));
