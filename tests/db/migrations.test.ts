@@ -73,14 +73,122 @@ function validateMigrationSecurity(sql: string): string[] {
   return issues;
 }
 
+// 이 파일에서 쓰는 달러 인용 함수 정의만 읽는다. SQL 파서나 실제 권한 검사를 대신하지 않는다.
+function functionDefinitions(sql: string) {
+  return [...withoutComments(sql).matchAll(new RegExp(
+    String.raw`\bcreate\s+(?:or\s+replace\s+)?function\s+(${qualifiedName})\s*\(([^)]*)\)([\s\S]*?)\bas\s+(\$[a-z_0-9]*\$)([\s\S]*?)\4\s*;`, "gi",
+  ))].map((match) => ({
+    name: normalizeName(match[1]), args: match[2], header: match[3], body: match[5], definition: match[0],
+    end: match.index + match[0].length,
+  }));
+}
+
+function validateDefinerSecurity(sql: string): string[] {
+  const source = withoutComments(sql);
+  const issues: string[] = [];
+  for (const fn of functionDefinitions(source).filter((fn) => /public\.(?:list_public_roadmaps|get_public_roadmap|record_roadmap_import|report_public_roadmap)$/.test(fn.name))) {
+    if (!/\bsecurity\s+definer\b/i.test(fn.header)) issues.push(`security definer 누락: ${fn.name}`);
+  }
+  for (const fn of functionDefinitions(source).filter((fn) => /\bsecurity\s+definer\b/i.test(fn.header))) {
+    if (!/\bset\s+search_path\s*=\s*''/i.test(fn.header)) issues.push(`search_path 누락: ${fn.name}`);
+    const types = fn.args.split(",").map((arg) => arg.trim().split(/\s+/).at(-1)).join(String.raw`\s*,\s*`);
+    const signature = String.raw`${fn.name.replace(".", "\\.")}\s*\(\s*${types}\s*\)`;
+    const revoke = source.match(new RegExp(
+      String.raw`\brevoke\s+(?:all(?:\s+privileges)?|execute)\s+on\s+function\s+${signature}\s+from\s+public\s*,\s*anon\s*,\s*authenticated\s*;`, "i",
+    ));
+    const grants = [...source.matchAll(new RegExp(
+      String.raw`\bgrant\s+[^;]*\bon\s+function\s+${signature}\s+to\s+([^;]+);`, "gi",
+    ))];
+    if (!revoke || (revoke.index ?? 0) < fn.end) issues.push(`실행 권한 회수 누락: ${fn.name}`);
+    if (grants.length !== 1 || !/^anon\s*,\s*authenticated$/i.test(grants[0]?.[1].trim() ?? "")
+      || !/^grant\s+execute\b/i.test(grants[0]?.[0] ?? "")
+      || (grants[0]?.index ?? 0) < (revoke?.index ?? Infinity)) {
+      issues.push(`실행 권한 부여 오류: ${fn.name}`);
+    }
+    if (/\bexecute\b/i.test(fn.body)) issues.push(`동적 SQL 금지: ${fn.name}`);
+  }
+  return issues;
+}
+
+const summaryColumns = ["id", "is_example", "track1_id", "track2_id", "career", "term_count", "import_count"];
+const itemColumns = ["term", "kind", "name", "course_code", "track_id", "program_id", "md_id", "category"];
+
+function validatePublicReadColumns(sql: string): string[] {
+  const issues: string[] = [];
+  for (const name of ["list_public_roadmaps", "get_public_roadmap"]) {
+    const fn = functionDefinitions(sql).find((fn) => fn.name === `public.${name}`);
+    if (!fn) {
+      issues.push(`조회 함수 누락: ${name}`);
+      continue;
+    }
+    const code = fn.body.replace(/'[^']*'/g, " ");
+    // owner_id는 비교에만 쓸 수 있다. 항목 이름은 허용하고 로드맵 이름은 허용하지 않는다.
+    const comparedOwners = code.replace(/\b\w+\.owner_id\s*(?:=|is\s+(?:not\s+)?distinct\s+from)\s*(?:auth\.uid\(\)|\w+\.owner_id)/gi, " ");
+    const itemAlias = code.match(/\bfrom\s+public\.roadmap_items\s+(?:as\s+)?(\w+)/i)?.[1];
+    const withoutItemName = itemAlias
+      ? comparedOwners.replace(new RegExp(String.raw`\b${itemAlias}\.name\b`, "gi"), " ") : comparedOwners;
+    if (/\b(owner_id|memo|done|credits|five_year_plans|name)\b/i.test(withoutItemName)
+      || /\b(?:select\s+\*|\w+\.\*|(?:row_to_json|to_jsonb)\s*\()/i.test(code)) {
+      issues.push(`비공개 열 반환 금지: ${name}`);
+    }
+    if (name === "list_public_roadmaps") {
+      const columns = fn.header.match(/returns\s+table\s*\(([^)]+)\)/i)?.[1]
+        .split(",").map((column) => column.trim().split(/\s+/)[0].toLowerCase());
+      if (JSON.stringify(columns) !== JSON.stringify([...summaryColumns, "total_count"])) {
+        issues.push(`목록 반환 열 오류: ${name}`);
+      }
+    } else {
+      const keys = [...fn.body.matchAll(/'([^']+)'\s*,/g)].map((match) => match[1]);
+      if (JSON.stringify(keys) !== JSON.stringify([...summaryColumns, "show_seasonal", "items", ...itemColumns])) {
+        issues.push(`상세 반환 열 오류: ${name}`);
+      }
+    }
+  }
+  return issues;
+}
+
+function validateReportAccess(sql: string): string[] {
+  const source = withoutComments(sql);
+  const issues: string[] = [];
+  if (/\bcreate\s+policy\b[^;]*\bon\s+public\.roadmap_reports\b/i.test(source)) issues.push("신고 테이블 정책 금지");
+  if (!/\brevoke\s+all(?:\s+privileges)?\s+on\s+table\s+public\.roadmap_reports\s+from\s+public\s*,\s*anon\s*,\s*authenticated\s*;/i.test(source)) {
+    issues.push("신고 테이블 기본 권한 회수 누락");
+  }
+  if (/\bgrant\b[^;]*\bon\s+(?:table\s+)?public\.roadmap_reports\s+to\s+[^;]*\b(public|anon|authenticated)\b/i.test(source)) {
+    issues.push("신고 테이블 직접 권한 금지");
+  }
+  return issues;
+}
+
+function validateProtectedRoadmapGrants(sql: string): string[] {
+  const issues: string[] = [];
+  for (const grant of withoutComments(sql).matchAll(/\bgrant\s+([^;]+?)\s+on\s+(?:table\s+)?public\.roadmaps\s+to\s+([^;]+);/gi)) {
+    if (!/\b(public|anon|authenticated)\b/i.test(grant[2])) continue;
+    for (const privilege of grant[1].matchAll(/\b(insert|update|all(?:\s+privileges)?)\b\s*(?:\(([^)]+)\))?/gi)) {
+      if (!privilege[2] || /\b(is_example|import_count|is_hidden|owner_id)\b/i.test(privilege[2])) {
+        issues.push("관리용 열 학생 쓰기 금지");
+      }
+    }
+  }
+  return issues;
+}
+
+function roadmapUpdateColumns(sql: string): string[] | undefined {
+  const triggers = [...withoutComments(sql).matchAll(/\bcreate\s+trigger\s+roadmaps_updated_at\s+before\s+update(?:\s+of\s+([^;]+?))?\s+on\s+public\.roadmaps\s+for\s+each\s+row\s+execute\s+function\s+public\.set_updated_at\(\)/gi)];
+  return triggers.at(-1)?.[1]?.split(",").map((column) => column.trim().toLowerCase());
+}
+
 const migrationDirectory = new URL("../../supabase/migrations/", import.meta.url);
 const migrationFiles = (await readdir(migrationDirectory)).filter((file) => file.endsWith(".sql")).sort();
-const sql = (await Promise.all(migrationFiles.map((file) => readFile(new URL(file, migrationDirectory), "utf8")))).join("\n");
+const migrationSources = await Promise.all(migrationFiles.map((file) => readFile(new URL(file, migrationDirectory), "utf8")));
+const sql = migrationSources.join("\n");
+const initSql = migrationSources[migrationFiles.indexOf("20261128000000_init.sql")];
+const publicSql = withoutComments(migrationSources[migrationFiles.indexOf("20261219000000_public_roadmaps.sql")]);
 const source = withoutComments(sql);
 const tables = tableDefinitions(sql);
 const policies = [...source.matchAll(/\bcreate\s+policy\b[^;]*;/gi)].map((match) => match[0]);
 const ownedTables = ["profiles", "roadmaps", "roadmap_items", "five_year_plans", "non_credit_checks"];
-const tableNames = [...ownedTables, "admins", "usage_anon", "usage_flows"];
+const tableNames = [...ownedTables, "admins", "usage_anon", "usage_flows", "roadmap_reports"];
 const ownerCheck = String.raw`owner_id\s*=\s*\(\s*select\s+auth\.uid\(\)\s*\)`;
 
 describe("Supabase 마이그레이션 보안", () => {
@@ -109,6 +217,7 @@ describe("Supabase 마이그레이션 보안", () => {
       non_credit_checks: { requirement_id: 64 },
       usage_anon: { screen: 64 },
       usage_flows: { screen: 64, prev_screen: 64 },
+      roadmap_reports: { reason: 7 },
     };
     for (const [name, columns] of Object.entries(limits)) {
       const body = tables.find((table) => table.name === `public.${name}`)?.body;
@@ -187,7 +296,7 @@ describe("Supabase 마이그레이션 보안", () => {
         ...(operation === "insert" ? ["id"] : []),
         "name", "track1_id", "track2_id", "career", "show_seasonal", "is_main", "is_public",
       ]);
-      for (const column of ["is_hidden", "import_count", "owner_id"]) {
+      for (const column of ["is_hidden", "import_count", "owner_id", "is_example"]) {
         expect(columns).not.toContain(column);
       }
       expect(grant?.index).toBeGreaterThan(revoke?.index ?? Infinity);
@@ -227,9 +336,146 @@ describe("Supabase 마이그레이션 보안", () => {
       }
       expect(source).toMatch(new RegExp(String.raw`create\s+trigger\s+\w+\s+before\s+update\s+on\s+${table.name.replace(".", "\\.")}\s+for\s+each\s+row\s+execute\s+function\s+public\.set_updated_at\(\)`, "i"));
     }
-    expect(source.match(/create\s+function/gi)).toHaveLength(1);
+    expect(withoutComments(initSql).match(/create\s+function/gi)).toHaveLength(1);
+    expect(functionDefinitions(sql).map((fn) => fn.name).sort()).toEqual([
+      "public.set_updated_at", "public.list_public_roadmaps", "public.get_public_roadmap",
+      "public.record_roadmap_import", "public.report_public_roadmap",
+    ].sort());
     expect(source).toMatch(/new\.updated_at\s*=\s*now\(\)/i);
     expect(source).toMatch(/create\s+unique\s+index\s+\w+\s+on\s+public\.roadmaps\s*\(owner_id\)\s+where\s+is_main\s*=\s*true/i);
+  });
+});
+
+describe("T-029 1부 공개 로드맵 마이그레이션", () => {
+  test("새 파일은 트랜잭션 안에서 예시 열과 이유별 신고 집계만 추가한다", () => {
+    expect(migrationFiles).toContain("20261219000000_public_roadmaps.sql");
+    const migration = withoutComments(publicSql).trim();
+    expect(migration).toMatch(/^begin\s*;/i);
+    expect(migration).toMatch(/commit\s*;$/i);
+    const exampleColumn = /alter\s+table\s+public\.roadmaps\s+add\s+column\s+is_example\s+bool\s+not\s+null\s+default\s+false\s*;/i;
+    expect(migration).toMatch(exampleColumn);
+    expect(migration.replace("default false", "default true")).not.toMatch(exampleColumn);
+    const reports = tables.find((table) => table.name === "public.roadmap_reports")?.body ?? "";
+    const columns = [...reports.matchAll(/(?:^|,)\s*(\w+)\s+(?:uuid|text|int|timestamptz)\b/gi)].map((match) => match[1]);
+    expect(columns).toEqual(["roadmap_id", "reason", "report_count", "created_at", "updated_at"]);
+    expect(reports).toMatch(/roadmap_id\s+uuid\s+not\s+null\s+references\s+public\.roadmaps\(id\)\s+on\s+delete\s+cascade/i);
+    expect(reports).toMatch(/primary\s+key\s*\(roadmap_id,\s*reason\)/i);
+    expect(reports).toMatch(/check\s*\(reason\s+in\s*\('privacy',\s*'abuse',\s*'spam',\s*'other'\)\)/i);
+    expect(reports).toMatch(/report_count\s+int\s+not\s+null\s+default\s+1\s+check\s*\(report_count\s*>=\s*1\)/i);
+    expect(validateTextLengths(publicSql.replace("and char_length(reason) <= 7", "")))
+      .toContain("text 길이 상한 누락: public.roadmap_reports.reason");
+  });
+
+  test("함수 네 개는 빈 검색 경로를 고정하고 권한 회수 뒤 학생에게만 실행을 허용한다", () => {
+    expect(functionDefinitions(publicSql)).toHaveLength(4);
+    expect(validateDefinerSecurity(publicSql)).toEqual([]);
+    for (const fn of functionDefinitions(publicSql)) {
+      const badPath = publicSql.replace(fn.definition, () => fn.definition.replace("set search_path = ''", "set search_path = public"));
+      expect(validateDefinerSecurity(badPath)).toContain(`search_path 누락: ${fn.name}`);
+      const badDefiner = publicSql.replace(fn.definition, () => fn.definition.replace("security definer", "security invoker"));
+      expect(validateDefinerSecurity(badDefiner)).toContain(`security definer 누락: ${fn.name}`);
+      const revoke = new RegExp(String.raw`revoke[^;]+on function ${fn.name.replace(".", "\\.")}\([^;]+;`, "i");
+      expect(validateDefinerSecurity(publicSql.replace(revoke, ""))).toContain(`실행 권한 회수 누락: ${fn.name}`);
+      expect(validateDefinerSecurity(publicSql.replace(revoke, (statement) => statement.replace("public, anon, authenticated", "public"))))
+        .toContain(`실행 권한 회수 누락: ${fn.name}`);
+    }
+    expect(validateDefinerSecurity(publicSql.replace("to anon, authenticated;", "to public, anon, authenticated;")))
+      .toContain("실행 권한 부여 오류: public.list_public_roadmaps");
+    const fn = functionDefinitions(publicSql)[0];
+    expect(validateDefinerSecurity(publicSql.replace(fn.body, `${fn.body} execute 'select 1';`)))
+      .toContain("동적 SQL 금지: public.list_public_roadmaps");
+  });
+
+  test.each(["owner_id", "memo", "done", "credits", "five_year_plans", "name"])("두 조회 함수는 비공개 %s를 반환하지 않는다", (column) => {
+    expect(validatePublicReadColumns(publicSql)).toEqual([]);
+    for (const name of ["list_public_roadmaps", "get_public_roadmap"]) {
+      const fn = functionDefinitions(publicSql).find((fn) => fn.name === `public.${name}`)!;
+      const badBody = fn.body.replace(name === "list_public_roadmaps" ? "f.career" : "'career', r.career",
+        name === "list_public_roadmaps" ? `f.${column}` : `'career', r.${column}`);
+      expect(validatePublicReadColumns(publicSql.replace(fn.body, badBody))).toContain(`비공개 열 반환 금지: ${name}`);
+    }
+    expect(validatePublicReadColumns(publicSql.replace("'category', i.category", "'category', i.category, 'id', i.id")))
+      .toContain("상세 반환 열 오류: get_public_roadmap");
+    expect(validatePublicReadColumns(publicSql.replace("select f.id,", "select f.*,")))
+      .toContain("비공개 열 반환 금지: list_public_roadmaps");
+  });
+
+  test("신고 테이블은 정책과 직접 접근 권한이 없으며 기본 권한도 회수한다", () => {
+    expect(validateReportAccess(sql)).toEqual([]);
+    expect(validateReportAccess(`${publicSql} create policy unsafe on public.roadmap_reports for select to authenticated using (report_count > 0);`))
+      .toContain("신고 테이블 정책 금지");
+    const revoke = /revoke all privileges on table public\.roadmap_reports from public, anon, authenticated;/i;
+    expect(validateReportAccess(publicSql.replace(revoke, "-- $&"))).toContain("신고 테이블 기본 권한 회수 누락");
+    expect(validateReportAccess(`${publicSql} grant select on public.roadmap_reports to anon;`))
+      .toContain("신고 테이블 직접 권한 금지");
+  });
+
+  test.each(["is_example", "import_count", "is_hidden"])("학생의 쓰기 권한에 %s가 없다", (column) => {
+    expect(validateProtectedRoadmapGrants(sql)).toEqual([]);
+    for (const operation of ["insert", "update"]) {
+      expect(validateProtectedRoadmapGrants(`${sql} grant ${operation} (${column}) on table public.roadmaps to authenticated;`))
+        .toContain("관리용 열 학생 쓰기 금지");
+      expect(validateProtectedRoadmapGrants(`${sql} grant ${operation} on table public.roadmaps to anon;`))
+        .toContain("관리용 열 학생 쓰기 금지");
+    }
+    expect(validateProtectedRoadmapGrants(`${sql} grant all privileges on public.roadmaps to public;`))
+      .toContain("관리용 열 학생 쓰기 금지");
+  });
+
+  test("수정 시각은 학생이 저장하는 일곱 열에서만 갱신한다", () => {
+    const columns = ["name", "track1_id", "track2_id", "career", "show_seasonal", "is_main", "is_public"];
+    expect(publicSql).toMatch(/drop\s+trigger\s+roadmaps_updated_at\s+on\s+public\.roadmaps\s*;/i);
+    expect(roadmapUpdateColumns(sql)).toEqual(columns);
+    expect(roadmapUpdateColumns(publicSql.replace("is_main, is_public", "is_main, is_public, import_count"))).not.toEqual(columns);
+    expect(roadmapUpdateColumns(publicSql.replace(/before update of[^;]+?on public\.roadmaps/i, "before update on public.roadmaps")))
+      .not.toEqual(columns);
+  });
+
+  test("조회는 공개·숨김 아님·항목 존재를 확인하고 같은 학기는 한 번만 센다", () => {
+    for (const name of ["list_public_roadmaps", "get_public_roadmap"]) {
+      const fn = functionDefinitions(publicSql).find((fn) => fn.name === `public.${name}`)!;
+      expect(fn.header).toMatch(/\bstable\b/i);
+      const visible = /r\.is_public\s*=\s*true\s+and\s+r\.is_hidden\s*=\s*false/i;
+      expect(fn.body).toMatch(visible);
+      expect(fn.body.replace("r.is_hidden = false", "r.is_hidden = true")).not.toMatch(visible);
+      expect(fn.body).toMatch(/(?:terms|contents)\.term_count\s*>\s*0/i);
+      expect(fn.body).toMatch(/pg_catalog\.count\(distinct i\.term\)/i);
+      expect(fn.body).toMatch(/where i\.roadmap_id = r\.id/i);
+    }
+    const detail = functionDefinitions(publicSql).find((fn) => fn.name === "public.get_public_roadmap")!;
+    expect(detail.body).toMatch(/where r\.id = p_id/i);
+    expect(detail.body).toMatch(/order by i\.position, i\.id/i);
+  });
+
+  test("목록은 순서 없는 트랙 필터·문자 그대로 검색·전체 수·정렬 뒤 페이지 제한을 적용한다", () => {
+    const list = functionDefinitions(publicSql).find((fn) => fn.name === "public.list_public_roadmaps")!.body;
+    for (const track of ["a", "b"]) {
+      expect(list).toContain(`(nullif(p_track_${track}, '') is null or r.track1_id = p_track_${track} or r.track2_id = p_track_${track})`);
+    }
+    expect(list).toContain("p_example is null or r.is_example = p_example");
+    expect(list).toContain("pg_catalog.strpos(pg_catalog.lower(r.career), pg_catalog.lower(p_career)) > 0");
+    expect(list).not.toMatch(/\b(?:like|ilike)\b/i);
+    const page = /pg_catalog\.count\(\*\) over \(\) as total_count\s+from filtered as f\s+order by f\.import_count desc, f\.updated_at desc, f\.id asc\s+limit greatest\(1, least\(coalesce\(p_limit, 20\), 50\)\)\s+offset greatest\(0, least\(coalesce\(p_offset, 0\), 10000\)\)/i;
+    expect(list).toMatch(page);
+    expect(list.replace("over ()", "over (order by f.id)")).not.toMatch(page);
+    expect(list.replace("f.import_count desc", "f.import_count asc")).not.toMatch(page);
+    expect(list.replace("coalesce(p_limit, 20), 50", "coalesce(p_limit, 20), 500")).not.toMatch(page);
+  });
+
+  test("가져오기는 남의 공개 로드맵에 한 문장으로 더하고 신고는 이유별로 원자적으로 더한다", () => {
+    const imports = functionDefinitions(publicSql).find((fn) => fn.name === "public.record_roadmap_import")!.body;
+    const increment = /update public\.roadmaps as r\s+set import_count = r\.import_count \+ 1\s+where r\.id = p_id and r\.is_public = true and r\.is_hidden = false\s+and r\.owner_id is distinct from auth\.uid\(\);/i;
+    expect(imports).toMatch(increment);
+    expect(imports.replace("is distinct from", "<>")).not.toMatch(increment);
+    expect(imports.match(/;/g)).toHaveLength(1);
+    expect(imports).not.toMatch(/\bupdated_at\b/i);
+    const reports = functionDefinitions(publicSql).find((fn) => fn.name === "public.report_public_roadmap")!.body;
+    const upsert = /on conflict \(roadmap_id, reason\) do update\s+set report_count = reports\.report_count \+ 1/i;
+    expect(reports).toMatch(upsert);
+    expect(reports.replace("reports.report_count + 1", "1")).not.toMatch(upsert);
+    expect(reports).toContain("r.is_public = true and r.is_hidden = false");
+    expect(reports).toContain("p_reason in ('privacy', 'abuse', 'spam', 'other')");
+    expect(reports).not.toMatch(/\b(owner_id|user_id|is_hidden\s*=\s*true)\b/i);
   });
 });
 

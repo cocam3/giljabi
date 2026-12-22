@@ -1,4 +1,5 @@
 import { RoadmapStorageError, type RoadmapRepository } from "@/lib/roadmap/repository";
+import { exceedsLimit } from "@/lib/roadmap/limits";
 import { profileSchema, roadmapSchema, storedDataSchema, type Roadmap, type StoredData } from "@/lib/roadmap/schema";
 import { DEV_USER_IDS } from "./devAuth";
 import { getBackendMode } from "./mode";
@@ -72,7 +73,11 @@ export function createMemoryRepository(userId: string, options: { store?: Memory
       await ready();
       const data = read();
       const saved = result.data;
-      const exists = data.roadmaps.some((entry) => entry.id === saved.id);
+      const previous = data.roadmaps.find((entry) => entry.id === saved.id);
+      const exists = previous !== undefined;
+      if (exceedsLimit({ exists, roadmapCount: data.roadmaps.length, previousItemCount: previous?.items.length ?? 0, nextItemCount: saved.items.length })) {
+        throw new RoadmapStorageError("limit");
+      }
       const roadmaps = exists ? data.roadmaps.map((entry) => entry.id === saved.id ? saved : entry) : [...data.roadmaps, saved];
       commit({ ...data, roadmaps, primaryRoadmapId: data.primaryRoadmapId ?? saved.id });
     },
