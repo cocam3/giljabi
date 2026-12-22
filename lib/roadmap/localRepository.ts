@@ -1,5 +1,6 @@
 import { nonCreditChecksSchema, profileSchema, roadmapSchema, storedDataSchema, type Profile, type Roadmap, type StoredData } from "./schema";
 import { RoadmapStorageError, type RoadmapRepository } from "./repository";
+import { exceedsLimit } from "./limits";
 
 const STORAGE_KEY = "giljabi:data:v1";
 const emptyData = (): StoredData => ({ version: 1, profile: null, roadmaps: [], primaryRoadmapId: null, nonCreditChecks: {} });
@@ -149,7 +150,11 @@ export function createLocalRepository(options: { storage?: Storage; now?: () => 
       const result = roadmapSchema.safeParse(roadmap);
       if (!result.success) throw new RoadmapStorageError("invalid");
       const saved = { ...result.data, isPublic: false };
-      const exists = data.roadmaps.some((entry) => entry.id === saved.id);
+      const previous = data.roadmaps.find((entry) => entry.id === saved.id);
+      const exists = previous !== undefined;
+      if (exceedsLimit({ exists, roadmapCount: data.roadmaps.length, previousItemCount: previous?.items.length ?? 0, nextItemCount: saved.items.length })) {
+        throw new RoadmapStorageError("limit");
+      }
       const roadmaps = exists ? data.roadmaps.map((entry) => entry.id === saved.id ? saved : entry) : [...data.roadmaps, saved];
       const primaryRoadmapId = data.primaryRoadmapId ?? saved.id;
       commit({ ...data, roadmaps, primaryRoadmapId });

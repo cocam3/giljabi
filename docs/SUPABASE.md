@@ -163,12 +163,32 @@ Supabase Auth와 시스템 테이블, 기존 데이터는 별도이므로 실제
 | 무료 등급 DB 크기 | 프로젝트당 500MB | |
 | 무료 등급 일시정지 | 1주일 동안 요청이 없으면 일시정지 | |
 
-## 7. 무료 등급 일시정지 대비 — 결정 필요: 임솔
+**API 설정의 Max rows는 기본값 1,000보다 낮추지 않는다.** 로드맵 목록을 1,000줄씩 나눠 읽는데, 이 값이 더 작으면 첫 묶음만 읽고 오류 없이 끝나 항목이 빠져 보인다 (T-040, #98 리뷰).
+
+## 7. 무료 등급 일시정지 대비 — 직접 확인 (2026-12-20 임솔)
 
 | 후보 | 장점 | 단점·확인할 점 |
 |---|---|---|
 | 시연·테스트 전날 대시보드에서 상태 확인·재시작, 당일 다시 확인 | 추가 자동화 없이 직접 준비 상태를 확인할 수 있다 | 담당자가 확인 시간을 잡아야 하고 재시작 대기 시간이 있을 수 있다 |
 | 정기 요청을 보내는 예약 작업 | 확인을 잊을 가능성을 줄인다 | 예약 작업·실패 알림 관리가 필요하며 실제 비활동 판정과 운영 정책을 확인해야 한다 |
 
-**결정 필요: 임솔.** 위 후보 중 운영 방법과 담당자를 정한다. 예약 작업은 이번 작업에서 만들지 않는다.
+**결정 (2026-12-20 임솔): 첫 번째.** 임솔이 12/22·12/23·12/24(사용성 테스트)와 1/10·1/11(시연)에 대시보드에서 상태를 확인한다. 예약 작업은 만들지 않는다.
 보관 기간·동의 문구도 T-033에서 사람이 정한다.
+
+## 8. 실제 연결 상태 (2026-12-22)
+
+설정은 CLI(`npx supabase`, `npx vercel`)로 했고, 비밀값은 화면·로그·커밋에 남기지 않았다. service role 키는 쓰지 않았다.
+
+- [x] Supabase 프로젝트 `giljabi` (서울 `ap-northeast-2`, 무료). DB 비밀번호는 임솔이 보관
+- [x] 마이그레이션 두 개 적용 (`20261128000000_init.sql`, `20261219000000_public_roadmaps.sql`). SQL로 확인: 테이블 9개 모두 RLS 켜짐, 공개 로드맵 함수 4개
+- [x] 구글 로그인 켬. Site URL `http://localhost:3000`, Redirect URLs는 아래 네 개
+  - `http://localhost:3000/api/auth/callback`, `http://localhost:3000/api/auth/callback?next=**`
+  - `https://giljabi-gamma.vercel.app/api/auth/callback`, `https://giljabi-gamma.vercel.app/api/auth/callback?next=**`
+- [x] 학교 계정으로 로컬 로그인 성공 ("관리자가 차단함" 없음). Supabase Users에 구글 계정 1개가 생긴 것을 SQL로 확인
+- [x] `.env.local` (커밋하지 않음): Supabase URL·anon 키, `GEMINI_API_KEY`
+- [x] Vercel 프로젝트 `giljabi` (sol0404 계정), production `https://giljabi-gamma.vercel.app`. 환경변수 3개를 Production·Preview에 넣음. 배포 주소에서 `/api/auth/me` 응답과 로그인 이동(구글 화면까지) 확인
+- [x] Google OAuth 클라이언트의 JavaScript 원본에 `https://giljabi-gamma.vercel.app` 추가 (임솔, 12/22)
+- [ ] 관리자 계정 행 (5절, 필요할 때)
+- [ ] Gemini 유료 전환 뒤 `/api/find` 실제 응답 확인 (12/27, DECISIONS 2026-12-22)
+
+**배포 방법**: cocam3 조직에 Vercel GitHub 앱이 없어 main에 merge해도 자동으로 배포되지 않는다. 깨끗한 main 커밋을 임시 폴더에 풀어(`git archive`) 그 폴더에서 `npx vercel deploy --prod` 한다. 작업 폴더에서 바로 올리면 `private/` 같은 커밋하지 않은 파일이 함께 올라갈 수 있다.

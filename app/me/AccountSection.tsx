@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAccountStatus } from "@/components/account/useAccountStatus";
 import { useLocalRoadmapRepository, useRoadmapRepository } from "@/components/roadmap/useRoadmapRepository";
-import { countUploadRoadmaps, planUpload, uploadErrorMessage } from "@/lib/db/accountView";
+import { ACCOUNT_UNAVAILABLE_MESSAGE, accountErrorMessage, countUploadRoadmaps, planUpload, uploadErrorMessage } from "@/lib/db/accountView";
 import type { Roadmap } from "@/lib/roadmap";
 
 export default function AccountSection({ dataVersion, onChanged }: { dataVersion: number; onChanged: () => void }) {
@@ -26,7 +26,7 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
     let active = true;
     void Promise.all([local.listRoadmaps(), repository.listRoadmaps()]).then(([localRoadmaps, accountRoadmaps]) => {
       if (active) setUploadCount(countUploadRoadmaps(pendingUpload.current ?? localRoadmaps, accountRoadmaps));
-    }).catch(() => { if (active) setError("올릴 로드맵을 확인하지 못했어요."); });
+    }).catch((cause) => { if (active) setError(accountErrorMessage(cause, "올릴 로드맵을 확인하지 못했어요.")); });
     return () => { active = false; };
   }, [local, repository, account.status, dataVersion]);
 
@@ -62,7 +62,7 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
     if (!repository || busy) return;
     setBusy(true); setError("");
     try { setAccountCount((await repository.listRoadmaps()).length); setConfirming(true); }
-    catch { setError("계정의 로드맵 수를 확인하지 못했어요. 다시 시도해 주세요."); }
+    catch (cause) { setError(accountErrorMessage(cause, "계정의 로드맵 수를 확인하지 못했어요. 다시 시도해 주세요.")); }
     finally { setBusy(false); }
   }
 
@@ -83,7 +83,7 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
     <h2 id="account-heading" className="text-xl font-semibold">로그인과 저장</h2>
     {account.status === "loading" && <p role="status">로그인 상태를 확인하는 중…</p>}
     {account.status === "unavailable" && <div className="grid gap-3 text-sm text-amber-900">
-      <p>지금은 계정에 연결할 수 없어요. 이 기기에 저장하며 계속 쓸 수 있어요</p>
+      <p>{ACCOUNT_UNAVAILABLE_MESSAGE}</p>
       {account.unavailableReason !== "notConfigured" && <button disabled={busy} onClick={() => void account.retry()} className={`${buttonClass} w-fit`}>다시 시도</button>}
     </div>}
     {account.status === "loggedOut" && <div className="flex flex-wrap items-center gap-3">
