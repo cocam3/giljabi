@@ -1,4 +1,5 @@
 export * from "./schema";
+export { MAX_ROADMAPS, MAX_ROADMAP_ITEMS, exceedsLimit } from "./limits";
 export * from "./profileForm";
 export * from "./terms";
 export * from "./ops";
