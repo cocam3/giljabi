@@ -5,10 +5,10 @@ import { getBackendMode } from "@/lib/db/mode";
 import { getServerRoadmapRepository } from "@/lib/db/repository";
 import { RoadmapStorageError, type RoadmapRepository, type RoadmapStorageErrorCode } from "@/lib/roadmap/repository";
 
-const headers = { "Cache-Control": "no-store" };
+export const headers = { "Cache-Control": "no-store" };
 const bodyLimit = 200 * 1024;
-const errorStatus: Record<RoadmapStorageErrorCode, number> = {
-  invalid: 400, not_found: 404, quota: 413, unavailable: 503, unauthorized: 401,
+export const errorStatus: Record<RoadmapStorageErrorCode, number> = {
+  invalid: 400, not_found: 404, quota: 413, unavailable: 503, unauthorized: 401, limit: 409,
 };
 
 export type RoadmapContext = { params: Promise<{ id: string }> };
@@ -17,12 +17,12 @@ export function json(value: unknown): Response {
   return Response.json(value, { headers });
 }
 
-function errorResponse(status: number, code: string, message: string): Response {
+export function errorResponse(status: number, code: string, message: string): Response {
   return Response.json({ error: message, code }, { status, headers });
 }
 
 // Content-Length가 없거나 실제보다 작아도 스트림의 실제 바이트 수로 제한한다.
-async function readBody(request: Request): Promise<string> {
+export async function readBody(request: Request): Promise<string> {
   if (Number(request.headers.get("content-length")) > bodyLimit) throw new RoadmapStorageError("quota");
   if (!request.body) return "";
   const reader = request.body.getReader();
@@ -59,6 +59,14 @@ export function parseBody<T>(body: string, schema: z.ZodType<T>): T {
   return result.data;
 }
 
+export function checkOrigin(request: Request): Response | null {
+  const writing = ["PUT", "POST", "DELETE"].includes(request.method);
+  const origin = request.headers.get("origin");
+  // Origin 없는 curl 등은 허용하고, 브라우저가 보낸 다른 출처는 거절한다.
+  return writing && origin !== null && origin !== new URL(request.url).origin
+    ? errorResponse(403, "forbidden", "같은 사이트에서만 변경할 수 있어요") : null;
+}
+
 export async function withRepository(
   request: Request,
   action: (repository: RoadmapRepository, body: string) => Promise<Response | void>,
@@ -70,11 +78,8 @@ export async function withRepository(
     const userId = await getCurrentUserId();
     if (!userId) return errorResponse(401, "unauthorized", new RoadmapStorageError("unauthorized").message);
     const writing = ["PUT", "POST", "DELETE"].includes(request.method);
-    const origin = request.headers.get("origin");
-    // Origin 없는 curl 등은 허용하고, 브라우저가 보낸 다른 출처는 거절한다.
-    if (writing && origin !== null && origin !== new URL(request.url).origin) {
-      return errorResponse(403, "forbidden", "같은 사이트에서만 변경할 수 있어요");
-    }
+    const originError = checkOrigin(request);
+    if (originError) return originError;
     const body = writing ? await readBody(request) : "";
     const repository = await getServerRoadmapRepository(userId);
     return await action(repository, body) ?? new Response(null, { status: 204, headers });

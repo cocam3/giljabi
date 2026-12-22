@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSupabaseRepository } from "@/lib/db/supabaseRepository";
 import { createLocalRepository } from "@/lib/roadmap/localRepository";
 import { createMemoryRepository, type MemoryStore } from "@/lib/db/memoryRepository";
+import { roadmapToRows } from "@/lib/db/rowMapping";
+import { MAX_ROADMAPS, MAX_ROADMAP_ITEMS } from "@/lib/roadmap/limits";
 import { addItem, createRoadmap } from "@/lib/roadmap/ops";
 import { RoadmapStorageError, type RoadmapRepository } from "@/lib/roadmap/repository";
 import type { Profile, Roadmap } from "@/lib/roadmap/schema";
@@ -33,7 +35,7 @@ function fakeSupabase(ownerId = studentId, tables: Record<string, Row[]> = {}) {
     if (state.fail(request)) return fail("FAKE_FAILURE");
     const rows = tables[name] ??= [];
     const matches = (row: Row) => [...url.searchParams].every(([key, filter]) => {
-      if (["select", "order", "on_conflict", "columns"].includes(key)) return true;
+      if (["select", "order", "on_conflict", "columns", "offset", "limit"].includes(key)) return true;
       if (filter.startsWith("eq.")) return String(row[key]) === filter.slice(3);
       if (filter.startsWith("in.(")) return filter.slice(4, -1).split(",").includes(String(row[key]));
       throw new Error(`가짜에서 지원하지 않는 필터: ${filter}`);
@@ -44,13 +46,17 @@ function fakeSupabase(ownerId = studentId, tables: Record<string, Row[]> = {}) {
       selected.sort((a, b) => {
         for (const term of order) {
           const [column, direction] = term.split(".");
-          const result = String(a[column]).localeCompare(String(b[column]));
+          const left = a[column], right = b[column];
+          const result = typeof left === "number" && typeof right === "number" ? left - right : String(left).localeCompare(String(right));
           if (result) return direction === "desc" ? -result : result;
         }
         return 0;
       });
       const columns = url.searchParams.get("select");
-      const result = selected.map((row) => !columns || columns === "*" ? row : Object.fromEntries(columns.split(",").map((key) => [key, row[key]])));
+      // Supabase 기본 응답 상한처럼 한 번에 최대 1,000줄만 돌려준다.
+      const offset = Number(url.searchParams.get("offset") ?? 0);
+      const limit = Math.min(Number(url.searchParams.get("limit") ?? 1000), 1000);
+      const result = selected.slice(offset, offset + limit).map((row) => !columns || columns === "*" ? row : Object.fromEntries(columns.split(",").map((key) => [key, row[key]])));
       return new Response(JSON.stringify(result), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     if (name === "roadmaps" && headers.get("prefer")?.includes("resolution=")) throw new Error("roadmaps upsert 금지");
@@ -101,6 +107,26 @@ const itemRoadmap = () => {
   if (!result.ok) throw new Error("unexpected duplicate");
   return { ...result.roadmap, createdAt: result.roadmap.updatedAt };
 };
+
+const limitId = (index: number) => `10000000-0000-4000-8000-${String(index).padStart(12, "0")}`;
+const roadmapWithItems = (count: number, index = 0): Roadmap => ({
+  ...roadmap(limitId(index)),
+  items: Array.from({ length: count }, (_, position) => ({
+    id: `20000000-0000-4000-8000-${String(index * 10000 + position).padStart(12, "0")}`,
+    kind: "external", category: "기타", term: "1-1", name: `가짜 활동 ${position}`, completed: false,
+  })),
+});
+
+function seedTables(roadmaps: Roadmap[]): Record<string, Row[]> {
+  const tables: Record<string, Row[]> = { roadmaps: [], roadmap_items: [], five_year_plans: [], profiles: [], non_credit_checks: [] };
+  for (const [index, saved] of roadmaps.entries()) {
+    const { header, items, plan } = roadmapToRows(saved);
+    tables.roadmaps.push({ ...header, owner_id: studentId, is_main: index === 0, created_at: saved.createdAt, updated_at: saved.updatedAt });
+    tables.roadmap_items.push(...items.map((item) => ({ ...item, owner_id: studentId })));
+    tables.five_year_plans.push({ ...plan, owner_id: studentId });
+  }
+  return tables;
+}
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -266,8 +292,8 @@ describe("Supabase 저장소 고유 동작", () => {
       expect(writes[1].url.searchParams.get("id")).toBe(`in.(${items.map((item) => item.id).join(",")})`);
       expect(db.tables.roadmap_items.map((item) => item.id)).toEqual(nextItems.map((item) => item.id));
     }
-    // 첫 저장은 계획 조회 한 번이 빠지고 항목 충돌 조회 한 번이 늘며, 수정은 충돌 조회만 늘어난다.
-    expect(counts).toEqual([[11, 9], [11, 9]]);
+    // 신규 저장은 개수 상한 조회가 한 번 늘어난다. 항목 수와 관계없이 요청 수는 같다.
+    expect(counts).toEqual([[12, 9], [12, 9]]);
   });
 
   it("로드맵 5개 목록은 헤더·항목·5년 계획을 세 요청으로 읽는다", async () => {
@@ -422,6 +448,127 @@ class FakeStorage implements Storage {
   removeItem(key: string) { this.values.delete(key); }
   setItem(key: string, value: string) { this.values.set(key, String(value)); }
 }
+
+const limitFactories = [
+  { name: "로컬", seed: (roadmaps: Roadmap[]) => {
+    const storage = new FakeStorage();
+    storage.setItem("giljabi:data:v1", JSON.stringify({ version: 1, profile: null, roadmaps, primaryRoadmapId: roadmaps[0]?.id ?? null, nonCreditChecks: {} }));
+    return { open: () => createLocalRepository({ storage }), snapshot: () => storage.getItem("giljabi:data:v1"), writes: () => [] };
+  } },
+  { name: "메모리", seed: (roadmaps: Roadmap[]) => {
+    const store: MemoryStore = new Map([[studentId, { version: 1, profile: null, roadmaps: structuredClone(roadmaps), primaryRoadmapId: roadmaps[0]?.id ?? null, nonCreditChecks: {} }]]);
+    return { open: () => createMemoryRepository(studentId, { store }), snapshot: () => structuredClone(store.get(studentId)), writes: () => [] };
+  } },
+  { name: "Supabase", seed: (roadmaps: Roadmap[]) => {
+    const db = fakeSupabase(studentId, seedTables(roadmaps));
+    return { open: () => createSupabaseRepository(db.client, studentId), snapshot: () => structuredClone(db.tables), writes: () => db.requests.filter((request) => request.method !== "GET") };
+  } },
+];
+
+describe.each(limitFactories)("$name 저장 상한", ({ seed }) => {
+  it("19개에서 20번째는 저장하고 21번째는 저장값·대표를 바꾸지 않으며 기존 수정은 허용한다", async () => {
+    const fixture = seed(Array.from({ length: MAX_ROADMAPS - 1 }, (_, index) => roadmapWithItems(0, index)));
+    const repo = fixture.open();
+    await repo.saveRoadmap(roadmapWithItems(0, MAX_ROADMAPS - 1));
+    expect(await repo.listRoadmaps()).toHaveLength(MAX_ROADMAPS);
+    const before = fixture.snapshot();
+    const writes = fixture.writes().length;
+    await expect(repo.saveRoadmap(roadmapWithItems(0, MAX_ROADMAPS))).rejects.toEqual(new RoadmapStorageError("limit"));
+    expect(fixture.snapshot()).toEqual(before);
+    expect(fixture.writes()).toHaveLength(writes);
+    expect(await fixture.open().listRoadmaps()).toHaveLength(MAX_ROADMAPS);
+    expect(await fixture.open().getPrimaryRoadmapId()).toBe(limitId(0));
+    await repo.saveRoadmap({ ...roadmapWithItems(0), name: "수정한 이름" });
+    expect((await fixture.open().getRoadmap(limitId(0)))?.name).toBe("수정한 이름");
+  });
+
+  it("항목 200개는 저장하고 201개로 신규·수정 저장하면 모든 저장값이 그대로다", async () => {
+    const fixture = seed([]);
+    const repo = fixture.open();
+    await repo.saveRoadmap(roadmapWithItems(MAX_ROADMAP_ITEMS));
+    expect((await fixture.open().getRoadmap(limitId(0)))?.items).toHaveLength(MAX_ROADMAP_ITEMS);
+    for (const index of [0, 1]) {
+      const before = fixture.snapshot();
+      const writes = fixture.writes().length;
+      const next = { ...roadmapWithItems(MAX_ROADMAP_ITEMS + 1, index), name: "저장되면 안 됨" };
+      next.fiveYearPlan[0].text = "저장되면 안 되는 계획";
+      await expect(repo.saveRoadmap(next)).rejects.toEqual(new RoadmapStorageError("limit"));
+      expect(fixture.snapshot()).toEqual(before);
+      expect(fixture.writes()).toHaveLength(writes);
+      expect(await fixture.open().listRoadmaps()).toHaveLength(1);
+    }
+  });
+
+  it.each([249, 250, 251])("옛 로드맵의 항목 250개 → %s개 저장을 판단하며 거절 시 원본을 보존한다", async (nextCount) => {
+    const original = roadmapWithItems(250);
+    const fixture = seed([original]);
+    const repo = fixture.open();
+    expect((await repo.getRoadmap(original.id))?.items).toHaveLength(250);
+    const before = fixture.snapshot();
+    const next = { ...roadmapWithItems(nextCount), name: "변경한 이름" };
+    if (nextCount > original.items.length) {
+      await expect(repo.saveRoadmap(next)).rejects.toEqual(new RoadmapStorageError("limit"));
+      expect(fixture.snapshot()).toEqual(before);
+      expect(fixture.writes()).toEqual([]);
+      expect((await fixture.open().getRoadmap(original.id))?.items).toHaveLength(250);
+    } else {
+      await repo.saveRoadmap(next);
+      const reloaded = await fixture.open().getRoadmap(original.id);
+      expect(reloaded?.items).toEqual(next.items);
+      expect(reloaded?.name).toBe(next.name);
+    }
+  });
+
+  it("이미 개수 상한을 넘긴 목록도 버리지 않고 기존 로드맵 수정은 허용한다", async () => {
+    const fixture = seed(Array.from({ length: MAX_ROADMAPS + 1 }, (_, index) => roadmapWithItems(0, index)));
+    const repo = fixture.open();
+    expect(await repo.listRoadmaps()).toHaveLength(MAX_ROADMAPS + 1);
+    await repo.saveRoadmap({ ...roadmapWithItems(0), name: "기존 것 수정" });
+    expect((await fixture.open().getRoadmap(limitId(0)))?.name).toBe("기존 것 수정");
+  });
+});
+
+describe("Supabase 나눠 읽기", () => {
+  it.each([1000, 1001, MAX_ROADMAPS * MAX_ROADMAP_ITEMS])("총 항목 %s개를 동률 position에서도 빠짐·중복 없이 목록으로 읽는다", async (total) => {
+    const saved = Array.from({ length: Math.ceil(total / MAX_ROADMAP_ITEMS) }, (_, index) => roadmapWithItems(Math.min(MAX_ROADMAP_ITEMS, total - index * MAX_ROADMAP_ITEMS), index));
+    const db = fakeSupabase(studentId, seedTables(saved));
+    // 삽입 순서에 기대지 않도록 뒤집는다. 여러 로드맵에 같은 position이 있다.
+    db.tables.roadmap_items.reverse();
+    const result = await db.repo.listRoadmaps();
+    expect(result).toEqual(saved);
+    const ids = result.flatMap((entry) => entry.items.map((item) => item.id));
+    expect(ids).toHaveLength(total);
+    expect(new Set(ids).size).toBe(total);
+    const reads = db.requests.filter((request) => request.table === "roadmap_items");
+    expect(reads.map((request) => Number(request.url.searchParams.get("offset")))).toEqual(Array.from({ length: Math.floor(total / 1000) + 1 }, (_, index) => index * 1000));
+    expect(reads.every((request) => request.url.searchParams.get("order") === "position.asc,id.asc")).toBe(true);
+  });
+
+  it("단독 조회와 옛 1,001개 항목 저장도 잘리지 않고 줄이기 때 빠진 항목을 삭제한다", async () => {
+    const original = roadmapWithItems(1001);
+    const db = fakeSupabase(studentId, seedTables([original]));
+    expect(await db.repo.getRoadmap(original.id)).toEqual(original);
+    await db.repo.saveRoadmap(original);
+    await db.repo.saveRoadmap({ ...original, items: original.items.slice(0, MAX_ROADMAP_ITEMS) });
+    expect(db.tables.roadmap_items).toHaveLength(MAX_ROADMAP_ITEMS);
+    expect((await db.repo.getRoadmap(original.id))?.items).toEqual(original.items.slice(0, MAX_ROADMAP_ITEMS));
+  });
+
+  it("옛 로드맵·계획이 1,001줄이어도 전부 읽고 기본키 순서로 나눈다", async () => {
+    const saved = Array.from({ length: 1001 }, (_, index) => {
+      const entry = roadmapWithItems(0, index);
+      entry.fiveYearPlan[0].text = `가짜 계획 ${index}`;
+      return entry;
+    });
+    const db = fakeSupabase(studentId, seedTables(saved));
+    db.tables.roadmaps.reverse();
+    db.tables.five_year_plans.reverse();
+    expect(await db.repo.listRoadmaps()).toEqual(saved);
+    const reads = db.requests.filter((request) => request.table === "five_year_plans");
+    expect(reads.map((request) => Number(request.url.searchParams.get("offset")))).toEqual([0, 1000]);
+    expect(reads.every((request) => request.url.searchParams.get("order") === "roadmap_id.asc")).toBe(true);
+  });
+});
 
 const factories: { name: string; create: () => () => RoadmapRepository }[] = [
   { name: "로컬", create: () => {

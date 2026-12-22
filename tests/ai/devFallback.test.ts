@@ -11,9 +11,9 @@ const mocks = vi.hoisted(() => ({
   load: vi.fn<typeof import("@/lib/data").loadRules>(),
   generate: vi.fn<typeof import("@/lib/ai/client").generateStructured>(),
 }));
-vi.mock("@/lib/data", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/data")>(), loadRules: mocks.load }));
+vi.mock("@/lib/data/loadRules", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/data/loadRules")>(), loadRules: mocks.load }));
 vi.mock("@/lib/ai/client", () => ({ generateStructured: mocks.generate }));
-const actual = await vi.importActual<typeof import("@/lib/data")>("@/lib/data");
+const actual = await vi.importActual<typeof import("@/lib/data/loadRules")>("@/lib/data/loadRules");
 const fixtureData = await actual.loadRules("tests/fixtures/rules", { fileSuffix: ".fake.csv" });
 
 beforeEach(() => {
@@ -21,6 +21,8 @@ beforeEach(() => {
   vi.stubEnv("NODE_ENV", "development");
   vi.stubEnv("VERCEL", "");
   vi.stubEnv("GEMINI_API_KEY", "");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", undefined);
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", undefined);
   mocks.load.mockReset().mockResolvedValue(structuredClone(fixtureData));
   mocks.generate.mockReset();
   vi.spyOn(console, "info").mockImplementation(() => {});
@@ -135,6 +137,18 @@ test("일반 로더 오류를 가짜 데이터로 숨기지 않는다", async ()
   mocks.load.mockRejectedValueOnce(new Error("가짜 내부 오류"));
   expect((await post()).status).toBe(502);
   expect(mocks.load).toHaveBeenCalledTimes(1);
+});
+
+test("Supabase가 설정되면 학교 CSV를 대체하지 않고 가짜 AI 조건은 유지한다", async () => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.com");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "FAKE-anon-key");
+  expect(isDevFallbackAllowed()).toBe(true);
+  await missingRules();
+  const response = await post();
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({ error: "학교 데이터가 아직 없어요" });
+  expect(mocks.load).toHaveBeenCalledExactlyOnceWith();
+  expect(mocks.generate).not.toHaveBeenCalled();
 });
 test("가짜 응답도 기존 누출 가드레일을 건너뛰지 않는다", async () => {
   const { CANARY } = await import("@/lib/ai/find/prompt");
