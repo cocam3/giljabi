@@ -202,6 +202,7 @@ export const JUDGEMENT_NOT_READY: CheckJudgement = { ready: false };
 - 카드 아래 '출처 · 기준일 · 비고' 줄: 판정이 있고 그 요건의 `note` 가 있으면 CSV `note` 대신 판정 `note` 를 쓴다 (같은 글이 두 번 나오지 않게). 판정 `note` 가 null 이면 지금처럼 CSV `note`. 이 글을 고르는 일은 순수 함수로 두고 테스트한다.
 - `notes`: 요건 카드를 그릴 때만 (입학년도 있음 + 고른 행 1개 이상) 카드 목록 위, 졸업 위험 안내와 같은 자리에 한 줄씩 그린다. 입학년도 없음·요건 0개일 때는 화면이 이미 자기 글을 보여 주므로 `notes` 를 그리지 않는다.
 - 졸업 위험 안내와 마이크로디그리 칸은 자리·조건을 지금 그대로 둔다. 입학년도가 없어도 마이크로디그리 칸은 보인다 (T-007이 입학년도 없이도 계산한다).
+- `short`·`risk` 카드의 과목 목록은 처음에 5개만 보이고 [과목 더 보기 (○개 남음)]을 누를 때마다 10개씩 더 보인다. 순서는 2부 그대로(권장 학년·학기 순). 누르면 새로 나온 첫 과목의 버튼으로 초점을 옮긴다 (2026-12-22 더함: 실제 학교 데이터로 보니 카드마다 과목이 50개 나와 375px 에서 화면이 14쪽 길이였다).
 - `planned` 카드에는 다음 행동(부족 학점 글·과목 넣기)이 없다 (`shortageText`·`fillCourseRows` 는 `short`·`risk` 만 다룬다). 테스트로 확인한다.
 
 ### 3-4. 맨 위 막대 (`ProgressBars`, S21·S22 같이)
@@ -226,7 +227,7 @@ export const JUDGEMENT_NOT_READY: CheckJudgement = { ready: false };
 
 ### 건드릴 파일 (3부)
 - `lib/roadmap/checkView.ts`, `lib/roadmap/index.ts` (export)
-- `components/roadmap/CheckScreen.tsx`, `components/roadmap/RequirementCard.tsx`, `components/roadmap/ProgressBars.tsx`, `components/roadmap/RoadmapEditor.tsx`
+- `components/roadmap/CheckScreen.tsx`, `components/roadmap/RequirementCard.tsx`, `components/roadmap/ProgressBars.tsx`, `components/roadmap/RoadmapEditor.tsx`, `components/roadmap/FillCourseList.tsx`
 - `app/(plan)/plan/[roadmapId]/check/page.tsx` (`judgement` 넘기기 지우기), `app/(plan)/plan/[roadmapId]/page.tsx` (`requirements` 넘기기)
 - `tests/roadmap/checkView.test.ts`
 - `docs/tasks/T-008-grad-check.md` (이 절, Claude)
