@@ -3,13 +3,13 @@
 > Claude가 작성하고, Codex가 수행하고, 사람이 승인한다.
 > **세 PR**로 나눈다. 1부(화면 틀 + 이수구분별 표 + 요건 카드 + 비학점 체크) → 2부(부족 요건마다 다음 행동 + 마이크로디그리) → 3부(T-007 판정 결과 연결).
 > **1·2부는 T-007을 기다리지 않는다** (`docs/DECISIONS.md` 2026-12-12). 판정 결과는 이 지시서 2번의 **S22 입력 타입(임시)** 으로 받고, T-007이 아직 없으므로 페이지는 '판정 준비 중'을 넘긴다. 판정이 있을 때의 화면은 테스트·미리 보기의 가짜 값으로 만든다.
-> 3부는 T-007(kyu0lee)이 main에 들어온 뒤에 한다.
+> 3부는 T-007이 들어온 뒤에 한다. T-007은 2026-12-21부터 임솔 담당이고(#105 지시서, #106 구현), 그 결과 모양에 맞춰 3부 절을 2026-12-21에 자세히 고쳤다.
 
 ## 담당
 - 지시서 작성: Claude
 - 구현: Codex
 - 확인: 2junewoo
-- 리뷰: kyu0lee (리뷰 순환이자 T-007 담당. 2번 입력 타입이 T-007 결과와 맞는지 봐 주기)
+- 리뷰: kyu0lee (리뷰 순환). 3부는 T-007 결과를 쓰므로 T-007 담당 임솔도 함께 본다.
 - 브랜치: 1부 `feat/T-008-check-view`, 2부 `feat/T-008-fill-actions`, 3부 `feat/T-008-judgement`. 뒤 부는 앞 부 브랜치 위에서 이어 간다.
 - 선행 작업: T-005 (merge 됨), T-006 2부 (merge 됨). 3부만 T-007.
 - 마감: 1부 12/13 (12/14 수립 마감, 12/16 사용성 테스트 범위), 2부 12/15, 3부 T-007 merge 뒤 바로.
@@ -41,7 +41,7 @@
 ## 2. S22 입력 타입 (임시) — `lib/roadmap/checkView.ts` 에서 export
 
 T-007 결과 타입이 아니라 **이 화면이 받는 모양**이다. 3부에서 T-007 결과를 이 모양으로 바꿔 넘긴다. T-007 결과가 이것과 많이 다르면 3부에서 이 타입을 고친다 (T-007 쪽을 이것에 맞추라고 하지 않는다).
-아래를 **이름·모양 그대로** 만든다. 주석도 그대로 옮긴다. 2부에서 필드를 더한다(2부 참고).
+아래를 **이름·모양 그대로** 만든다. 주석도 그대로 옮긴다. 2부에서 필드를 더한다(2부 참고). 3부에서 `planned` 상태와 `note`·`notes` 를 더한다(3부 3-1).
 
 ```ts
 import type { CreditPair } from "@/lib/rules";
@@ -177,19 +177,66 @@ export const JUDGEMENT_NOT_READY: CheckJudgement = { ready: false };
 
 ---
 
-## 3부: T-007 판정 결과 연결 (`feat/T-008-judgement`) — T-007이 main에 들어온 뒤
+## 3부: T-007 판정 결과 연결 (`feat/T-008-judgement`, 2부 브랜치 위) — T-007(#106)이 들어온 뒤
 
-- T-007 결과를 2번 `CheckJudgement` 로 바꾸는 순수 함수 하나 (`lib/roadmap/checkView.ts`) + 테스트.
-- 페이지가 `JUDGEMENT_NOT_READY` 대신 이 값을 넘긴다. 판정은 브라우저에서 로드맵이 바뀔 때마다 다시 한다 (T-007이 순수 함수라는 전제).
-- T-007 결과에 2번에 없는 정보가 있으면(근거 행 등) 이 지시서를 먼저 고친 뒤 화면에 더한다.
-- S21 맨 위 막대의 "필요 학점은 졸업요건 계산이 준비되면 보여요"도 이때 바꾼다 (T-007 지시서가 정한 달성률 값으로).
-- T-027 4부([부족한 것만 보기])도 이 결과를 같이 쓸 수 있는지 확인한다.
+> 2026-12-21 고침 (Claude): T-007 결과 모양(`lib/rules/graduation.ts` 의 `GraduationResult`, 지시서 `T-007-grad-judge.md`)이 정해졌다. 2번 타입에 없는 것(`planned` 상태, 근거 설명, 안내 문구, 진행률)이 있어서 처음 약속대로 지시서를 먼저 고친 뒤 화면에 더한다.
+
+### 3-1. 2번 타입 고치기 (`lib/roadmap/checkView.ts`)
+- `RequirementStatus` = `"met" | "planned" | "short" | "risk"`. `planned` = 계획한 것을 다 하면 충족 (T-007 `GraduationStatus` 와 같은 뜻). `risk` 는 그대로 둔다 (T-007은 아직 내지 않는다).
+- `RequirementJudgement` 에 `note: string | null` 을 더한다. T-007 `basis.note` 를 그대로 받는다. 이 값에는 CSV `note` 와 엔진 설명("판정 기준: ○○" 등)이 이미 합쳐져 있다.
+- `CheckJudgement` 의 `ready: true` 쪽에 `notes: string[]` 을 더한다 (T-007 `notes`).
+- 1·2부 테스트에서 만든 `ready: true` 값은 새 필드를 채운다 (`note: null`, `notes: []`). 기존 검사의 뜻은 바꾸지 않는다.
+
+### 3-2. 바꾸는 순수 함수 `toCheckJudgement(result: GraduationResult): CheckJudgement`
+- `ready: true`. `requirements` 는 순서 그대로 `{ ruleId, earned, status, fillCategories, shortBy, note: basis.note }`. `riskComputed`·`microDegrees`(`mdId, earned, required, needsApplication`)·`notes` 는 그대로 옮긴다.
+- 값을 다시 계산하거나 고치지 않는다 (상태·부족 학점은 T-007 값 그대로). `credits`·`progress` 는 여기에 넣지 않는다 (3-3·3-4에서 따로 쓴다).
+- 타입은 `@/lib/rules` 에서 `import type` 으로 가져온다. `lib/rules` 는 고치지 않는다.
+
+### 3-3. S22 (`CheckScreen`)
+- 판정은 브라우저에서 한다 (로드맵·기본 정보가 브라우저에만 있다). `useMemo` 로 `judgeGraduation({ roadmap, admissionYear: profile?.admissionYear ?? null, rules })` 를 부르고 `toCheckJudgement` 로 바꾼다. 로드맵·기본 정보·학교 데이터가 바뀌면 다시 계산한다.
+  - `rules` 는 props 의 `courses`·`tracks`·`requirements`·`microDegrees` 로 만든다. `competencies` 는 판정에 쓰지 않으므로 빈 배열을 넣고 주석으로 이유를 적는다. 타입은 `@/lib/data/schemas` 에서 가져온다 (`@/lib/data` 는 서버 전용 로더를 끌고 온다).
+  - 학교 데이터 없음(`rulesMissing`)이면 판정하지 않고 `JUDGEMENT_NOT_READY`.
+  - 이수구분별 표·막대·알림은 판정 결과의 `credits` 를 쓴다. 판정을 하는 경우 `summarizeCredits` 를 따로 한 번 더 부르지 않는다.
+- `judgement` prop 은 **선택값으로 남긴다**. 넘기면 계산 대신 그 값을 쓴다 (사람이 쓰는 임시 미리 보기용). 페이지(`check/page.tsx`)는 더 이상 넘기지 않는다.
+- 카드 상태 글: `planned` → "계획대로면 충족". 나머지는 1부 그대로. 상태는 글자로 쓴다 (색만으로 나누지 않음).
+- 카드 아래 '출처 · 기준일 · 비고' 줄: 판정이 있고 그 요건의 `note` 가 있으면 CSV `note` 대신 판정 `note` 를 쓴다 (같은 글이 두 번 나오지 않게). 판정 `note` 가 null 이면 지금처럼 CSV `note`. 이 글을 고르는 일은 순수 함수로 두고 테스트한다.
+- `notes`: 요건 카드를 그릴 때만 (입학년도 있음 + 고른 행 1개 이상) 카드 목록 위, 졸업 위험 안내와 같은 자리에 한 줄씩 그린다. 입학년도 없음·요건 0개일 때는 화면이 이미 자기 글을 보여 주므로 `notes` 를 그리지 않는다.
+- 졸업 위험 안내와 마이크로디그리 칸은 자리·조건을 지금 그대로 둔다. 입학년도가 없어도 마이크로디그리 칸은 보인다 (T-007이 입학년도 없이도 계산한다).
+- `short`·`risk` 카드의 과목 목록은 처음에 5개만 보이고 [과목 더 보기 (○개 남음)]을 누를 때마다 10개씩 더 보인다. 순서는 2부 그대로(권장 학년·학기 순). 누르면 새로 나온 첫 과목의 버튼으로 초점을 옮긴다 (2026-12-22 더함: 실제 학교 데이터로 보니 카드마다 과목이 50개 나와 375px 에서 화면이 14쪽 길이였다).
+- `planned` 카드에는 다음 행동(부족 학점 글·과목 넣기)이 없다 (`shortageText`·`fillCourseRows` 는 `short`·`risk` 만 다룬다). 테스트로 확인한다.
+
+### 3-4. 맨 위 막대 (`ProgressBars`, S21·S22 같이)
+- 선택 prop `progress?: ProgressView` 를 더한다. 없으면 지금 글 그대로다 (학교 데이터 없음 등).
+- 순수 함수 `progressView(result: GraduationResult, admissionYear: number | null): ProgressView` (`checkView.ts`) + 테스트.
+  - 졸업학점 칸: `result.progress.graduationCredits` 가 있으면 "필요 ○학점 · 완료 ○% · 계획 포함 ○%" (비율 × 100 반올림 정수). 필요 학점 = 결과 요건 중 `type === "총학점"` 인 것의 `required` 가장 큰 값. 없으면 입학년도가 없을 때 "입학년도를 넣으면 필요 학점을 보여 줘요", 있을 때 "내 입학년도의 졸업학점 데이터가 아직 없어요". 위의 "완료 ○학점 · 계획 포함 ○학점" 줄은 그대로 둔다.
+  - 로드맵 진행률 칸: "항목 ○개 중 ○개 완료" (`progress.roadmapItems`). 항목이 0개면 "아직 넣은 항목이 없어요".
+  - 비교과 포인트 칸: 지금 글 그대로 ("비교과 포인트 규정 데이터 준비 중").
+- S22: 3-3의 판정 결과로 `progress` 를 넘긴다.
+- S21(`RoadmapEditor`): 같은 방법으로 `useMemo` 판정 → `progress` 를 넘긴다. 판정 결과의 `credits` 를 쓰고 `summarizeCredits` 를 두 번 부르지 않는다. 이를 위해 `app/(plan)/plan/[roadmapId]/page.tsx` 가 `requirements` 를 넘긴다 (`requirements={rules.ok ? rules.data.requirements : []}`).
+- S21 연결은 S22 연결과 **따로 커밋**한다 (S22만 먼저 들어갈 수 있게).
+
+### 3-5. T-027 4부와 같이 쓸 수 있는지 (확인만, 코드 없음)
+- 확인 결과 (2026-12-21, Claude): T-007은 전공 세부 최소 학점(전기·전필·전선 각각)을 판정하지 않는다. 그래서 총학점·전공 요건의 `fillCategories` 가 늘 전기·전필·전선 셋이다. [부족한 것만 보기]를 이 값으로 만들면 거의 모든 전공 과목이 그대로 보여 거르는 효과가 없다. 4부는 세부 최소 학점 데이터(스키마 확장 T-035, 2026-12-21 뺌)가 생긴 뒤에 한다.
+
+### 테스트 (3부) — `tests/roadmap/checkView.test.ts`
+- `toCheckJudgement`: 필드 옮김(순서·값 그대로), `basis.note` → `note`, `notes`·`riskComputed`·`microDegrees` 그대로, 입력을 바꾸지 않음 (`structuredClone` 과 비교).
+- 가짜 규칙으로 `judgeGraduation` → `toCheckJudgement` → `requirementCardView` 를 이어 불러 `met`·`planned`·`short`·`null` 글이 나온다. ALL 전공 + CSV `note` 일 때 비고 글이 한 번만 들어간다.
+- `planned` 에는 `shortageText`·`fillCourseRows` 가 빈 값이다.
+- `progressView`: 총학점 있음(정수 %), 필요 0학점(100%), 입학년도 없음 글, 총학점 행 없음 글, 항목 0개 글.
+- 가짜 값만 쓴다 (`FAKE-`, `https://example.com/fake`).
+
+### 건드릴 파일 (3부)
+- `lib/roadmap/checkView.ts`, `lib/roadmap/index.ts` (export)
+- `components/roadmap/CheckScreen.tsx`, `components/roadmap/RequirementCard.tsx`, `components/roadmap/ProgressBars.tsx`, `components/roadmap/RoadmapEditor.tsx`, `components/roadmap/FillCourseList.tsx`
+- `app/(plan)/plan/[roadmapId]/check/page.tsx` (`judgement` 넘기기 지우기), `app/(plan)/plan/[roadmapId]/page.tsx` (`requirements` 넘기기)
+- `tests/roadmap/checkView.test.ts`
+- `docs/tasks/T-008-grad-check.md` (이 절, Claude)
 
 ---
 
 ## 건드리면 안 되는 파일 (1~3부 공통)
 - `data/rules/**` (데이터 담당 관리)
-- `lib/rules/**` (T-005 결과 타입은 고정, T-007 파일은 kyu0lee 담당)
+- `lib/rules/**` (T-005 결과 타입은 고정, T-007 파일 `graduation.ts` 는 임솔 담당)
 - `lib/data/**`, `lib/db/**`, `app/api/**`, `app/me/**`, `supabase/**`
 - `package.json`, `package-lock.json`, `next.config.*`, `tsconfig.json` (필요하면 멈추고 질문)
 - `app/zz-preview/**`
@@ -204,6 +251,9 @@ export const JUDGEMENT_NOT_READY: CheckJudgement = { ready: false };
 - [ ] (1부) 판정이 없으면 모든 학점 카드에 "판정 준비 중", 가짜 판정을 넘기면 상태 글이 2번 타입대로 나온다.
 - [ ] (1부) 비학점 체크가 새로 고침 뒤에도 남고, 저장 실패 때 되돌아간다.
 - [ ] (1부) 입학년도 없음·요건 행 0개·학교 데이터 없음·로드맵 없음 글이 위와 같다.
+- [ ] (3부) 가짜 학교 데이터로 S22를 열면 카드에 충족·계획대로면 충족·부족·판정할 데이터 없음이 T-007 결과대로 나오고, 로드맵을 고치면 바로 바뀐다.
+- [ ] (3부) S21·S22 맨 위 막대에 필요 학점·완료 %·계획 포함 %·항목 진행이 나온다. 입학년도 없음·총학점 데이터 없음 글이 3-4와 같다.
+- [ ] (3부) 같은 비고 글이 카드에 두 번 나오지 않는다.
 - [ ] 375px 에서 가로로 넘치지 않는다. 키보드로 링크·체크박스에 닿는다.
 - [ ] `tests/roadmap/checkView.test.ts` 가 위 테스트를 담고 통과한다.
 - [ ] `npm run lint && npm run typecheck && npm test && npm run build` 통과 (build 는 사람이 돌림)
@@ -218,7 +268,8 @@ export const JUDGEMENT_NOT_READY: CheckJudgement = { ready: false };
 - 요청 범위 밖 리팩터링, 패키지 추가
 
 ## 사람이 확인할 점 (리뷰 때)
-1. (kyu0lee) 2번 입력 타입이 T-007에서 낼 결과로 바꿔 넣기 쉬운 모양인지. 다르게 낼 생각이면 알려 주면 3부에서 이쪽을 고친다.
+1. (임솔) 3부 `toCheckJudgement` 가 T-007 결과를 빠짐없이 옮기는지, `planned` 글("계획대로면 충족")이 뜻에 맞는지.
+   - ALL 전공 요건이 `short` 일 때: 엔진의 `shortBy`·"판정 기준"은 더 모자란 트랙 하나 기준인데, 결과에 그 트랙 id 가 없어 화면의 [로드맵에 넣기] 목록은 두 트랙 과목을 다 보여 준다. 고치려면 T-007 결과에 기준 트랙 id 가 필요하다 (`lib/rules`, 임솔 판단).
 2. 요건 카드 순서(종류 → ALL·1트랙·2트랙)와 제목 규칙.
 3. 비교과 요건 단위를 "포인트"로 쓴 것 (`requirements.csv` 에 단위 열이 없음).
 4. 판정이 없을 때 학점 카드에 숫자를 안 쓰고 "판정 준비 중"만 쓰는 것.
