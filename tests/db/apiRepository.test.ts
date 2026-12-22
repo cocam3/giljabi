@@ -57,7 +57,7 @@ describe("API 저장소 요청", () => {
 
 describe("API 저장소 오류", () => {
   it.each([
-    [400, "invalid"], [401, "unauthorized"], [404, "not_found"], [413, "quota"], [503, "unavailable"],
+    [400, "invalid"], [401, "unauthorized"], [404, "not_found"], [409, "limit"], [413, "quota"], [503, "unavailable"],
   ] as const)("HTTP %s의 %s를 같은 저장소 오류로 변환한다", async (status, code) => {
     for (const scenario of scenarios) {
       const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ code, error: "비공개 오류 원문" }, { status }));

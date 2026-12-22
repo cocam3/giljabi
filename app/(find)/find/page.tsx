@@ -11,6 +11,7 @@ export default function FindPage() {
         <p className="mt-4 leading-relaxed text-slate-600">희망 직무나 채용공고로 트랙을 찾고, 추천한 이유와 관련 과목을 살펴보세요.</p>
       </header>
       <FindForm />
+      <Link href="/roadmaps" className="mt-6 inline-flex min-h-11 items-center rounded text-sm font-semibold text-emerald-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">다른 학생 로드맵 둘러보기</Link>
     </main>
   );
 }

@@ -9,6 +9,7 @@ import { createMemoryRepository, defaultStore, type MemoryStore } from "@/lib/db
 import { createPublicMemoryRepository, createPublicMemoryState } from "@/lib/db/publicMemory";
 import { DEV_USER_COOKIE_NAME, DEV_USER_IDS } from "@/lib/db/devAuth";
 import { RoadmapStorageError } from "@/lib/roadmap/repository";
+import { MAX_ROADMAPS } from "@/lib/roadmap/limits";
 import { roadmapSchema, type Roadmap } from "@/lib/roadmap/schema";
 
 const mocks = vi.hoisted(() => ({ cookieJar: new Map<string, string>() }));
@@ -93,8 +94,12 @@ describe("공개 API", () => {
     expect([...state.importCounts.keys()]).toEqual(["empty"]); expect([...state.reports.keys()]).toEqual(["empty"]);
   });
   it("20·21번째 페이지 경계·트랙 역순·리터럴 검색·유형 필터", async () => {
-    const repo = useMemory();
-    for (let index = 0; index < 21; index++) await repo.saveRoadmap(roadmap(`fake-${String(index).padStart(2, "0")}`));
+    useMemory();
+    // 학생별 저장 상한 안에서 여러 학생의 공개 목록을 구성한다.
+    for (let index = 0; index < 21; index++) {
+      const repo = createMemoryRepository(`PRIVATE_OWNER_MARKER-${Math.floor(index / MAX_ROADMAPS)}`, { store });
+      await repo.saveRoadmap(roadmap(`fake-${String(index).padStart(2, "0")}`));
+    }
     state.examples = Promise.resolve([{ roadmap: roadmap(id), copyCount: 50 }]);
     const first = await (await dispatch(request("?type=student&trackA=FAKE-T02&trackB=FAKE-T01&career=%25_"))).json();
     expect(first.total).toBe(21); expect(first.roadmaps).toHaveLength(20);

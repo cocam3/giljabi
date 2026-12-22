@@ -3,7 +3,7 @@ import { RoadmapStorageError, type RoadmapRepository } from "@/lib/roadmap/repos
 import { nonCreditChecksSchema, profileSchema, roadmapSchema } from "@/lib/roadmap/schema";
 
 const listSchema = z.object({ roadmaps: z.array(roadmapSchema), primaryRoadmapId: z.string().min(1).nullable() });
-const errorSchema = z.object({ code: z.enum(["invalid", "not_found", "quota", "unavailable", "unauthorized"]) });
+const errorSchema = z.object({ code: z.enum(["invalid", "not_found", "quota", "unavailable", "unauthorized", "limit"]) });
 
 export function createApiRepository(fetchFn: typeof fetch = fetch): RoadmapRepository {
   const pendingOperations = new Map<string, Promise<void>>();
