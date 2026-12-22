@@ -2,3 +2,4 @@
 export * from "./schemas";
 export { parseRules, loadRules, RulesValidationError } from "./loadRules";
 export type { RulesValidationIssue } from "./parseCsv";
+export { devDataNotice, isDevRulesFallbackAllowed, loadRulesWithDevFallback } from "./devRules";

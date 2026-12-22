@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import type { Course, MicroDegree, Track } from "@/lib/data/schemas";
+import type { Course, MicroDegree, Requirement, RuleData, Track } from "@/lib/data/schemas";
 import { addItem, moveItem, removeItem, setCompleted, setTermGoal, updateFiveYearPlan, updateItemMemo, updateRoadmapInfo, type FiveYearEntry, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
 import type { TermKey } from "@/lib/roadmap/terms";
-import { recommendedCourseItems } from "@/lib/roadmap";
+import { progressView, recommendedCourseItems } from "@/lib/roadmap";
 import { saveStatusLabel, type SavePlace, type SaveState } from "@/lib/roadmap";
 import { addItemAt, courseRowToItemInput, type CoursePanelRow, type NewItemDragData } from "@/lib/roadmap/panel";
-import { summarizeCredits } from "@/lib/rules";
+import { judgeGraduation, summarizeCredits } from "@/lib/rules";
 import { termLabel, visibleTermsWithItems } from "@/lib/roadmap/view";
 import ProgressBars from "./ProgressBars";
 import TermGrid from "./TermGrid";
@@ -21,7 +21,14 @@ import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, clos
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { dropTarget, newItemDropTarget, type DropOver } from "@/lib/roadmap/view";
 
-export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees, rulesMissing }: { roadmapId: string; courses: Course[]; tracks: Track[]; microDegrees: MicroDegree[]; rulesMissing: boolean }) {
+export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees, requirements, rulesMissing }: {
+  roadmapId: string;
+  courses: Course[];
+  tracks: Track[];
+  microDegrees: MicroDegree[];
+  requirements: Requirement[];
+  rulesMissing: boolean;
+}) {
   const repository = useRoadmapRepository();
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -88,7 +95,24 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [panelOpen]);
 
-  const credits = useMemo(() => roadmap ? summarizeCredits(roadmap, courses) : null, [roadmap, courses]);
+  const admissionYear = profile?.admissionYear ?? null;
+  const evaluation = useMemo(() => {
+    if (!roadmap) return null;
+    if (rulesMissing) return { credits: summarizeCredits(roadmap, courses) };
+    const rules: RuleData = {
+      courses,
+      tracks,
+      requirements,
+      micro_degrees: microDegrees,
+      competencies: [], // 졸업 판정에는 역량 데이터를 쓰지 않는다.
+    };
+    const result = judgeGraduation({ roadmap, admissionYear, rules });
+    return {
+      credits: result.credits,
+      progress: progressView(result, admissionYear),
+    };
+  }, [roadmap, admissionYear, rulesMissing, courses, tracks, requirements, microDegrees]);
+  const credits = evaluation?.credits;
 
   async function save(next: Roadmap, previous = roadmap, clearUndo = true): Promise<boolean> {
     if (!repository || !previous) return false;
@@ -290,7 +314,13 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => { const showSeasonal = event.target.checked; void save(updateRoadmapInfo(roadmap, { showSeasonal })); }} className="size-4 accent-emerald-800" />계절학기 칸 보이기</label>
     </header>
     {error && !panelOpen && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    {credits && <ProgressBars total={credits.total} />}
+    {evaluation && (
+      <ProgressBars
+        total={evaluation.credits.total}
+        progress={evaluation.progress}
+        checkHref={`/plan/${roadmap.id}/check`}
+      />
+    )}
     <div role="tablist" aria-label="로드맵 보기" className="flex gap-2 border-b border-slate-200">
       <button id="view-tab-terms" type="button" role="tab" aria-selected={view === "terms"} aria-controls="view-panel-terms" tabIndex={view === "terms" ? 0 : -1} onClick={() => changeView("terms")} onKeyDown={handleViewKeyDown} className={`min-h-11 border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${view === "terms" ? "border-emerald-800 text-emerald-950" : "border-transparent text-slate-600"}`}>학기 로드맵</button>
       <button id="view-tab-fiveYear" type="button" role="tab" aria-selected={view === "fiveYear"} aria-controls="view-panel-fiveYear" tabIndex={view === "fiveYear" ? 0 : -1} onClick={() => changeView("fiveYear")} onKeyDown={handleViewKeyDown} className={`min-h-11 border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${view === "fiveYear" ? "border-emerald-800 text-emerald-950" : "border-transparent text-slate-600"}`}>졸업 후 5년 계획</button>

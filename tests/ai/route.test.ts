@@ -6,8 +6,8 @@ import { failedMessage, findResponseSchema } from "@/lib/ai/find/schemas";
 
 const mocks = vi.hoisted(() => ({ generate: vi.fn<typeof generateStructured>(), load: vi.fn<() => Promise<RuleData>>() }));
 vi.mock("@/lib/ai/client", () => ({ generateStructured: mocks.generate }));
-vi.mock("@/lib/data", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/data")>(), loadRules: mocks.load }));
-const actualData = await vi.importActual<typeof import("@/lib/data")>("@/lib/data");
+vi.mock("@/lib/data/loadRules", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/data/loadRules")>(), loadRules: mocks.load }));
+const actualData = await vi.importActual<typeof import("@/lib/data/loadRules")>("@/lib/data/loadRules");
 const fakeData = await actualData.loadRules("tests/fixtures/rules", { fileSuffix: ".fake.csv" });
 const valid = {
   extracted: [{ label: "분석", quote: "데이터 분석가" }],
