@@ -8,9 +8,11 @@ import { termLabel } from "@/lib/roadmap/view";
 import ItemCard from "./ItemCard";
 import { useDndContext, useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import TermGoalInput from "./TermGoalInput";
 
-export default function TermCell({ term, roadmap, profile, credits, targetTerms, rulesMissing, onComplete, onMove, onRemove, onMemo, onAdd }: {
+export default function TermCell({ term, roadmap, profile, credits, targetTerms, rulesMissing, goal, goalEditable, onGoal, onComplete, onMove, onRemove, onMemo, onAdd }: {
   term: TermKey; roadmap: Roadmap; profile: Profile | null; credits: CreditSummary; targetTerms: TermKey[];
+  goal: string; goalEditable: boolean; onGoal: (term: TermKey, text: string) => Promise<"tooLong" | "lineBreak" | "control" | null>;
   rulesMissing: boolean;
   onComplete: (itemId: string, completed: boolean) => void; onMove: (itemId: string, term: TermKey) => void;
   onRemove: (item: RoadmapItem) => void; onMemo: (itemId: string, memo: string | undefined) => void; onAdd: (term: TermKey, trigger: HTMLButtonElement) => void;
@@ -30,6 +32,7 @@ export default function TermCell({ term, roadmap, profile, credits, targetTerms,
       <div><h3 id={`term-${term}`} className="font-semibold">{termLabel(term)}</h3><div className="flex flex-wrap items-center gap-x-2">{status && <p className="text-xs text-slate-600">{status === "past" ? "지난 학기" : status === "current" ? "이번 학기" : "앞으로"}</p>}{seasonalHidden && <p className="text-xs text-amber-800">계절학기 항목</p>}</div></div>
       <div className="flex shrink-0 items-center gap-2"><p className="text-xs text-slate-700">{pair.withPlanned}학점 (완료 {pair.completed})</p><button type="button" aria-label={`${termLabel(term)}에 항목 추가`} onClick={(event) => onAdd(term, event.currentTarget)} className="rounded border border-emerald-800 px-2 py-1 text-xs font-semibold text-emerald-900">＋ 추가</button></div>
     </div>
+    {goalEditable && <TermGoalInput key={`${term}:${goal}`} term={term} value={goal} onSave={onGoal} />}
     <SortableContext items={termItems.map((item) => `item:${item.id}`)} strategy={verticalListSortingStrategy}>
     <div className="grid min-w-0 gap-2">
       {termItems.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-center text-sm text-slate-500">여기로 끌어 놓으세요</p> : termItems.map((item) => {

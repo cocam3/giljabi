@@ -46,7 +46,12 @@ export default function TrackRecommendation({ recommendation, context }: { recom
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-slate-500">{recommendation.college}</p>
-          <h3 className="mt-1 text-xl font-bold text-emerald-950">{recommendation.track_name}</h3>
+          <h3 className="mt-1 text-xl font-bold text-emerald-950">
+            <a href={`/tracks/${encodeURIComponent(recommendation.track_id)}`} target="_blank" rel="noopener"
+              className="inline-flex min-h-11 max-w-full items-center rounded text-emerald-800 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">
+              <span>{recommendation.track_name}<span className="sr-only"> (새 탭)</span></span>
+            </a>
+          </h3>
         </div>
         <p className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">맞는 정도 · {recommendation.fit}</p>
       </div>
