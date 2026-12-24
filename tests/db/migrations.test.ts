@@ -479,6 +479,20 @@ describe("T-029 1부 공개 로드맵 마이그레이션", () => {
   });
 });
 
+describe("T-043 2부 비공개 전공 학점 트랙 선택", () => {
+  test("NULL을 허용하는 선택 열만 추가하고 기존 RLS·권한·함수는 바꾸지 않는다", () => {
+    const name = "20261227000000_item_counts_for.sql";
+    expect(migrationFiles).toContain(name);
+    const migration = withoutComments(migrationSources[migrationFiles.indexOf(name)]).trim();
+    expect(migration).toMatch(/^begin\s*;\s*alter\s+table\s+public\.roadmap_items\s+add\s+column\s+counts_for\s+text\s+null\s+check\s*\(counts_for\s+in\s*\('track1',\s*'track2'\)\)\s*;\s*commit\s*;$/i);
+    expect(validateMigrationSecurity(migration)).toEqual([]);
+    expect(migration).not.toMatch(/\b(policy|grant|revoke|function|disable|owner_id)\b/i);
+    expect(publicSql).not.toMatch(/\bcounts_for\b/i);
+    const select = policies.find((policy) => /on\s+public\.roadmap_items\s+for\s+select\b/i.test(policy));
+    expect(select).toMatch(new RegExp(String.raw`using\s*\(\s*${ownerCheck}\s*\)`, "i"));
+  });
+});
+
 describe("SQL 검사 함수의 정상·실패 사례 (가짜 SQL)", () => {
   const safeSql = `
     CREATE TABLE "public"."fake" (id uuid);

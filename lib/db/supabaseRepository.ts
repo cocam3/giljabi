@@ -7,7 +7,7 @@ import {
 } from "./rowMapping";
 
 const roadmapColumns = "id,name,track1_id,track2_id,career,show_seasonal,is_public,is_main,created_at,updated_at";
-const itemColumns = "id,roadmap_id,term,kind,course_code,track_id,program_id,md_id,category,name,credits,done,memo,position";
+const itemColumns = "id,roadmap_id,term,kind,course_code,track_id,program_id,md_id,category,name,credits,done,memo,position,counts_for";
 const PAGE_SIZE = 1000;
 
 function planOrEmpty(roadmapId: string, plan: FiveYearPlanRow | null | undefined): FiveYearPlanRow {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Course, MicroDegree, Requirement, RuleData, Track } from "@/lib/data/schemas";
-import { addItem, moveItem, removeItem, setCompleted, setTermGoal, updateFiveYearPlan, updateItemMemo, updateRoadmapInfo, type FiveYearEntry, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
+import { addItem, moveItem, removeItem, setCompleted, setCountsFor, setTermGoal, updateFiveYearPlan, updateItemMemo, updateRoadmapInfo, type FiveYearEntry, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
 import type { TermKey } from "@/lib/roadmap/terms";
 import { progressView, recommendedCourseItems } from "@/lib/roadmap";
 import { saveStatusLabel, type SavePlace, type SaveState } from "@/lib/roadmap";
@@ -179,6 +179,13 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     if (saved) setUndo({ roadmap: old, message: `${item.kind === "course" ? item.courseName : item.name} 항목을 뺐어요` });
   }
 
+  async function changeCountsFor(itemId: string, value: "track1" | "track2") {
+    if (!roadmap || rulesMissing) return;
+    const result = setCountsFor(roadmap, itemId, value, courses, { now: new Date() });
+    if (!result.ok) { setError("두 트랙에 모두 있는 과목만 바꿀 수 있어요."); return; }
+    if (result.roadmap !== roadmap) await save(result.roadmap);
+  }
+
   async function restore() {
     if (!undo || !repository) return;
     const previous = roadmap;
@@ -346,6 +353,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
       rulesMissing={rulesMissing}
       onMove={(itemId, term: TermKey) => void save(moveItem(roadmap, itemId, term, Number.MAX_SAFE_INTEGER))}
       onRemove={remove} onMemo={(itemId, memo) => void save(updateItemMemo(roadmap, itemId, memo))}
+      onCountsFor={(itemId, value) => void changeCountsFor(itemId, value)}
       onAdd={(term, trigger) => openPanel(term, trigger)} />}
     </div>
     <AddPanel roadmap={roadmap} courses={courses} tracks={tracks} microDegrees={microDegrees} targetTerm={targetTerm} onTargetTerm={(term) => { setTargetTerm(term); setDuplicateMessage(null); }} rulesMissing={rulesMissing} open={panelOpen} saveError={error} message={undo?.message ?? null} duplicateMessage={duplicateMessage} onClose={closePanel} onUndo={() => void restore()} onAddCourse={addCourse} onAddOther={addOtherCourse} onAddExtracurricular={addExtracurricular} onAddAcademic={addAcademic} onAddExternal={addExternal} />
