@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import type { Course, MicroDegree, Requirement, RuleData, Track } from "@/lib/data/schemas";
 import { addItem, moveItem, removeItem, setCompleted, setTermGoal, updateFiveYearPlan, updateItemMemo, updateRoadmapInfo, type FiveYearEntry, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
 import type { TermKey } from "@/lib/roadmap/terms";
-import { progressView, recommendedCourseItems } from "@/lib/roadmap";
+import { progressView } from "@/lib/roadmap";
+import { prefillRecommendedCourses } from "@/lib/roadmap/prefill";
 import { saveStatusLabel, type SavePlace, type SaveState } from "@/lib/roadmap";
 import { addItemAt, courseRowToItemInput, type CoursePanelRow, type NewItemDragData } from "@/lib/roadmap/panel";
 import { judgeGraduation, summarizeCredits } from "@/lib/rules";
@@ -41,6 +42,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   const [error, setError] = useState("");
   const [undo, setUndo] = useState<{ roadmap: Roadmap; message: string } | null>(null);
   const [prefillDismissed, setPrefillDismissed] = useState(false);
+  const [prefillMessage, setPrefillMessage] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
   const [targetTerm, setTargetTerm] = useState<TermKey>("1-1");
   const [duplicateMessage, setDuplicateMessage] = useState<string | null>(null);
@@ -264,13 +266,9 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
 
   async function fillCourses() {
     if (!roadmap || !repository) return;
-    let next = roadmap;
-    const inputs = recommendedCourseItems(courses, roadmap.track1Id, () => crypto.randomUUID());
-    for (const input of inputs) {
-      const result = addItem(next, input);
-      if (result.ok) next = result.roadmap;
-    }
-    await save(next, roadmap);
+    const result = prefillRecommendedCourses(updateRoadmapInfo(roadmap, {}), courses, () => crypto.randomUUID());
+    const saved = await save(result.roadmap, roadmap);
+    if (saved) setPrefillMessage(result.message);
   }
 
   function changeView(nextView: "terms" | "fiveYear") {
@@ -303,7 +301,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
 
   const track1 = tracks.find((track) => track.track_id === roadmap.track1Id);
   const track2 = roadmap.track2Id ? tracks.find((track) => track.track_id === roadmap.track2Id) : null;
-  const hasTrackCourses = courses.some((course) => course.track_id === roadmap.track1Id);
+  const hasTrackCourses = courses.some((course) => course.track_id === roadmap.track1Id || course.track_id === roadmap.track2Id);
   return <div className="grid min-w-0 gap-5">
     {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요</p>}
     {loadMessages.map((message) => <p key={message} className="text-sm text-amber-800">{message}</p>)}
@@ -313,6 +311,8 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
       <p role="status" className="text-xs text-slate-600">{saveStatusLabel(saveState, savePlace)}</p>
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => { const showSeasonal = event.target.checked; void save(updateRoadmapInfo(roadmap, { showSeasonal })); }} className="size-4 accent-emerald-800" />계절학기 칸 보이기</label>
     </header>
+    <Link href={`/plan/${roadmap.id}/check`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-800 px-5 py-4 text-lg font-bold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">졸업요건 판정 보기 →</Link>
+    {prefillMessage && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">{prefillMessage}</p>}
     {error && !panelOpen && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {evaluation && (
       <ProgressBars
@@ -326,7 +326,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
       <button id="view-tab-fiveYear" type="button" role="tab" aria-selected={view === "fiveYear"} aria-controls="view-panel-fiveYear" tabIndex={view === "fiveYear" ? 0 : -1} onClick={() => changeView("fiveYear")} onKeyDown={handleViewKeyDown} className={`min-h-11 border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${view === "fiveYear" ? "border-emerald-800 text-emerald-950" : "border-transparent text-slate-600"}`}>졸업 후 5년 계획</button>
     </div>
     {view === "terms" && <div id="view-panel-terms" role="tabpanel" aria-labelledby="view-tab-terms" className="grid min-w-0 gap-5">
-    {roadmap.items.length === 0 && !prefillDismissed && <PrefillPrompt available={hasTrackCourses} onFill={() => void fillCourses()} onStartEmpty={() => setPrefillDismissed(true)} />}
+    {roadmap.items.length === 0 && !prefillDismissed && <PrefillPrompt available={hasTrackCourses} hasTrack2={roadmap.track2Id !== null} onFill={() => void fillCourses()} onStartEmpty={() => setPrefillDismissed(true)} />}
     <p role="status" className="sr-only">{moveMessage}</p>
     <DndContext id="roadmap-dnd" sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => { setMoveMessage(""); const data = active.data.current; const id = data?.itemId; setDraggedItem(data?.kind === "item" ? roadmap.items.find((item) => item.id === id) ?? null : null); setDraggedNewItemName(data?.kind === "new" && typeof data.displayName === "string" ? data.displayName : null); }} onDragCancel={() => { setMoveMessage(""); setDraggedItem(null); setDraggedNewItemName(null); }} onDragEnd={({ active, over }) => { finishDrag(active, over); setDraggedItem(null); setDraggedNewItemName(null); }} accessibility={{
       announcements: {

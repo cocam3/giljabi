@@ -1,8 +1,16 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import FindResult from "@/components/find/FindResult";
 import { failedMessage, type FindResponse } from "@/lib/ai/find/schemas";
-import { findErrorMessage, formatCategory, formatSemester, isLinkableSource, postingLength, roadmapInputFromRecommendation } from "@/lib/ai/find/view";
+import { findErrorMessage, formatCategory, formatSemester, isLinkableSource, postingLength, roadmapInputFromRecommendation, roadmapInputFromRecommendations } from "@/lib/ai/find/view";
 import type { Track } from "@/lib/data/schemas";
 import { createRoadmap, validateNewRoadmapInput } from "@/lib/roadmap";
+import type { Course } from "@/lib/data/schemas";
+import { prefillRecommendedCourses } from "@/lib/roadmap/prefill";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/components/roadmap/useRoadmapRepository", () => ({ useRoadmapRepository: () => null }));
 
 test.each([["전기", "전공기초"], ["전필", "전공필수"], ["전선", "전공선택"], ["알 수 없음", "알 수 없음"], ["toString", "toString"]])("이수구분 %s를 풀어 쓴다", (category, expected) => {
   expect(formatCategory(category)).toBe(expected);
@@ -98,4 +106,97 @@ test("공고 탭은 희망 진로가 비고 인용·추천 과목도 저장하�
 test("같은 트랙으로 여러 번 만들면 서로 다른 로드맵이 된다", () => {
   const input = roadmapInputFromRecommendation(recommendation, "직무");
   expect(createRoadmap(input).id).not.toBe(createRoadmap(input).id);
+});
+
+const secondTrack: Track = { ...track, track_id: "FAKE-FIND-T2", name: "가짜트랙B" };
+const secondRecommendation = { ...recommendation, track_id: secondTrack.track_id, track_name: secondTrack.name };
+
+test("추천 1·2위 순서로 조합과 직무를 저장할 값을 만든다", () => {
+  const input = roadmapInputFromRecommendations([recommendation, secondRecommendation, { ...recommendation, track_id: "FAKE-THIRD" }], "  가짜 직무  ");
+  expect(input).toEqual({ name: "가짜트랙A + 가짜트랙B 로드맵", track1Id: track.track_id, track2Id: secondTrack.track_id, career: "가짜 직무" });
+  expect(validateNewRoadmapInput(input!, [track, secondTrack])).toEqual({ ok: true });
+  expect(JSON.stringify(input)).not.toContain("저장하면 안 되는 공고 원문");
+  expect(roadmapInputFromRecommendations([recommendation, secondRecommendation], "  가짜 직무  ")).toEqual(input);
+});
+
+test("추천이 2개 미만이면 조합을 만들지 않는다", () => {
+  expect(roadmapInputFromRecommendations([], "직무")).toBeNull();
+  expect(roadmapInputFromRecommendations([recommendation], "직무")).toBeNull();
+});
+
+test("공고 조합도 희망 진로와 공고 원문을 저장하지 않는다", () => {
+  const input = roadmapInputFromRecommendations([recommendation, secondRecommendation], null);
+  expect(input?.career).toBe("");
+  expect(Object.keys(input!).sort()).toEqual(["career", "name", "track1Id", "track2Id"]);
+});
+
+test.each([
+  ["가".repeat(50), "나".repeat(50)],
+  ["짧음", "😀".repeat(50)],
+  ["👩‍💻".repeat(20), "짧음"],
+  ["👨‍👩‍👧‍👦".repeat(4), "👨‍👩‍👧‍👦".repeat(4)],
+])("긴 조합 이름도 두 트랙과 조합 이모지를 남기고 40자 안으로 줄인다", (firstName, secondName) => {
+  const input = roadmapInputFromRecommendations([
+    { ...recommendation, track_name: firstName }, { ...secondRecommendation, track_name: secondName },
+  ], "가".repeat(101))!;
+  expect(input.name.length).toBeLessThanOrEqual(40);
+  expect(input.name).toContain(" + ");
+  expect(input.name).toMatch(/ 로드맵$/);
+  const names = input.name.slice(0, -4).split(" + ");
+  expect(names.every((name) => name.length > 1)).toBe(true);
+  for (const [index, original] of [firstName, secondName].entries()) {
+    const shown = names[index].replace(/…$/, "");
+    expect(original.startsWith(shown)).toBe(true);
+    expect(Array.from(new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(original)).some(({ index: start }) => start === shown.length) || shown === original).toBe(true);
+  }
+  expect(input.career).toHaveLength(100);
+  expect(validateNewRoadmapInput(input, [track, secondTrack])).toEqual({ ok: true });
+});
+
+const csvCourses: Course[] = [
+  { track_id: track.track_id, course_code: "FAKE-CSV-1", course_name: "가짜 CSV 과목 하나", credits: 3, year: 1, semester: 2, category: "전필", source: track.source, as_of: track.as_of },
+  { track_id: secondTrack.track_id, course_code: "FAKE-CSV-2", course_name: "가짜 CSV 과목 둘", credits: 2, year: 2, semester: 1, category: "전선", source: secondTrack.source, as_of: secondTrack.as_of },
+];
+
+test("조합은 AI 추천 과목 대신 CSV의 두 트랙 과목을 채운 채 저장할 수 있다", () => {
+  const input = roadmapInputFromRecommendations([recommendation, secondRecommendation], "가짜 직무")!;
+  const filled = prefillRecommendedCourses(createRoadmap(input), csvCourses, (() => { let id = 0; return () => `FAKE-SAVED-${++id}`; })());
+  expect(filled.roadmap).toMatchObject({ track1Id: track.track_id, track2Id: secondTrack.track_id, career: "가짜 직무", isPublic: false });
+  expect(filled.roadmap.items.map((item) => item.kind === "course" ? item.courseCode : "")).toEqual(["FAKE-CSV-1", "FAKE-CSV-2"]);
+  expect(JSON.stringify(filled.roadmap)).not.toContain("저장하면 안 되는 공고 원문");
+});
+
+function renderResult(recommendations: FindResponse["recommendations"], courses = csvCourses) {
+  return renderToStaticMarkup(createElement(FindResult, {
+    result: { recommendations, extracted: [], notices: [] },
+    context: { tab: "job", jobTitle: "가짜 직무" }, onEdit: () => {}, courses, tracks: [track, secondTrack],
+  }));
+}
+
+test("추천이 0·1개면 조합 버튼이 없고 기존 카드 버튼은 남긴다", () => {
+  expect(renderResult([])).not.toContain("추천 1·2위로 로드맵 만들기");
+  const html = renderResult([recommendation]);
+  expect(html).not.toContain("추천 1·2위로 로드맵 만들기");
+  expect(html).toContain("이 트랙으로 로드맵 만들기");
+});
+
+test("추천이 2개면 조합 버튼과 근거 첫 줄을 카드보다 먼저 안전한 텍스트로 보인다", () => {
+  const html = renderResult([
+    { ...recommendation, reasons: [{ ...recommendation.reasons[0], text: "<script>가짜 첫 줄</script>\n가짜 둘째 줄" }] },
+    { ...secondRecommendation, reasons: [{ ...secondRecommendation.reasons[0], text: "가짜 둘째 트랙 근거\r\n다음 줄" }] },
+  ]);
+  expect(html.indexOf("추천 1·2위로 로드맵 만들기")).toBeLessThan(html.indexOf("이 트랙으로 로드맵 만들기"));
+  const summary = html.slice(html.indexOf('aria-label="추천 1·2위 근거"'), html.indexOf("</ul>"));
+  expect(summary).toContain("&lt;script&gt;가짜 첫 줄&lt;/script&gt;");
+  expect(summary).toContain("가짜 둘째 트랙 근거");
+  expect(summary).not.toContain("가짜 둘째 줄");
+  expect(summary).not.toContain("다음 줄");
+  expect(html).toContain("두 트랙의 권장 과목 2개");
+});
+
+test("찾다 화면에서도 200개 상한과 빠지는 수를 미리 안내한다", () => {
+  const manyCourses = Array.from({ length: 205 }, (_, index) => ({ ...csvCourses[index % 2], course_code: `FAKE-CAP-${index}` }));
+  const html = renderResult([recommendation, secondRecommendation], manyCourses);
+  expect(html).toContain("두 트랙의 권장 과목 200개");
+  expect(html).toContain("항목은 200개까지 저장할 수 있어 5개는 넣지 않아요.");
 });
