@@ -299,7 +299,7 @@ export default function CheckScreen({
               {notices.shared.length > 0 && (
                 <div>
                   <p>
-                    두 트랙에 모두 있는 과목 {notices.shared.length}개는 두 트랙에 다 더했어요. 두 트랙 사이 중복 인정 규정 데이터는 아직 없어요.
+                    {notices.sharedMessage}
                   </p>
                   <ul className="list-disc pl-5">
                     {notices.shared.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}

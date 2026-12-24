@@ -186,13 +186,17 @@ export function creditTableRows(summary: TrackCreditSummary): CreditTableRow[] |
   ];
 }
 
-export function creditNotices(summary: CreditSummary, roadmap: Roadmap): { shared: string[]; needsCheck: string[]; dataIssues: string[] } {
+export function creditNotices(summary: CreditSummary, roadmap: Roadmap): { shared: string[]; sharedMessage: string | null; needsCheck: string[]; dataIssues: string[] } {
   const courseName = (itemId: string, courseCode: string) => {
     const item = roadmap.items.find((entry) => entry.id === itemId && entry.kind === "course");
     return item?.kind === "course" ? item.courseName : courseCode;
   };
+  const track1Count = summary.sharedCourses.filter(({ countedIn }) => countedIn === "track1").length;
+  const track2Count = summary.sharedCourses.filter(({ countedIn }) => countedIn === "track2").length;
   return {
     shared: summary.sharedCourses.map(({ itemId, courseCode }) => courseName(itemId, courseCode)),
+    sharedMessage: summary.sharedCourses.length === 0 ? null
+      : `두 트랙에 모두 있는 과목 ${summary.sharedCourses.length}개는 한 트랙에만 셌어요 (1트랙 ${track1Count}개 · 2트랙 ${track2Count}개). 두 트랙 사이 중복 인정 규정 데이터는 아직 없어요.`,
     needsCheck: summary.needsCheck.map(({ itemId, courseCode }) => courseName(itemId, courseCode)),
     // 학생이 어느 과목인지 알 수 있게 과목 이름(없으면 코드)을 앞에 붙인다.
     dataIssues: summary.dataIssues.map(({ courseCode, message }) => {
