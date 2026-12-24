@@ -30,6 +30,28 @@ export function roadmapInputFromRecommendation(
   };
 }
 
+export function roadmapInputFromRecommendations(
+  recommendations: FindResponse["recommendations"],
+  jobTitle: string | null,
+): NewRoadmapInput | null {
+  if (recommendations.length < 2) return null;
+  const [first, second] = recommendations;
+  const suffix = " 로드맵";
+  const separator = " + ";
+  const firstName = first.track_name.trim();
+  const secondName = second.track_name.trim();
+  const budget = 40 - suffix.length - separator.length;
+  const shorten = (text: string, limit: number) => text.length <= limit ? text : `${truncateText(text, limit - 1)}…`;
+  const firstBudget = Math.max(Math.floor(budget / 2), budget - secondName.length);
+  const secondBudget = budget - Math.min(firstName.length, firstBudget);
+  return {
+    name: `${shorten(firstName, firstBudget)}${separator}${shorten(secondName, secondBudget)}${suffix}`,
+    track1Id: first.track_id,
+    track2Id: second.track_id,
+    career: truncateText(jobTitle?.trim() ?? "", 100),
+  };
+}
+
 export function formatCategory(category: string): string {
   const labels: Record<string, string> = { 전기: "전공기초", 전필: "전공필수", 전선: "전공선택" };
   return Object.hasOwn(labels, category) ? labels[category] : category;

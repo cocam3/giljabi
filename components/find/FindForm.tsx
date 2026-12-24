@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { findRequestSchema, findResponseSchema, type FindResponse } from "@/lib/ai/find/schemas";
 import { findErrorMessage, postingLength, type FindResultContext } from "@/lib/ai/find/view";
 import FindResult from "./FindResult";
+import type { Course, Track } from "@/lib/data/schemas";
 
 const tabs = ["직무로 찾기", "채용공고로 찾기"];
 const fieldClass = "mt-2 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:bg-slate-100";
 
-export default function FindForm() {
+export default function FindForm({ courses, tracks }: { courses: Course[]; tracks: Track[] }) {
   const [tab, setTab] = useState(0);
   const [jobTitle, setJobTitle] = useState("");
   const [jobPosting, setJobPosting] = useState("");
@@ -126,7 +127,7 @@ export default function FindForm() {
         </form>
       </section>
       {result && <div ref={resultRef} tabIndex={-1} aria-label="추천 결과" className="rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">
-        <FindResult result={result.response} context={result.context} onEdit={editAgain} />
+        <FindResult result={result.response} context={result.context} onEdit={editAgain} courses={courses} tracks={tracks} />
       </div>}
     </div>
   );
