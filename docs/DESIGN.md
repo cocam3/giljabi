@@ -21,8 +21,8 @@
 | `ink-muted` | `slate-600` | 설명·보조 글자 (`slate-500` 은 아주 작은 보조만) |
 | `line` | `slate-200` | 카드 테두리, 표 줄 (입력칸 테두리는 `slate-300`) |
 | `page` / `surface` | `slate-50` / `white` | 화면 바탕 / 카드 바탕 |
-| `warn` | 배경 `amber-50`, 글자 `amber-950` | 확인이 필요한 안내, "예시 데이터" 띠 |
-| `danger` | 글자 `red-700`, 배경 `red-50` | 오류, "부족" 상태, 지우기 버튼 |
+| `warn` / `warn-soft` | 글자 `amber-950` / 배경 `amber-50` | 확인이 필요한 안내, "예시 데이터" 띠 |
+| `danger` / `danger-soft` | 글자 `red-700` / 배경 `red-50` | 오류, "부족" 상태, 지우기 버튼 |
 
 - 상태 색은 글자와 함께 쓴다. 색만으로 충족/부족을 구분하지 않는다 ("충족"·"부족" 글자, 아이콘은 보조).
 - 글자와 배경의 대비는 본문 4.5:1 이상. 위 짝은 모두 이 기준을 넘는다. 다른 짝을 쓰면 확인한다.
@@ -47,7 +47,7 @@
 | 보조 버튼 | 흰 바탕 `border border-brand text-brand`. 지우기는 `danger` 글자 + 확인 단계 |
 | 링크 | `text-brand underline underline-offset-4`. 바깥 링크는 새 탭 + `rel="noopener noreferrer"` |
 | 표 | 머리줄 `bg-page font-semibold`, 줄 `border-b border-line`, 숫자는 오른쪽 정렬. 휴대폰에서 칸이 넘치면 표 대신 카드 목록으로 |
-| 상태 표시 | 충족 `brand-soft` 바탕 + "충족", 계획대로면 충족 `white` + 초록 테두리, 부족 `red-50` + "부족", 판정 안 함 `slate-100` + 이유 |
+| 상태 표시 | 충족 `brand-soft` 바탕 + "충족", 계획대로면 충족 `surface` + 초록 테두리, 부족 `danger-soft` + "부족", 판정 안 함 `slate-100` + 이유 |
 | 안내 띠 | `warn` 색, 화면 맨 위 한 줄, 닫기 없이 |
 | 공통 메뉴 | SCREENS 확정 26, T-046 |
 
