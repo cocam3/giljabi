@@ -13,7 +13,9 @@ import { termLabel, visibleTermsWithItems } from "@/lib/roadmap/view";
 import ProgressBars from "./ProgressBars";
 import TermGrid from "./TermGrid";
 import PrefillPrompt from "./PrefillPrompt";
-import { useRoadmapRepository } from "./useRoadmapRepository";
+import { useDemoRoadmapRepository } from "./useDemoRoadmapRepository";
+import LocalDemoDataBanner from "./LocalDemoDataBanner";
+import { isDemoRoadmapId } from "./demoRoadmap";
 import { useAccountStatus } from "@/components/account/useAccountStatus";
 import AddPanel from "./AddPanel";
 import FiveYearPlanTab from "./FiveYearPlanTab";
@@ -29,14 +31,14 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   requirements: Requirement[];
   rulesMissing: boolean;
 }) {
-  const repository = useRoadmapRepository();
+  const repository = useDemoRoadmapRepository(roadmapId);
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   // 로그인해서 계정 저장소를 쓰는 동안에만 "계정에 저장됨" 으로 보인다 (SCREENS 7장).
   const { status: accountStatus } = useAccountStatus();
-  const savePlace: SavePlace = accountStatus === "loggedIn" ? "account" : "device";
+  const savePlace: SavePlace = accountStatus === "loggedIn" && !isDemoRoadmapId(roadmapId) ? "account" : "device";
   const [loadMessages, setLoadMessages] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [undo, setUndo] = useState<{ roadmap: Roadmap; message: string } | null>(null);
@@ -305,6 +307,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   const track2 = roadmap.track2Id ? tracks.find((track) => track.track_id === roadmap.track2Id) : null;
   const hasTrackCourses = courses.some((course) => course.track_id === roadmap.track1Id);
   return <div className="grid min-w-0 gap-5">
+    <LocalDemoDataBanner roadmapId={roadmapId} />
     {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요</p>}
     {loadMessages.map((message) => <p key={message} className="text-sm text-amber-800">{message}</p>)}
     {profile === null && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">입학년도와 지금 학기를 입력하면 지난 학기 완료 체크를 할 수 있어요 <Link href="/me" className="font-semibold text-emerald-800 underline">기본 정보 입력</Link></p>}
@@ -341,7 +344,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     <div className="mb-3 flex justify-end"><button type="button" onClick={(event) => openPanel(undefined, event.currentTarget)} className="rounded border border-emerald-800 px-3 py-2 text-sm font-semibold text-emerald-900">＋ 항목 추가</button></div>
     {credits && <TermGrid roadmap={roadmap} profile={profile} credits={credits} panelOpen={panelOpen}
       // 계정 저장(supabase)은 T-038 2부에서 붙인다. 그 전에 로그인 상태에서 적으면 서버에 안 남아 사라지므로 숨긴다.
-      goalEditable={accountStatus !== "loggedIn"} onGoal={setGoal}
+      goalEditable={accountStatus !== "loggedIn" || isDemoRoadmapId(roadmapId)} onGoal={setGoal}
       onComplete={(itemId, completed) => { const item = roadmap.items.find((entry) => entry.id === itemId); if (item) void save(setCompleted(roadmap, itemId, completed)); }}
       rulesMissing={rulesMissing}
       onMove={(itemId, term: TermKey) => void save(moveItem(roadmap, itemId, term, Number.MAX_SAFE_INTEGER))}
