@@ -11,9 +11,10 @@ import { CSS } from "@dnd-kit/utilities";
 const kindLabel: Record<RoadmapItem["kind"], string> = { course: "교과", otherCourse: "기타 과목", extracurricular: "비교과", academic: "학사제도", external: "교외활동" };
 const categoryLabel: Record<string, string> = { 전기: "전공기초", 전필: "전공필수", 전선: "전공선택" };
 
-export default function ItemCard({ item, status, credit, needsCheck, shared, rulesMissing, targetTerms, onComplete, onMove, onRemove, onMemo }: {
+export default function ItemCard({ item, status, credit, needsCheck, shared, rulesMissing, targetTerms, onComplete, onMove, onRemove, onMemo, onCountsFor }: {
   item: RoadmapItem; status: TermStatus | null; credit?: ItemCredit; needsCheck?: boolean; shared?: boolean; rulesMissing: boolean; targetTerms: TermKey[];
   onComplete: (completed: boolean) => void; onMove: (term: TermKey) => void; onRemove: () => void; onMemo: (memo: string | undefined) => void;
+  onCountsFor: (value: "track1" | "track2") => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
@@ -61,6 +62,10 @@ export default function ItemCard({ item, status, credit, needsCheck, shared, rul
         {menuOpen && <div role="menu" className="absolute right-0 top-9 z-10 grid min-w-32 gap-1 rounded-lg border bg-white p-2 shadow-lg">
           {!moveOpen && <>
             <button type="button" role="menuitem" onClick={() => setMoveOpen(true)} className="rounded px-2 py-1 text-left text-sm hover:bg-slate-50">옮기기</button>
+            {!rulesMissing && shared && item.kind === "course" && <div role="group" aria-label="전공 학점을 셀 트랙" className="grid min-w-44 gap-1 border-y border-slate-100 py-2">
+              <p className="px-2 text-xs font-semibold">전공 학점을 셀 트랙</p>
+              {(["track1", "track2"] as const).map((value) => <button key={value} type="button" role="menuitemradio" aria-checked={(item.countsFor ?? "track1") === value} onClick={() => { onCountsFor(value); closeMenu(true); }} className="rounded px-2 py-1 text-left text-sm hover:bg-slate-50 aria-checked:bg-emerald-50 aria-checked:font-semibold aria-checked:text-emerald-900">{value === "track1" ? "1트랙" : "2트랙"}{(item.countsFor ?? "track1") === value ? " (선택됨)" : ""}</button>)}
+            </div>}
             {(item.kind === "external" || item.kind === "otherCourse") && <button type="button" role="menuitem" onClick={() => { if (!memoOpen) { setMemo(item.memo ?? ""); setMemoOpen(true); } closeMenu(); }} className="rounded px-2 py-1 text-left text-sm hover:bg-slate-50">메모</button>}
             <button type="button" role="menuitem" onClick={() => { closeMenu(); onRemove(); }} className="rounded px-2 py-1 text-left text-sm text-red-700 hover:bg-red-50">빼기</button>
           </>}
@@ -70,7 +75,7 @@ export default function ItemCard({ item, status, credit, needsCheck, shared, rul
     </div>
     {(item.kind === "course" || item.kind === "otherCourse") && <p className="text-xs text-slate-600">{credit?.credits ?? item.credits}학점</p>}
     {!rulesMissing && needsCheck && <p title="지금 고른 트랙 교육과정에 없는 과목이에요" className="text-xs text-amber-800">확인 필요</p>}
-    {!rulesMissing && shared && <p title="두 트랙 사이 중복 인정 규정 데이터가 아직 없어 두 트랙에 모두 셌어요" className="text-xs text-amber-800">두 트랙 공통</p>}
+    {!rulesMissing && shared && item.kind === "course" && <p title="두 트랙 사이 중복 인정 규정 데이터가 아직 없어 한 트랙에만 셌어요" className="text-xs text-amber-800">두 트랙 공통 · {item.countsFor === "track2" ? "2트랙" : "1트랙"}에 셈</p>}
     {credit?.duplicateOf && <p className="text-xs text-amber-800">같은 과목이 이미 있어요</p>}
     {item.memo && !memoOpen && <p className="break-words text-xs text-slate-600">메모: {item.memo}</p>}
     {memoOpen && <div className="grid gap-2">

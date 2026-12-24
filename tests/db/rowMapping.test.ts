@@ -26,6 +26,26 @@ const toReadRows = () => {
 };
 
 describe("DB 행 양방향 변환", () => {
+  it.each(["track1", "track2"] as const)("교과 countsFor %s를 비공개 DB 열에 왕복한다", (countsFor) => {
+    const item = { ...items[0], countsFor } as RoadmapItem;
+    const row = itemToRow(item, id, 0);
+    expect(row.counts_for).toBe(countsFor);
+    expect(itemFromRow(row)).toEqual(item);
+  });
+  it("옛 교과의 NULL은 선택 생략으로 읽고 다른 종류는 NULL만 쓴다", () => {
+    const row = itemToRow(items[0], id, 0);
+    expect(row.counts_for).toBeNull();
+    expect(itemFromRow(row)).not.toHaveProperty("countsFor");
+    for (const item of items.slice(1)) {
+      expect(itemToRow(item, id, 0).counts_for).toBeNull();
+      expect(() => itemFromRow({ ...itemToRow(item, id, 0), counts_for: "track2" })).toThrow(invalid);
+    }
+  });
+  it("잘못된 counts_for를 기본값으로 숨기지 않는다", () => {
+    const row = itemToRow(items[0], id, 0);
+    expect(() => itemFromRow({ ...row, counts_for: "track3" } as unknown as typeof row)).toThrow(invalid);
+    expect(() => itemToRow({ ...items[0], countsFor: "track3" } as unknown as RoadmapItem, id, 0)).toThrow(invalid);
+  });
   it.each(items)("$kind 항목의 필드와 메모가 왕복한다", (item) => {
     expect(itemFromRow(itemToRow(item, id, 2))).toEqual(item);
     const withMemo = { ...item, completed: true, memo: "가짜 메모" };

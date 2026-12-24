@@ -1,5 +1,7 @@
 import { TERM_GOAL_MAX, fiveYearEntrySchema, roadmapItemSchema, roadmapSchema, termGoalTextSchema, type FiveYearEntry, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "./schema";
 import type { TermKey } from "./terms";
+import type { Course } from "@/lib/data/schemas";
+import { summarizeCredits } from "@/lib/rules/credits";
 
 export interface RoadmapOptions { now?: Date; id?: string }
 export type AddItemResult =
@@ -8,6 +10,9 @@ export type AddItemResult =
 export type SetTermGoalResult =
   | { ok: true; roadmap: Roadmap }
   | { ok: false; reason: "tooLong" | "lineBreak" | "control" };
+export type SetCountsForResult =
+  | { ok: true; roadmap: Roadmap }
+  | { ok: false; reason: "notFound" | "notShared" };
 
 const emptyPlan = () => Array.from({ length: 5 }, () => ({ chips: [], text: "" }));
 const time = (now?: Date) => (now ?? new Date()).toISOString();
@@ -79,6 +84,23 @@ export function removeItem(roadmap: Roadmap, itemId: string, opts?: RoadmapOptio
 }
 export function setCompleted(roadmap: Roadmap, itemId: string, completed: boolean, opts?: RoadmapOptions): Roadmap {
   return updateItem(roadmap, itemId, (item) => ({ ...item, completed }), opts);
+}
+export function setCountsFor(
+  roadmap: Roadmap, itemId: string, value: "track1" | "track2", courses: readonly Course[], opts: RoadmapOptions = {},
+): SetCountsForResult {
+  const item = roadmap.items.find((entry) => entry.id === itemId);
+  if (!item) return { ok: false, reason: "notFound" };
+  if (item.kind !== "course" || !summarizeCredits(roadmap, courses).sharedCourses.some((entry) => entry.itemId === itemId)) {
+    return { ok: false, reason: "notShared" };
+  }
+  if ((item.countsFor ?? "track1") === value) return { ok: true, roadmap };
+  // 현재 시각은 호출하는 쪽에서 주입한다. 같은 입력이면 같은 결과를 내며 기존 항목은 바꾸지 않는다.
+  const next = validate({
+    ...roadmap,
+    items: roadmap.items.map((entry) => entry.id === itemId ? { ...item, countsFor: value } : entry),
+    updatedAt: opts.now?.toISOString() ?? roadmap.updatedAt,
+  });
+  return { ok: true, roadmap: next };
 }
 export function updateItemMemo(roadmap: Roadmap, itemId: string, memo: string | undefined, opts?: RoadmapOptions): Roadmap {
   return updateItem(roadmap, itemId, (item) => ({ ...item, memo }), opts);
