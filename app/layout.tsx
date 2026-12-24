@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import DemoDataBanner from "@/components/DemoDataBanner";
+import AppHeader from "@/components/AppHeader";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,11 +14,20 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko">
-      <body className="min-h-dvh bg-slate-50 font-sans text-slate-900 antialiased">
+      <body className="min-h-dvh bg-page font-sans text-ink antialiased">
+        <a
+          href="#main-content"
+          className="sr-only rounded-lg bg-surface px-4 py-3 font-semibold text-brand focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:outline-2 focus:outline-offset-2 focus:outline-focus"
+        >
+          본문으로 건너뛰기
+        </a>
         <Suspense fallback={null}>
           <DemoDataBanner />
         </Suspense>
-        {children}
+        <AppHeader />
+        <div id="main-content" tabIndex={-1}>
+          {children}
+        </div>
       </body>
     </html>
   );
