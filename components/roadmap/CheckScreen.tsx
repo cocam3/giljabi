@@ -260,6 +260,9 @@ export default function CheckScreen({
                       row={row}
                       view={requirementCardView(row, tracks, judgement)}
                       found={judgementFor(judgement, row.rule_id)}
+                      summary={summary}
+                      roadmap={roadmap}
+                      courses={courses}
                       shortage={judgementFor(judgement, row.rule_id) ? shortageText(row, judgementFor(judgement, row.rule_id)!) : null}
                       fillRows={judgementFor(judgement, row.rule_id) ? fillCourseRows(row, judgementFor(judgement, row.rule_id)!, roadmap, courses) : []}
                       terms={terms}
