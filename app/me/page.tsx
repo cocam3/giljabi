@@ -12,6 +12,7 @@ export default function ProfilePage() {
       </header>
       <ProfileClient />
       {/* T-033: 사용 기록 동의 스위치 자리. 로그인·저장 위치 안내는 ProfileClient 의 AccountSection 이 한다. */}
+      <Link href="/privacy" className="mt-8 inline-block text-sm font-medium text-emerald-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">개인정보처리방침</Link>
     </main>
   );
 }
