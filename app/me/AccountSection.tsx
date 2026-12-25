@@ -6,6 +6,10 @@ import { useAccountStatus } from "@/components/account/useAccountStatus";
 import { useLocalRoadmapRepository, useRoadmapRepository } from "@/components/roadmap/useRoadmapRepository";
 import { ACCOUNT_UNAVAILABLE_MESSAGE, accountErrorMessage, countUploadRoadmaps, planUpload, uploadErrorMessage } from "@/lib/db/accountView";
 import type { Roadmap } from "@/lib/roadmap";
+import { isDemoRoadmapId } from "@/components/roadmap/demoRoadmap";
+
+// 예시 로드맵(T-048)은 이 기기에만 두고 계정에 올리지 않는다.
+const withoutDemo = (roadmaps: Roadmap[]) => roadmaps.filter((roadmap) => !isDemoRoadmapId(roadmap.id));
 
 export default function AccountSection({ dataVersion, onChanged }: { dataVersion: number; onChanged: () => void }) {
   const account = useAccountStatus();
@@ -25,7 +29,7 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
     if (!local || !repository || account.status !== "loggedIn") return;
     let active = true;
     void Promise.all([local.listRoadmaps(), repository.listRoadmaps()]).then(([localRoadmaps, accountRoadmaps]) => {
-      if (active) setUploadCount(countUploadRoadmaps(pendingUpload.current ?? localRoadmaps, accountRoadmaps));
+      if (active) setUploadCount(countUploadRoadmaps(pendingUpload.current ?? withoutDemo(localRoadmaps), accountRoadmaps));
     }).catch((cause) => { if (active) setError(accountErrorMessage(cause, "올릴 로드맵을 확인하지 못했어요.")); });
     return () => { active = false; };
   }, [local, repository, account.status, dataVersion]);
@@ -39,7 +43,7 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
         local.listRoadmaps(), repository.listRoadmaps(), local.getProfile(), repository.getProfile(),
         local.getNonCreditChecks(), repository.getNonCreditChecks(),
       ]);
-      const plan = planUpload(pendingUpload.current ?? localRoadmaps, accountRoadmaps);
+      const plan = planUpload(pendingUpload.current ?? withoutDemo(localRoadmaps), accountRoadmaps);
       pendingUpload.current = plan.toUpload;
       for (const roadmap of plan.toUpload) {
         await repository.saveRoadmap(roadmap); uploaded += 1;

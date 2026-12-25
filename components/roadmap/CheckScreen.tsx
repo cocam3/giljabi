@@ -29,7 +29,8 @@ import CreditTable from "./CreditTable";
 import RequirementCard from "./RequirementCard";
 import NonCreditCard from "./NonCreditCard";
 import MicroDegreeProgressList from "./MicroDegreeProgressList";
-import { useRoadmapRepository } from "./useRoadmapRepository";
+import { useDemoRoadmapRepository } from "./useDemoRoadmapRepository";
+import LocalDemoDataBanner from "./LocalDemoDataBanner";
 
 export default function CheckScreen({
   roadmapId,
@@ -48,7 +49,7 @@ export default function CheckScreen({
   rulesMissing: boolean;
   judgement?: CheckJudgement;
 }) {
-  const repository = useRoadmapRepository();
+  const repository = useDemoRoadmapRepository(roadmapId);
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [checks, setChecks] = useState<NonCreditChecks>({});
@@ -206,6 +207,7 @@ export default function CheckScreen({
 
   return (
     <div className="space-y-6">
+      <LocalDemoDataBanner roadmapId={roadmapId} />
       <Link
         href={`/plan/${roadmap.id}`}
         className="inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
