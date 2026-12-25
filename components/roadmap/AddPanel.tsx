@@ -36,7 +36,7 @@ export default function AddPanel({ roadmap, courses, tracks, microDegrees, targe
   return <>
     {open && <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" aria-hidden="true" onClick={onClose} />}
     <aside aria-label="항목 추가" hidden={!open}
-      className={`${open ? "" : "hidden"} fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-2xl border border-slate-200 bg-white px-4 pb-4 shadow-2xl lg:sticky lg:inset-x-auto lg:top-4 lg:bottom-auto lg:max-h-[calc(100dvh-2rem)] lg:w-80 lg:shrink-0 lg:self-start lg:rounded-xl lg:shadow-sm`}>
+      className={`${open ? "" : "hidden"} fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-2xl border border-slate-200 bg-white px-4 pb-4 shadow-2xl lg:sticky lg:inset-x-auto lg:top-4 lg:bottom-auto lg:max-h-[calc(100dvh-2rem)] lg:w-80 lg:shrink-0 lg:self-start lg:rounded-md lg:shadow-sm`}>
       <div className="sticky top-0 z-20 -mx-4 bg-white px-4 pt-4 pb-3 rounded-t-2xl lg:rounded-t-xl">
         <div className="mb-3 flex items-center justify-between gap-2"><h2 ref={titleRef} tabIndex={-1} className="text-lg font-bold">항목 추가</h2><button type="button" onClick={onClose} className="rounded border px-3 py-1.5 text-sm focus-visible:outline-2">닫기</button></div>
         <label className="grid gap-1 text-sm font-medium">넣을 학기<select value={targetTerm} onChange={(event) => onTargetTerm(event.target.value as TermKey)} className="min-w-0 rounded border border-slate-300 px-3 py-2">{terms.map((term) => <option key={term} value={term}>{termLabel(term)}</option>)}</select></label>

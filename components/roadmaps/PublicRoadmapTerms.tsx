@@ -13,7 +13,7 @@ export default function PublicRoadmapTerms({ source, courses, rulesMissing }: { 
     <h2 id="public-terms-heading" className="text-lg font-semibold">학기 로드맵</h2>
     {!rulesMissing && missing.size > 0 && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">확인 필요 · 학교 데이터에서 찾지 못한 교과 {missing.size}개예요. 가져와도 항목은 남아요.</p>}
     <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
-      {terms.map((term) => <section key={term} aria-labelledby={`public-term-${term}`} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      {terms.map((term) => <section key={term} aria-labelledby={`public-term-${term}`} className="min-w-0 rounded-md border border-slate-200 bg-slate-50 p-3">
         <h3 id={`public-term-${term}`} className="mb-3 font-semibold">{termLabel(term)}</h3>
         {source.items.some((item) => item.term === term) ? <ul className="grid min-w-0 gap-2">
           {source.items.filter((item) => item.term === term).map((item, index) => <li key={index} className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 [overflow-wrap:anywhere]">

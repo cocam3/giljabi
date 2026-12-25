@@ -45,7 +45,7 @@ export default function FillCourseList({ id, courses, shortage, terms, targetTer
             {courses.slice(0, visibleCount).map((course) => (
               <li key={`${course.trackId}-${course.courseCode}`} className="break-words">
                 <p>{course.courseName} · {course.category} · {course.credits}학점 · 권장 {termLabel(course.recommendedTerm)}</p>
-                <button type="button" aria-label={`${course.courseName} 로드맵에 넣기`} onClick={() => onAdd(course)} className="inline-flex min-h-11 items-center rounded border border-hsu-800 px-3 text-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">
+                <button type="button" aria-label={`${course.courseName} 로드맵에 넣기`} onClick={() => onAdd(course)} className="inline-flex min-h-10 items-center rounded-sm border border-brand bg-white px-3 text-sm font-bold text-brand hover:bg-brand hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">
                   로드맵에 넣기
                 </button>
               </li>

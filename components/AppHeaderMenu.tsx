@@ -23,8 +23,8 @@ export default function AppHeaderMenu() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const current = currentMenuHref(pathname);
   const accountCurrent = pathname === "/me" || pathname.startsWith("/me/");
-  const linkClass = "relative inline-flex min-h-11 items-center px-3 py-2 text-[17px] font-bold text-ink hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
-  const currentClass = " !text-brand after:absolute after:inset-x-3 after:-bottom-1 after:h-0.5 after:bg-brand";
+  const linkClass = "relative inline-flex min-h-11 items-center px-3 py-2 text-[18px] font-extrabold text-ink hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  const currentClass = " !text-brand";
 
   useEffect(() => {
     if (!isOpen) return;

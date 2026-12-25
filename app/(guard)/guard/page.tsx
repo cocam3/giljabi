@@ -1,20 +1,17 @@
 import type { Metadata } from "next";
 import TermStatus from "@/components/guard/TermStatus";
+import PageTitle from "@/components/layout/PageTitle";
 
 export const metadata: Metadata = { title: "이번 학기 현황 — 길잡이" };
 
 export default function GuardPage() {
   return (
-    <main className="mx-auto min-h-dvh max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
-      <header className="mt-8">
-        <h1 className="text-3xl font-bold tracking-tight text-hsu-950">
-          이번 학기 현황
-        </h1>
-        <p className="mt-3 leading-relaxed text-slate-600">
-          대표 로드맵의 이번 학기 칸을 체크하며 계획대로 하고 있는지 봐요.
-        </p>
-      </header>
+    <main>
+      <PageTitle title="이번 학기 현황" crumbs={[{ label: "지키다", href: "/guard" }, { label: "이번 학기 현황" }]}
+        description="대표 로드맵의 이번 학기 칸을 체크하며 계획대로 하고 있는지 봐요." />
+      <div className="mx-auto max-w-3xl px-4 pb-12 sm:px-8">
       <TermStatus />
+      </div>
     </main>
   );
 }

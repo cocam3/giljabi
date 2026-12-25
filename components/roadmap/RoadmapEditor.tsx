@@ -112,6 +112,8 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     return {
       credits: result.credits,
       progress: progressView(result, admissionYear),
+      ratios: result.progress.graduationCredits,
+      items: result.progress.roadmapItems,
     };
   }, [roadmap, admissionYear, rulesMissing, courses, tracks, requirements, microDegrees]);
   const credits = evaluation?.credits;
@@ -301,7 +303,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   }
 
   if (!loaded) return <p className="py-10 text-sm text-slate-600">로드맵을 불러오는 중…</p>;
-  if (!roadmap) return <section className="rounded-xl border border-slate-200 p-6"><p className="font-semibold">로드맵을 찾을 수 없어요</p><Link href="/plan" className="mt-3 inline-block text-hsu-800 underline">내 로드맵 목록으로</Link></section>;
+  if (!roadmap) return <section className="rounded-md border border-slate-200 p-6"><p className="font-semibold">로드맵을 찾을 수 없어요</p><Link href="/plan" className="mt-3 inline-block text-hsu-800 underline">내 로드맵 목록으로</Link></section>;
 
   const track1 = tracks.find((track) => track.track_id === roadmap.track1Id);
   const track2 = roadmap.track2Id ? tracks.find((track) => track.track_id === roadmap.track2Id) : null;
@@ -311,8 +313,8 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요</p>}
     {loadMessages.map((message) => <p key={message} className="text-sm text-amber-800">{message}</p>)}
     {profile === null && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">입학년도와 지금 학기를 입력하면 지난 학기 완료 체크를 할 수 있어요 <Link href="/me" className="font-semibold text-hsu-800 underline">기본 정보 입력</Link></p>}
-    <header className="grid min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-start">
-      <div className="min-w-0"><h1 className="break-words text-2xl font-bold">{roadmap.name}</h1><p className="mt-2 break-words text-sm text-slate-700">1트랙: {track1 ? <Link href={`/tracks/${track1.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track1.name}</Link> : `${roadmap.track1Id} · 트랙 데이터 없음`}</p><p className="break-words text-sm text-slate-700">2트랙: {roadmap.track2Id && track2 ? <Link href={`/tracks/${track2.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track2.name}</Link> : roadmap.track2Id ? `${roadmap.track2Id} · 트랙 데이터 없음` : "아직 미정"}</p>{roadmap.career && <p className="break-words text-sm text-slate-700">희망 진로: {roadmap.career}</p>}</div>
+    <header className="grid min-w-0 gap-3 rounded-md border border-line border-t-2 border-t-brand bg-white p-5 sm:grid-cols-[1fr_auto] sm:items-start">
+      <div className="min-w-0"><h1 className="break-words text-2xl font-extrabold text-ink">{roadmap.name}</h1><p className="mt-2 break-words text-sm text-slate-700">1트랙: {track1 ? <Link href={`/tracks/${track1.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track1.name}</Link> : `${roadmap.track1Id} · 트랙 데이터 없음`}</p><p className="break-words text-sm text-slate-700">2트랙: {roadmap.track2Id && track2 ? <Link href={`/tracks/${track2.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track2.name}</Link> : roadmap.track2Id ? `${roadmap.track2Id} · 트랙 데이터 없음` : "아직 미정"}</p>{roadmap.career && <p className="break-words text-sm text-slate-700">희망 진로: {roadmap.career}</p>}</div>
       <p role="status" className="text-xs text-slate-600">{saveStatusLabel(saveState, savePlace)}</p>
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => { const showSeasonal = event.target.checked; void save(updateRoadmapInfo(roadmap, { showSeasonal })); }} className="size-4 accent-hsu-800" />계절학기 칸 보이기</label>
     </header>
@@ -321,12 +323,14 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
       <ProgressBars
         total={evaluation.credits.total}
         progress={evaluation.progress}
+        ratios={"ratios" in evaluation ? evaluation.ratios : null}
+        items={"items" in evaluation ? evaluation.items : null}
         checkHref={`/plan/${roadmap.id}/check`}
       />
     )}
-    <div role="tablist" aria-label="로드맵 보기" className="flex gap-2 border-b border-slate-200">
-      <button id="view-tab-terms" type="button" role="tab" aria-selected={view === "terms"} aria-controls="view-panel-terms" tabIndex={view === "terms" ? 0 : -1} onClick={() => changeView("terms")} onKeyDown={handleViewKeyDown} className={`min-h-11 border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800 ${view === "terms" ? "border-hsu-800 text-hsu-950" : "border-transparent text-slate-600"}`}>학기 로드맵</button>
-      <button id="view-tab-fiveYear" type="button" role="tab" aria-selected={view === "fiveYear"} aria-controls="view-panel-fiveYear" tabIndex={view === "fiveYear" ? 0 : -1} onClick={() => changeView("fiveYear")} onKeyDown={handleViewKeyDown} className={`min-h-11 border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800 ${view === "fiveYear" ? "border-hsu-800 text-hsu-950" : "border-transparent text-slate-600"}`}>졸업 후 5년 계획</button>
+    <div role="tablist" aria-label="로드맵 보기" className="flex gap-0 border-b-2 border-brand">
+      <button id="view-tab-terms" type="button" role="tab" aria-selected={view === "terms"} aria-controls="view-panel-terms" tabIndex={view === "terms" ? 0 : -1} onClick={() => changeView("terms")} onKeyDown={handleViewKeyDown} className={`min-h-12 rounded-t-md px-6 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800 ${view === "terms" ? "bg-brand text-white" : "bg-page text-ink-muted hover:text-brand"}`}>학기 로드맵</button>
+      <button id="view-tab-fiveYear" type="button" role="tab" aria-selected={view === "fiveYear"} aria-controls="view-panel-fiveYear" tabIndex={view === "fiveYear" ? 0 : -1} onClick={() => changeView("fiveYear")} onKeyDown={handleViewKeyDown} className={`min-h-12 rounded-t-md px-6 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800 ${view === "fiveYear" ? "bg-brand text-white" : "bg-page text-ink-muted hover:text-brand"}`}>졸업 후 5년 계획</button>
     </div>
     {view === "terms" && <div id="view-panel-terms" role="tabpanel" aria-labelledby="view-tab-terms" className="grid min-w-0 gap-5">
     {roadmap.items.length === 0 && !prefillDismissed && <PrefillPrompt available={hasTrackCourses} onFill={() => void fillCourses()} onStartEmpty={() => setPrefillDismissed(true)} />}
@@ -341,7 +345,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     }}>
     <div className="flex min-w-0 items-start gap-4">
     <div className="min-w-0 flex-1">
-    <div className="mb-3 flex justify-end"><button type="button" onClick={(event) => openPanel(undefined, event.currentTarget)} className="rounded border border-hsu-800 px-3 py-2 text-sm font-semibold text-hsu-900">＋ 항목 추가</button></div>
+    <div className="mb-3 flex justify-end"><button type="button" onClick={(event) => openPanel(undefined, event.currentTarget)} className="min-h-11 rounded-md bg-brand px-4 text-sm font-bold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">＋ 항목 추가</button></div>
     {credits && <TermGrid roadmap={roadmap} profile={profile} credits={credits} panelOpen={panelOpen}
       // 계정 저장(supabase)은 T-038 2부에서 붙인다. 그 전에 로그인 상태에서 적으면 서버에 안 남아 사라지므로 숨긴다.
       goalEditable={accountStatus !== "loggedIn" || isDemoRoadmapId(roadmapId)} onGoal={setGoal}

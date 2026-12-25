@@ -192,14 +192,14 @@ export default function TermStatus() {
         </select>
       </label>
       {total === 0 ? (
-        <div className="mt-6 rounded-xl bg-slate-50 p-5 text-center">
+        <div className="mt-6 rounded-md bg-slate-50 p-5 text-center">
           <p>이 학기 계획이 없어요</p>
           <Link href={editUrl} className={actionClass}>
             로드맵에서 고치기
           </Link>
         </div>
       ) : (
-        <div className="mt-6 rounded-xl bg-hsu-50 p-5 text-hsu-950">
+        <div className="mt-6 rounded-md bg-hsu-50 p-5 text-hsu-950">
           <p className="text-lg font-semibold">
             {termProgressText(done, total)}
           </p>

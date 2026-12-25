@@ -17,7 +17,7 @@ export default function TrackDetail({ track, competencies, courses }: { track: T
         <p className="mt-3 text-sm text-slate-700">{track.college} · {track.day_night} · {track.status}</p>
       </header>
       {track.status === "모집중지" ? (
-        <p className="mt-6 rounded-xl bg-amber-50 p-4 text-amber-950">지금은 새로 선택할 수 없는 트랙이에요</p>
+        <p className="mt-6 rounded-md bg-amber-50 p-4 text-amber-950">지금은 새로 선택할 수 없는 트랙이에요</p>
       ) : (
         <div className="mt-6"><CreateRoadmapButton track={track} tracks={[track]} /></div>
       )}
@@ -25,7 +25,7 @@ export default function TrackDetail({ track, competencies, courses }: { track: T
       <section className="mt-10">
         <h2 className="text-xl font-bold">전공역량·관련 진로·자격증</h2>
         {rows.length === 0 ? <p className="mt-3 text-slate-600">아직 데이터가 없어요</p> : (
-          <ul className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200">
+          <ul className="mt-4 divide-y divide-slate-200 rounded-md border border-slate-200">
             {rows.map((row, index) => (
               <li key={`${row.competency}-${index}`} className="grid min-w-0 gap-3 p-4 [overflow-wrap:anywhere] sm:grid-cols-3">
                 <p><span className="font-semibold">역량 · </span>{row.competency}</p>
@@ -42,7 +42,7 @@ export default function TrackDetail({ track, competencies, courses }: { track: T
         {!hasCourses ? <p className="mt-3 text-slate-600">이 트랙의 교육과정 데이터가 아직 없어요</p> : (
           <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
             {terms.map((term) => (
-              <section key={`${term.year}-${term.semester}`} className="min-w-0 rounded-xl border border-slate-200 p-4 [overflow-wrap:anywhere]">
+              <section key={`${term.year}-${term.semester}`} className="min-w-0 rounded-md border border-slate-200 p-4 [overflow-wrap:anywhere]">
                 <h3 className="font-semibold">{term.label}</h3>
                 {term.courses.length === 0 ? <p className="mt-3 text-sm text-slate-500">이 학기 과목 데이터가 없어요</p> : (
                   <ul className="mt-3 divide-y divide-slate-100">

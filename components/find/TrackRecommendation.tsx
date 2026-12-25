@@ -42,7 +42,7 @@ export default function TrackRecommendation({ recommendation, context }: { recom
   }
 
   return (
-    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 [overflow-wrap:anywhere] sm:p-6">
+    <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 [overflow-wrap:anywhere] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-slate-500">{recommendation.college}</p>
@@ -76,7 +76,7 @@ export default function TrackRecommendation({ recommendation, context }: { recom
       </div>
       <button type="button" onClick={() => void makeRoadmap()} disabled={!repository || !validation.ok || saving}
         aria-busy={saving} aria-describedby={error ? errorId : undefined}
-        className="mt-6 min-h-12 w-full rounded-xl bg-hsu-800 px-3 py-3 text-sm font-semibold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:cursor-not-allowed disabled:opacity-60">
+        className="mt-6 min-h-12 w-full rounded-md bg-hsu-800 px-3 py-3 text-sm font-semibold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:cursor-not-allowed disabled:opacity-60">
         {saving ? "만드는 중…" : "이 트랙으로 로드맵 만들기"}
       </button>
       {error && <p id={errorId} role="alert" className="mt-3 whitespace-pre-wrap text-sm text-red-800">{error}</p>}

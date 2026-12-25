@@ -18,7 +18,7 @@ export default function FiveYearPlanTab({ plan, onSave }: { plan: FiveYearPlan; 
         ? <p id={descriptionId} className="text-sm text-slate-600">남은 글자 {FIVE_YEAR_TEXT_MAX - validation.value.length}자</p>
         : <p id={descriptionId} role="alert" className="text-sm text-red-700">{validation.errors.text}</p>;
 
-      return <article key={index} className="grid min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      return <article key={index} className="grid min-w-0 gap-3 rounded-md border border-slate-200 bg-white p-4">
         <h2 className="text-lg font-semibold">{yearLabel}</h2>
         <div role="group" aria-label={`${yearLabel} 종류`} className="flex min-w-0 flex-wrap gap-2">
           {FIVE_YEAR_CHIPS.map((chip) => {

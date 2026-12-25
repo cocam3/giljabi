@@ -55,7 +55,7 @@ export default function ReportDialog({ roadmapId, trigger, onClose, onReported }
   }
 
   return <dialog ref={dialog} aria-labelledby="report-title" aria-describedby="report-description" onCancel={(event) => { event.preventDefault(); onClose(); }}
-    className="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl backdrop:bg-black/40">
+    className="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-md rounded-md border border-slate-200 bg-white p-5 shadow-xl backdrop:bg-black/40">
     <h2 id="report-title" className="text-lg font-bold">신고</h2>
     <p id="report-description" className="mt-2 text-sm text-slate-600">이유를 골라 주세요. 관리자가 확인할게요.</p>
     <form className="mt-4 grid gap-4" aria-busy={pending} onSubmit={(event) => { event.preventDefault(); void send(); }}>

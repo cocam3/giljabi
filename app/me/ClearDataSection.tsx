@@ -33,7 +33,7 @@ export default function ClearDataSection({ onCleared }: { onCleared: () => void 
   const buttonClass = "min-h-12 rounded-lg border px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:opacity-50";
   return <section aria-label="저장 정보 지우기" className="border-t border-slate-200 pt-6">
     <button type="button" disabled={!repository || busy} onClick={() => void openConfirmation()} className={`${buttonClass} border-red-300 bg-white text-red-800 hover:bg-red-50`}>이 기기에 저장된 내 정보 모두 지우기</button>
-    {confirming && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
+    {confirming && <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-4">
       <p className="text-sm leading-relaxed text-red-950">이 기기의 기본 정보와 로드맵 {roadmapCount}개, 5년 계획, 비학점 체크가 모두 지워져요. 계정 데이터는 그대로 있어요. 되돌릴 수 없어요.</p>
       <div className="mt-4 flex flex-wrap gap-3">
         <button type="button" disabled={busy} onClick={() => void clearData()} className={`${buttonClass} bg-red-700 text-white hover:bg-red-800`}>모두 지우기</button>

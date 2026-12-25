@@ -38,3 +38,22 @@
   --color-info-soft: var(--color-sky-50);
   --font-sans: NanumSquare, "NanumSquare Neo", "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
 }
+
+/* 스마트자기관리처럼: 표는 위쪽 진한 선 + 회색 머리줄, 입력칸은 각진 회색 테두리 */
+@layer base {
+  table {
+    border-top: 2px solid #222222;
+  }
+  thead th {
+    background-color: #f8f8f8;
+    font-weight: 700;
+    color: #222222;
+  }
+  input[type="text"], input[type="search"], input[type="number"], input[type="email"], input:not([type]), select, textarea {
+    border-color: #cccccc;
+    border-radius: 0.25rem;
+  }
+  input[type="text"], input[type="search"], input[type="number"], input:not([type]), select {
+    min-height: 2.75rem;
+  }
+}

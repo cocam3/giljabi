@@ -38,7 +38,7 @@ export default function NewRoadmapForm({ tracks, rulesMissing }: { tracks: Track
 
   const activeTracks = tracks.filter((track) => track.status === "운영");
   return (
-    <form onSubmit={submit} className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5">
+    <form onSubmit={submit} className="grid gap-4 rounded-md border border-slate-200 bg-white p-5">
       <h2 className="text-lg font-semibold">새 로드맵</h2>
       <label className="grid gap-1 text-sm font-medium">이름
         <input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} className="rounded-md border px-3 py-2" />

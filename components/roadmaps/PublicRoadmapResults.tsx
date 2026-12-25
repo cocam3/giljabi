@@ -106,7 +106,7 @@ export default function PublicRoadmapResults({ query, tracks, notices, navigatio
         onClick={() => { if (!formRef.current) return; const search = collectFilters(formRef.current, type.value); if (search.toString() !== query) navigate(search); }}
         className={`${buttonClass} ${selectedType === type.value ? "border-hsu-800 bg-hsu-50 font-semibold text-hsu-950" : "bg-white"}`}>{type.label}</button>)}
     </div>
-    <form ref={formRef} onSubmit={submit} className="grid min-w-0 gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
+    <form ref={formRef} onSubmit={submit} className="grid min-w-0 gap-4 rounded-md border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
       {(["trackA", "trackB"] as const).map((key, index) => <label key={key} className="grid min-w-0 gap-1 text-sm font-medium">트랙 {index + 1} (선택)
         <select id={`public-${key}`} name={key} defaultValue={filters.get(key) ?? ""} className={fieldClass}>
           <option value="">전체 트랙</option>
@@ -121,14 +121,14 @@ export default function PublicRoadmapResults({ query, tracks, notices, navigatio
       {loading ? "로드맵을 불러오는 중…" : data ? `전체 ${data.total}개 · ${data.roadmaps.length}개 표시` : "로드맵을 불러오지 못했어요."}
     </p>
     {error && <div className="grid gap-3 rounded-lg bg-red-50 p-4"><p role="alert" className="text-sm text-red-800">{error}</p><button type="button" disabled={loading} onClick={retry} className={`${buttonClass} justify-self-start bg-white`}>다시 시도</button></div>}
-    {data?.roadmaps.length === 0 && !loading && !error && <div className="grid justify-items-center gap-3 rounded-xl border border-dashed p-6 text-center">
+    {data?.roadmaps.length === 0 && !loading && !error && <div className="grid justify-items-center gap-3 rounded-md border border-dashed p-6 text-center">
       <p>조건에 맞는 로드맵이 아직 없어요</p><button type="button" onClick={() => { if (query) navigate(new URLSearchParams()); else retry(); }} className={buttonClass}>조건 지우기</button>
     </div>}
     {!!data?.roadmaps.length && <table className="block w-full min-w-0 text-left text-sm md:table md:table-fixed" aria-busy={loading}>
       <caption className="sr-only">공개 로드맵 목록</caption>
       <thead className="sr-only md:not-sr-only md:table-header-group"><tr>{["유형", "희망 진로", "1트랙", "2트랙", "학기 수", "가져간 수"].map((label) => <th key={label} scope="col" className="border-b border-slate-200 px-3 py-3">{label}</th>)}</tr></thead>
       <tbody className="grid min-w-0 gap-3 md:table-row-group">
-        {data.roadmaps.map((row) => <tr key={row.id} className="grid min-w-0 gap-1 rounded-xl border border-slate-200 p-3 [overflow-wrap:anywhere] md:table-row md:rounded-none md:border-0 md:p-0">
+        {data.roadmaps.map((row) => <tr key={row.id} className="grid min-w-0 gap-1 rounded-md border border-slate-200 p-3 [overflow-wrap:anywhere] md:table-row md:rounded-none md:border-0 md:p-0">
           <td className="min-w-0 md:border-b md:border-slate-200 md:px-3 md:py-3"><div className="flex flex-wrap items-center gap-2"><span className="font-semibold md:hidden">유형</span><span>{row.isExample ? "추천 조합 예시" : "학생 공개"}</span>{row.isExample && <span className="rounded bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-950">예시 데이터</span>}</div></td>
           <td className="min-w-0 md:border-b md:border-slate-200 md:px-3 md:py-3"><span className="mr-2 font-semibold md:hidden">희망 진로</span><Link href={`/roadmaps/${encodeURIComponent(row.id)}`} className="inline-flex min-h-11 items-center rounded font-semibold text-hsu-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">{row.career || "희망 진로 미정"}<span className="sr-only"> · 로드맵 보기</span></Link></td>
           {[trackName(row.track1Id), trackName(row.track2Id), `${row.termCount}학기`, `${row.importCount}회`].map((value, index) => <td key={index} className="min-w-0 md:border-b md:border-slate-200 md:px-3 md:py-3"><span className="mr-2 font-semibold md:hidden">{["1트랙", "2트랙", "학기 수", "가져간 수"][index]}</span>{value}</td>)}

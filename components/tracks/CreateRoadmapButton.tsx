@@ -42,7 +42,7 @@ export default function CreateRoadmapButton({ track, tracks }: { track: Track; t
         disabled={!repository || !validation.ok || saving}
         aria-busy={saving}
         aria-describedby={failed ? errorId : undefined}
-        className="min-h-11 w-full rounded-xl bg-hsu-800 px-4 py-3 font-semibold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+        className="min-h-11 w-full rounded-md bg-hsu-800 px-4 py-3 font-semibold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
       >
         {saving ? "만드는 중…" : "이 트랙으로 로드맵 만들기"}
       </button>

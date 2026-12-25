@@ -85,7 +85,7 @@ export default function PublicRoadmapView({ roadmapId, courses, tracks, rulesMis
     {!loading && !missing && !loadError && source && <>
       {source.isExample && <p className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-950">예시 데이터 · 실제 학생의 로드맵이 아니에요</p>}
       {notices.map((notice) => <p key={notice} className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{notice}</p>)}
-      <header className="grid min-w-0 gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm [overflow-wrap:anywhere]">
+      <header className="grid min-w-0 gap-2 rounded-md border border-slate-200 bg-white p-4 text-sm [overflow-wrap:anywhere]">
         <p className="font-semibold">{source.isExample ? "추천 조합 예시" : "학생 공개 · 작성자 익명"}</p>
         <p>희망 진로: {source.career || "아직 미정"}</p><p>1트랙: {trackName(source.track1Id)}</p><p>2트랙: {trackName(source.track2Id)}</p>
         <p className="text-slate-600">가져간 수 {source.importCount}회</p>

@@ -25,7 +25,7 @@ export default function NonCreditCard({ row, title, checked, onChange }: {
   }
 
   return (
-    <li className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-4">
+    <li className="min-w-0 break-words rounded-md border border-slate-200 bg-white p-4">
       <h3 className="font-semibold">{title}</h3>
       <p className="mt-2">{row.value}</p>
       <label className="inline-flex min-h-11 items-center gap-2">

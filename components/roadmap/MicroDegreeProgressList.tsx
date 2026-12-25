@@ -11,7 +11,7 @@ export default function MicroDegreeProgressList({ rows }: { rows: MicroDegreeRow
       <h2 className="mb-3 text-xl font-bold">마이크로디그리</h2>
       <ul className="grid gap-3 sm:grid-cols-2">
         {rows.map((row) => (
-          <li key={row.mdId} className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-4">
+          <li key={row.mdId} className="min-w-0 break-words rounded-md border border-slate-200 bg-white p-4">
             <h3 className="font-semibold">{row.name}</h3>
             <p>{row.earnedText}</p>
             <p>{row.requiredText}</p>

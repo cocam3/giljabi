@@ -181,7 +181,7 @@ export default function CheckScreen({
 
   if (!roadmap) {
     return (
-      <section className="rounded-xl border border-slate-200 p-6">
+      <section className="rounded-md border border-slate-200 p-6">
         <p className="font-semibold">로드맵을 찾을 수 없어요</p>
         <Link
           href="/plan"
@@ -210,13 +210,13 @@ export default function CheckScreen({
       <LocalDemoDataBanner roadmapId={roadmapId} />
       <Link
         href={`/plan/${roadmap.id}`}
-        className="inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"
+        className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line px-4 text-sm font-bold text-ink hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"
       >
-        로드맵 편집으로
+        ← 로드맵 편집으로
       </Link>
       <div>
-        <p className="text-sm text-slate-600">{roadmap.name}</p>
-        <h1 className="text-2xl font-bold">졸업요건·달성률</h1>
+        <p className="text-sm font-bold text-brand">{roadmap.name}</p>
+        <h1 className="mt-1 text-2xl font-extrabold text-ink">졸업요건·달성률</h1>
       </div>
       <ProgressBars total={summary.total} progress={evaluation.progress} />
       {rulesMissing ? (
@@ -226,7 +226,7 @@ export default function CheckScreen({
       ) : (
         <>
           <section>
-            <h2 className="mb-3 text-xl font-bold">졸업요건</h2>
+            <h2 className="mb-3 flex items-center gap-2 text-xl font-extrabold text-ink"><span aria-hidden="true" className="h-5 w-1 bg-brand" />졸업요건</h2>
             {!profile ? (
               <div>
                 <p>입학년도를 알려 주면 내 졸업요건을 보여 줘요</p>
@@ -279,7 +279,7 @@ export default function CheckScreen({
           </section>
           <MicroDegreeProgressList rows={microRows} />
           <section>
-            <h2 className="mb-3 text-xl font-bold">이수구분별 학점</h2>
+            <h2 className="mb-3 flex items-center gap-2 text-xl font-extrabold text-ink"><span aria-hidden="true" className="h-5 w-1 bg-brand" />이수구분별 학점</h2>
             <div className="grid gap-5 md:grid-cols-2">
               {trackSummaries.map((trackSummary) => (
                 <CreditTable

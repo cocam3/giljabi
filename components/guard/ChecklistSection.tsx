@@ -26,7 +26,7 @@ export default function ChecklistSection({ group, status, onToggle }: Props) {
       <h2 className="text-lg font-semibold text-hsu-950">
         {group.label} {group.items.length}개
       </h2>
-      <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200">
+      <ul className="mt-2 divide-y divide-slate-200 rounded-md border border-slate-200">
         {group.items.map((item) => {
           const disabled = !canToggleCompleted(item, status);
           const description = detail(item);

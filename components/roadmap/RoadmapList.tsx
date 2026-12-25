@@ -69,10 +69,10 @@ export default function RoadmapList({ tracks, rulesMissing }: { tracks: Track[];
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     <section className="grid min-w-0 gap-3">
       <h2 className="text-lg font-semibold">로드맵 목록</h2>
-      {!loaded ? <p role="status">로드맵을 불러오는 중…</p> : roadmaps.length === 0 ? <div className="rounded-xl border border-dashed p-6 text-center"><p>아직 로드맵이 없어요</p>{tracks.some((track) => track.status === "운영") && <a href="#new-roadmap" className="mt-3 inline-block font-semibold text-hsu-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700">새 로드맵</a>}</div> : roadmaps.map((roadmap) => {
+      {!loaded ? <p role="status">로드맵을 불러오는 중…</p> : roadmaps.length === 0 ? <div className="rounded-md border border-dashed p-6 text-center"><p>아직 로드맵이 없어요</p>{tracks.some((track) => track.status === "운영") && <a href="#new-roadmap" className="mt-3 inline-block font-semibold text-hsu-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700">새 로드맵</a>}</div> : roadmaps.map((roadmap) => {
         const track1 = tracks.find((track) => track.track_id === roadmap.track1Id);
         const track2 = roadmap.track2Id ? tracks.find((track) => track.track_id === roadmap.track2Id) : null;
-        return <article key={roadmap.id} className="grid min-w-0 gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        return <article key={roadmap.id} className="grid min-w-0 gap-3 rounded-md border border-slate-200 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
           <div className="min-w-0 break-words">
             <h3 className="font-semibold">{roadmap.name} {primaryId === roadmap.id && <span className="ml-1 rounded bg-hsu-50 px-2 py-1 text-xs text-hsu-900">대표</span>} {roadmap.isPublic && <span className="rounded bg-sky-50 px-2 py-1 text-xs text-sky-900">공개 중</span>}</h3>
             <p className="mt-1 text-sm text-slate-600">1트랙: {track1?.name ?? `${roadmap.track1Id} · 트랙 데이터 없음`}</p>
