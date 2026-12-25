@@ -30,7 +30,7 @@ export default function ClearDataSection({ onCleared }: { onCleared: () => void 
     finally { setBusy(false); }
   }
 
-  const buttonClass = "min-h-12 rounded-lg border px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 disabled:opacity-50";
+  const buttonClass = "min-h-12 rounded-lg border px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:opacity-50";
   return <section aria-label="저장 정보 지우기" className="border-t border-slate-200 pt-6">
     <button type="button" disabled={!repository || busy} onClick={() => void openConfirmation()} className={`${buttonClass} border-red-300 bg-white text-red-800 hover:bg-red-50`}>이 기기에 저장된 내 정보 모두 지우기</button>
     {confirming && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">

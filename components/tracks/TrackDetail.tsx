@@ -11,9 +11,9 @@ export default function TrackDetail({ track, competencies, courses }: { track: T
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-10 sm:py-16">
-      <Link href="/find" className="inline-flex min-h-11 items-center rounded text-sm text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-4">트랙 찾기</Link>
+      <Link href="/find" className="inline-flex min-h-11 items-center rounded text-sm text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-4">트랙 찾기</Link>
       <header className="mt-5 min-w-0 [overflow-wrap:anywhere]">
-        <h1 className="text-3xl font-bold text-emerald-950">{track.name}</h1>
+        <h1 className="text-3xl font-bold text-hsu-950">{track.name}</h1>
         <p className="mt-3 text-sm text-slate-700">{track.college} · {track.day_night} · {track.status}</p>
       </header>
       {track.status === "모집중지" ? (
@@ -65,7 +65,7 @@ export default function TrackDetail({ track, competencies, courses }: { track: T
         <ul className="mt-3 space-y-2 text-sm">
           {sources.map((item, index) => (
             <li key={`${item.source}-${item.asOf}-${index}`} className="break-all">
-              <a href={item.source} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded text-emerald-800 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">출처<span className="sr-only"> (새 탭)</span></a>
+              <a href={item.source} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded text-hsu-800 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">출처<span className="sr-only"> (새 탭)</span></a>
               <span className="ml-2 text-slate-600">기준일 {item.asOf}</span>
             </li>
           ))}

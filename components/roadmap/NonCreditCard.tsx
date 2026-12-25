@@ -34,7 +34,7 @@ export default function NonCreditCard({ row, title, checked, onChange }: {
           checked={checked}
           disabled={saving}
           onChange={(event) => void change(event.target.checked)}
-          className="size-5 focus-visible:outline-2 focus-visible:outline-emerald-700"
+          className="size-5 focus-visible:outline-2 focus-visible:outline-hsu-700"
         />
         달성했어요
       </label>
@@ -45,7 +45,7 @@ export default function NonCreditCard({ row, title, checked, onChange }: {
       )}
       <p className="mt-3 break-words text-xs text-slate-600">
         <a
-          className="inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-emerald-700"
+          className="inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-hsu-700"
           href={row.source}
           target="_blank"
           rel="noreferrer"

@@ -28,7 +28,7 @@ export default function FiveYearPlanTab({ plan, onSave }: { plan: FiveYearPlan; 
               type="button"
               aria-pressed={pressed}
               onClick={() => { void onSave(index, { chips: toggleChip(entry.chips, chip), text: entry.text }); }}
-              className={`min-h-11 rounded-full border px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${pressed ? "border-emerald-800 bg-emerald-50 text-emerald-950" : "border-slate-300 bg-white text-slate-800"}`}
+              className={`min-h-11 rounded-full border px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800 ${pressed ? "border-hsu-800 bg-hsu-50 text-hsu-950" : "border-slate-300 bg-white text-slate-800"}`}
             >{chip}</button>;
           })}
         </div>
@@ -42,7 +42,7 @@ export default function FiveYearPlanTab({ plan, onSave }: { plan: FiveYearPlan; 
             const result = validateFiveYearText(draft[index]);
             if (result.ok && result.value !== entry.text) void onSave(index, { chips: entry.chips, text: result.value });
           }}
-          className="min-h-28 w-full min-w-0 resize-y rounded-lg border border-slate-300 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+          className="min-h-28 w-full min-w-0 resize-y rounded-lg border border-slate-300 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800"
         />
         {description}
       </article>;

@@ -27,10 +27,10 @@ export default function TermCell({ term, roadmap, profile, credits, targetTerms,
   const activeData = active?.data.current;
   const destinationTerm = overData?.kind === "term" ? overData.term : overData?.kind === "item" ? overData.term : undefined;
   const destination = (activeData?.kind === "item" || activeData?.kind === "new") && destinationTerm === term;
-  return <section ref={setNodeRef} aria-labelledby={`term-${term}`} className={`min-w-0 rounded-xl border bg-slate-50 p-3 ${isOver || destination ? "border-emerald-600 ring-2 ring-emerald-600" : "border-slate-200"}`}>
+  return <section ref={setNodeRef} aria-labelledby={`term-${term}`} className={`min-w-0 rounded-xl border bg-slate-50 p-3 ${isOver || destination ? "border-hsu-600 ring-2 ring-hsu-600" : "border-slate-200"}`}>
     <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
       <div><h3 id={`term-${term}`} className="font-semibold">{termLabel(term)}</h3><div className="flex flex-wrap items-center gap-x-2">{status && <p className="text-xs text-slate-600">{status === "past" ? "지난 학기" : status === "current" ? "이번 학기" : "앞으로"}</p>}{seasonalHidden && <p className="text-xs text-amber-800">계절학기 항목</p>}</div></div>
-      <div className="flex shrink-0 items-center gap-2"><p className="text-xs text-slate-700">{pair.withPlanned}학점 (완료 {pair.completed})</p><button type="button" aria-label={`${termLabel(term)}에 항목 추가`} onClick={(event) => onAdd(term, event.currentTarget)} className="rounded border border-emerald-800 px-2 py-1 text-xs font-semibold text-emerald-900">＋ 추가</button></div>
+      <div className="flex shrink-0 items-center gap-2"><p className="text-xs text-slate-700">{pair.withPlanned}학점 (완료 {pair.completed})</p><button type="button" aria-label={`${termLabel(term)}에 항목 추가`} onClick={(event) => onAdd(term, event.currentTarget)} className="rounded border border-hsu-800 px-2 py-1 text-xs font-semibold text-hsu-900">＋ 추가</button></div>
     </div>
     {goalEditable && <TermGoalInput key={`${term}:${goal}`} term={term} value={goal} onSave={onGoal} />}
     <SortableContext items={termItems.map((item) => `item:${item.id}`)} strategy={verticalListSortingStrategy}>

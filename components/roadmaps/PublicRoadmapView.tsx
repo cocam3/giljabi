@@ -78,10 +78,10 @@ export default function PublicRoadmapView({ roadmapId, courses, tracks, rulesMis
 
   const trackName = (id: string | null) => id ? tracks.find((track) => track.track_id === id)?.name ?? `${id} · 트랙 데이터 없음` : "아직 미정";
   return <div className="mt-5 grid min-w-0 gap-5">
-    <h1 ref={heading} tabIndex={-1} className="rounded text-2xl font-bold focus-visible:outline-2 focus-visible:outline-emerald-700">공개 로드맵 보기</h1>
+    <h1 ref={heading} tabIndex={-1} className="rounded text-2xl font-bold focus-visible:outline-2 focus-visible:outline-hsu-700">공개 로드맵 보기</h1>
     <div aria-live="polite" aria-atomic="true">{loading ? <p>로드맵을 불러오는 중…</p> : missing ? <p>공개가 끝났거나 없는 로드맵이에요</p> : null}</div>
     {loadError && <div className="grid gap-3 rounded-lg bg-red-50 p-4"><p role="alert" className="text-sm text-red-800">{loadError}</p><button type="button" onClick={() => { retryFocus.current = true; setAttempt((value) => value + 1); }} className={`${buttonClass} justify-self-start bg-white`}>다시 시도</button></div>}
-    {missing && <Link href="/roadmaps" className={`${buttonClass} justify-self-start text-emerald-800`}>다른 학생 로드맵 목록</Link>}
+    {missing && <Link href="/roadmaps" className={`${buttonClass} justify-self-start text-hsu-800`}>다른 학생 로드맵 목록</Link>}
     {!loading && !missing && !loadError && source && <>
       {source.isExample && <p className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-950">예시 데이터 · 실제 학생의 로드맵이 아니에요</p>}
       {notices.map((notice) => <p key={notice} className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{notice}</p>)}
@@ -93,7 +93,7 @@ export default function PublicRoadmapView({ roadmapId, courses, tracks, rulesMis
       {rulesMissing && <p id="import-rules-missing" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">학교 데이터가 없어 지금은 가져올 수 없어요</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={!repository || rulesMissing || saving} onClick={() => void importRoadmap()} aria-busy={saving}
-          aria-describedby={rulesMissing ? "import-rules-missing" : undefined} className={`${buttonClass} bg-emerald-800 font-semibold text-white`}>내 로드맵으로 가져오기</button>
+          aria-describedby={rulesMissing ? "import-rules-missing" : undefined} className={`${buttonClass} bg-hsu-800 font-semibold text-white`}>내 로드맵으로 가져오기</button>
         <button ref={reportTrigger} type="button" onClick={() => { setReportMessage(""); setReportOpen(true); }} className={buttonClass}>신고</button>
       </div>
       <p role="status" className="text-sm text-slate-600">{saving ? "로드맵을 저장하는 중…" : reportMessage}</p>

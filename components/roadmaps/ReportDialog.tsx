@@ -60,13 +60,13 @@ export default function ReportDialog({ roadmapId, trigger, onClose, onReported }
     <p id="report-description" className="mt-2 text-sm text-slate-600">이유를 골라 주세요. 관리자가 확인할게요.</p>
     <form className="mt-4 grid gap-4" aria-busy={pending} onSubmit={(event) => { event.preventDefault(); void send(); }}>
       <fieldset disabled={pending} className="grid gap-1"><legend className="mb-2 text-sm font-semibold">신고 이유</legend>
-        {reasons.map((item, index) => <label key={item.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded px-2 text-sm focus-within:outline-2 focus-within:outline-emerald-700">
-          <input ref={index === 0 ? firstReason : undefined} type="radio" name="report-reason" value={item.value} checked={reason === item.value} onChange={() => setReason(item.value)} className="size-4 accent-emerald-800" />{item.label}
+        {reasons.map((item, index) => <label key={item.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded px-2 text-sm focus-within:outline-2 focus-within:outline-hsu-700">
+          <input ref={index === 0 ? firstReason : undefined} type="radio" name="report-reason" value={item.value} checked={reason === item.value} onChange={() => setReason(item.value)} className="size-4 accent-hsu-800" />{item.label}
         </label>)}
       </fieldset>
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       <p role="status" className="text-sm text-slate-600">{pending ? "신고를 보내는 중…" : ""}</p>
-      <div className="flex flex-wrap gap-2"><button type="submit" disabled={pending} className={`${buttonClass} bg-emerald-800 text-white`}>보내기</button><button type="button" onClick={onClose} className={buttonClass}>닫기</button></div>
+      <div className="flex flex-wrap gap-2"><button type="submit" disabled={pending} className={`${buttonClass} bg-hsu-800 text-white`}>보내기</button><button type="button" onClick={onClose} className={buttonClass}>닫기</button></div>
     </form>
   </dialog>;
 }

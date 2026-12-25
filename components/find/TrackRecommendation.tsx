@@ -46,14 +46,14 @@ export default function TrackRecommendation({ recommendation, context }: { recom
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-slate-500">{recommendation.college}</p>
-          <h3 className="mt-1 text-xl font-bold text-emerald-950">
+          <h3 className="mt-1 text-xl font-bold text-hsu-950">
             <a href={`/tracks/${encodeURIComponent(recommendation.track_id)}`} target="_blank" rel="noopener"
-              className="inline-flex min-h-11 max-w-full items-center rounded text-emerald-800 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">
+              className="inline-flex min-h-11 max-w-full items-center rounded text-hsu-800 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">
               <span>{recommendation.track_name}<span className="sr-only"> (새 탭)</span></span>
             </a>
           </h3>
         </div>
-        <p className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">맞는 정도 · {recommendation.fit}</p>
+        <p className="rounded-full bg-hsu-50 px-3 py-1 text-xs font-semibold text-hsu-800">맞는 정도 · {recommendation.fit}</p>
       </div>
       <h4 className="mt-6 text-sm font-semibold">추천한 이유</h4>
       <ul className="mt-2 space-y-3 text-sm leading-relaxed text-slate-700">
@@ -70,13 +70,13 @@ export default function TrackRecommendation({ recommendation, context }: { recom
         <p>출처 · 기준일 {recommendation.as_of}</p>
         <ul className="mt-2 space-y-1">
           {recommendation.sources.map((source, index) => <li key={index}>{isLinkableSource(source)
-            ? <a href={source} target="_blank" rel="noopener noreferrer" className="rounded text-emerald-800 underline underline-offset-2 focus-visible:outline-2">{source}<span className="sr-only"> (새 탭)</span></a>
+            ? <a href={source} target="_blank" rel="noopener noreferrer" className="rounded text-hsu-800 underline underline-offset-2 focus-visible:outline-2">{source}<span className="sr-only"> (새 탭)</span></a>
             : <span>{source}</span>}</li>)}
         </ul>
       </div>
       <button type="button" onClick={() => void makeRoadmap()} disabled={!repository || !validation.ok || saving}
         aria-busy={saving} aria-describedby={error ? errorId : undefined}
-        className="mt-6 min-h-12 w-full rounded-xl bg-emerald-800 px-3 py-3 text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">
+        className="mt-6 min-h-12 w-full rounded-xl bg-hsu-800 px-3 py-3 text-sm font-semibold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:cursor-not-allowed disabled:opacity-60">
         {saving ? "만드는 중…" : "이 트랙으로 로드맵 만들기"}
       </button>
       {error && <p id={errorId} role="alert" className="mt-3 whitespace-pre-wrap text-sm text-red-800">{error}</p>}

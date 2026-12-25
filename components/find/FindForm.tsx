@@ -6,7 +6,7 @@ import { findErrorMessage, postingLength, type FindResultContext } from "@/lib/a
 import FindResult from "./FindResult";
 
 const tabs = ["직무로 찾기", "채용공고로 찾기"];
-const fieldClass = "mt-2 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:bg-slate-100";
+const fieldClass = "mt-2 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700 disabled:bg-slate-100";
 
 export default function FindForm() {
   const [tab, setTab] = useState(0);
@@ -91,12 +91,12 @@ export default function FindForm() {
               aria-controls={`find-panel-${index}`} tabIndex={tab === index ? 0 : -1} disabled={pending}
               ref={(node) => { tabRefs.current[index] = node; }} onKeyDown={switchTab}
               onClick={() => { setTab(index); setError(""); }}
-              className={`min-h-12 flex-1 border-b-2 px-1 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-emerald-700 sm:flex-none sm:px-6 sm:text-base ${tab === index ? "border-emerald-700 text-emerald-800" : "border-transparent text-slate-500"}`}>
+              className={`min-h-12 flex-1 border-b-2 px-1 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-hsu-700 sm:flex-none sm:px-6 sm:text-base ${tab === index ? "border-hsu-700 text-hsu-800" : "border-transparent text-slate-500"}`}>
               {label}
             </button>
           ))}
         </div>
-        <p id="find-privacy" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-950">이름·학번·연락처는 넣지 마세요. 개인정보로 보이는 부분은 가리고 분석해요. 입력한 공고는 저장하지 않아요. 로드맵을 만들면 직무는 희망 진로로 저장해요.</p>
+        <p id="find-privacy" className="mt-5 rounded-xl bg-hsu-50 p-4 text-sm leading-relaxed text-hsu-950">이름·학번·연락처는 넣지 마세요. 개인정보로 보이는 부분은 가리고 분석해요. 입력한 공고는 저장하지 않아요. 로드맵을 만들면 직무는 희망 진로로 저장해요.</p>
         <form onSubmit={submit} aria-busy={pending} className="mt-6">
           <fieldset disabled={pending}>
             <legend className="sr-only">추천에 필요한 내용</legend>
@@ -117,7 +117,7 @@ export default function FindForm() {
               <p id="find-limit" role="status" className="mt-2 text-sm text-amber-800">{count.overLimit ? "앞부분 5,000자만 분석해요" : ""}</p>
             </div>
             <p id="find-career-help" className="mt-5 text-sm leading-relaxed text-slate-500">고용24 진로적성검사에서 나온 직무가 있으면 직무 탭에 적어 보세요.</p>
-            <button type="submit" disabled={pending} className="mt-6 min-h-12 w-full rounded-xl bg-emerald-800 px-6 py-3 font-semibold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 disabled:cursor-wait disabled:opacity-60 sm:w-auto">
+            <button type="submit" disabled={pending} className="mt-6 min-h-12 w-full rounded-xl bg-hsu-800 px-6 py-3 font-semibold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:cursor-wait disabled:opacity-60 sm:w-auto">
               {pending ? "분석하는 중…" : "추천 받기"}
             </button>
           </fieldset>
@@ -125,7 +125,7 @@ export default function FindForm() {
           {error && <p role="alert" className="mt-4 whitespace-pre-wrap break-words rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
         </form>
       </section>
-      {result && <div ref={resultRef} tabIndex={-1} aria-label="추천 결과" className="rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">
+      {result && <div ref={resultRef} tabIndex={-1} aria-label="추천 결과" className="rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700">
         <FindResult result={result.response} context={result.context} onEdit={editAgain} />
       </div>}
     </div>

@@ -30,7 +30,7 @@ export default function ProgressBars({ total, progress, checkHref }: {
         <div className="sm:col-span-3 sm:flex sm:justify-end">
           <Link
             href={checkHref}
-            className="inline-flex min-h-11 items-center text-sm text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            className="inline-flex min-h-11 items-center text-sm text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"
           >
             졸업요건 자세히 보기
           </Link>

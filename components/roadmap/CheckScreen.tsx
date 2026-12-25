@@ -185,7 +185,7 @@ export default function CheckScreen({
         <p className="font-semibold">로드맵을 찾을 수 없어요</p>
         <Link
           href="/plan"
-          className="mt-3 inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          className="mt-3 inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"
         >
           내 로드맵 목록으로
         </Link>
@@ -210,7 +210,7 @@ export default function CheckScreen({
       <LocalDemoDataBanner roadmapId={roadmapId} />
       <Link
         href={`/plan/${roadmap.id}`}
-        className="inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+        className="inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"
       >
         로드맵 편집으로
       </Link>
@@ -232,7 +232,7 @@ export default function CheckScreen({
                 <p>입학년도를 알려 주면 내 졸업요건을 보여 줘요</p>
                 <Link
                   href="/me"
-                  className="inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                  className="inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"
                 >
                   기본 정보 입력하기
                 </Link>

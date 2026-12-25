@@ -74,7 +74,7 @@ export default function TermGoalInput({ term, value, onSave }: {
             void submit();
           }}
           onKeyDown={handleKeyDown}
-          className="w-full min-w-0 rounded border border-slate-300 bg-white px-2 py-1.5 text-sm focus-visible:border-emerald-800 focus-visible:outline-2 focus-visible:outline-emerald-800"
+          className="w-full min-w-0 rounded border border-slate-300 bg-white px-2 py-1.5 text-sm focus-visible:border-hsu-800 focus-visible:outline-2 focus-visible:outline-hsu-800"
         />
         {length > 50 && <span className="shrink-0 text-xs text-slate-600">{length}/{TERM_GOAL_MAX}</span>}
       </div>

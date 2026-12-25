@@ -43,13 +43,13 @@ export default function RequirementCard({ view, row, found, shortage, fillRows, 
         />
       )}
       {found?.status === "risk" && (
-        <Link href={roadmapHref} className="inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+        <Link href={roadmapHref} className="inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">
           계획 다시 짜기
         </Link>
       )}
       <p className="mt-3 break-words text-xs text-slate-600">
         <a
-          className="inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-emerald-700"
+          className="inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-hsu-700"
           href={row.source}
           target="_blank"
           rel="noreferrer"

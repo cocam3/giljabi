@@ -7,7 +7,7 @@ export default function GuardPage() {
   return (
     <main className="mx-auto min-h-dvh max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
       <header className="mt-8">
-        <h1 className="text-3xl font-bold tracking-tight text-emerald-950">
+        <h1 className="text-3xl font-bold tracking-tight text-hsu-950">
           이번 학기 현황
         </h1>
         <p className="mt-3 leading-relaxed text-slate-600">
