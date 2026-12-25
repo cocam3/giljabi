@@ -56,8 +56,8 @@ export default function ProfileForm({ repository }: { repository: LocalRoadmapRe
 
   const loadReport = repository.getLoadReport();
   return (
-    <section aria-labelledby="profile-heading">
-      <h2 id="profile-heading" className="text-xl font-semibold">학기 정보</h2>
+    <section aria-labelledby="profile-heading" className="rounded-md border border-line border-t-2 border-t-brand p-5 sm:p-6">
+      <h2 id="profile-heading" className="flex items-center gap-2 text-xl font-extrabold text-ink"><span aria-hidden="true" className="h-5 w-1 bg-brand" />학기 정보</h2>
       {(loadReport.recovered || loadReport.storageUnavailable) && (
         <p className="mt-2 text-sm text-amber-800">
           {loadReport.recovered && "저장된 정보 일부를 읽지 못했어요"}

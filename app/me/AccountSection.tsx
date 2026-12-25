@@ -83,8 +83,8 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
   }
 
   const buttonClass = "min-h-12 rounded-lg border px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:opacity-50";
-  return <section aria-labelledby="account-heading" aria-busy={busy} className="grid min-w-0 gap-4 rounded-md border border-slate-200 p-4 sm:p-5">
-    <h2 id="account-heading" className="text-xl font-semibold">로그인과 저장</h2>
+  return <section aria-labelledby="account-heading" aria-busy={busy} className="grid min-w-0 gap-4 rounded-md border border-line bg-page p-5 sm:p-6">
+    <h2 id="account-heading" className="flex items-center gap-2 text-xl font-extrabold text-ink"><span aria-hidden="true" className="h-5 w-1 bg-brand" />로그인과 저장</h2>
     {account.status === "loading" && <p role="status">로그인 상태를 확인하는 중…</p>}
     {account.status === "unavailable" && <div className="grid gap-3 text-sm text-amber-900">
       <p>{ACCOUNT_UNAVAILABLE_MESSAGE}</p>
