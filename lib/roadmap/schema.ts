@@ -30,7 +30,7 @@ const commonItem = {
 };
 
 export const roadmapItemSchema = z.discriminatedUnion("kind", [
-  z.object({ ...commonItem, kind: z.literal("course"), courseCode: requiredText, courseName: requiredText, credits, trackId: requiredText }),
+  z.object({ ...commonItem, kind: z.literal("course"), courseCode: requiredText, courseName: requiredText, credits, trackId: requiredText, countsFor: z.enum(["track1", "track2"]).optional() }),
   z.object({ ...commonItem, kind: z.literal("otherCourse"), name: requiredText, credits }),
   z.object({ ...commonItem, kind: z.literal("extracurricular"), name: requiredText, programId: requiredText.optional() }),
   z.object({ ...commonItem, kind: z.literal("academic"), name: requiredText, mdId: requiredText.optional() }),

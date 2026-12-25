@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Course } from "@/lib/data/schemas";
 import { summarizeCredits, type CreditPair, type CreditSummary } from "@/lib/rules/credits";
-import { roadmapSchema, type Roadmap } from "@/lib/roadmap/schema";
+import { roadmapSchema, storedDataSchema, type Roadmap } from "@/lib/roadmap/schema";
 import { TERM_ORDER, type TermKey } from "@/lib/roadmap/terms";
 
 const T1 = "FAKE-CR-T1";
@@ -108,14 +108,101 @@ describe("summarizeCredits", () => {
     expect(summarizeCredits(roadmap(), []).track2).toBeNull();
   });
 
-  it("두 트랙에 모두 있는 과목을 각각 더하고 총계는 한 번만 더한다", () => {
+  it("countsFor가 없는 옛 항목의 공유 과목은 1트랙에만 세고 총계는 한 번만 더한다", () => {
     const result = summarizeCredits(roadmap([courseItem("shared", "FAKE-CR101", 3, "1-1")], T2), [
       course(T1, "FAKE-CR101", 3, "전필"), course(T2, "FAKE-CR101", 2, "전선"),
     ]);
     expect(result.track1.byCategory["전필"].withPlanned).toBe(3);
-    expect(result.track2?.byCategory["전선"].withPlanned).toBe(2);
+    expect(result.track2?.byCategory["전선"]).toEqual({ completed: 0, withPlanned: 0 });
     expect(result.total.withPlanned).toBe(3);
-    expect(result.sharedCourses).toEqual([{ itemId: "shared", courseCode: "FAKE-CR101" }]);
+    expect(result.sharedCourses).toEqual([{ itemId: "shared", courseCode: "FAKE-CR101", countedIn: "track1" }]);
+    assertCreditInvariant(result);
+  });
+
+  it.each(["track1", "track2"] as const)("공유 과목의 완료·계획 학점을 countsFor: %s에만 센다", (countsFor) => {
+    const result = summarizeCredits(roadmap([
+      { ...courseItem("shared", "FAKE-CR101", 99, "1-1", T1, true), countsFor },
+    ], T2), [course(T1, "FAKE-CR101", 3, "전필"), course(T2, "FAKE-CR101", 2, "전선")]);
+
+    expect(result.track1.byCategory["전필"]).toEqual(countsFor === "track1"
+      ? { completed: 3, withPlanned: 3 } : { completed: 0, withPlanned: 0 });
+    expect(result.track2?.byCategory["전선"]).toEqual(countsFor === "track2"
+      ? { completed: 2, withPlanned: 2 } : { completed: 0, withPlanned: 0 });
+    expect(result.total).toEqual({ completed: 3, withPlanned: 3 });
+    expect(result.byTerm["1-1"]).toEqual(result.total);
+    expect(result.sharedCourses).toEqual([{ itemId: "shared", courseCode: "FAKE-CR101", countedIn: countsFor }]);
+    assertCreditInvariant(result);
+  });
+
+  it("1트랙 권장 과목만 채우면 공유 과목이 2트랙 전공 계획 학점에 들어가지 않는다", () => {
+    const result = summarizeCredits(roadmap([
+      courseItem("a", "FAKE-SHARED-A", 99, "1-1"),
+      courseItem("b", "FAKE-SHARED-B", 99, "1-2"),
+      courseItem("c", "FAKE-T1-ONLY", 99, "2-1"),
+    ], T2), [
+      course(T1, "FAKE-SHARED-A", 3, "전기"), course(T2, "FAKE-SHARED-A", 3, "전선"),
+      course(T1, "FAKE-SHARED-B", 2, "전필"), course(T2, "FAKE-SHARED-B", 2, "전필"),
+      course(T1, "FAKE-T1-ONLY", 4), course(T2, "FAKE-T2-ONLY", 5),
+    ]);
+
+    expect(result.total).toEqual({ completed: 0, withPlanned: 9 });
+    expect(result.track1.byCategory).toEqual({
+      전기: { completed: 0, withPlanned: 3 },
+      전필: { completed: 0, withPlanned: 2 },
+      전선: { completed: 0, withPlanned: 4 },
+    });
+    expect(result.track2?.hasData).toBe(true);
+    expect(Object.values(result.track2!.byCategory).map((pair) => pair.withPlanned)).toEqual([0, 0, 0]);
+    expect(result.sharedCourses.map((item) => item.countedIn)).toEqual(["track1", "track1"]);
+    assertCreditInvariant(result);
+  });
+
+  it("공유 과목만 있어도 과목마다 선택한 트랙과 완료 여부를 구분한다", () => {
+    const result = summarizeCredits(roadmap([
+      courseItem("done", "FAKE-SHARED-A", 99, "1-1", T1, true),
+      { ...courseItem("planned", "FAKE-SHARED-B", 99, "1-2"), countsFor: "track2" },
+    ], T2), [
+      course(T1, "FAKE-SHARED-A", 3, "전필"), course(T2, "FAKE-SHARED-A", 3, "전선"),
+      course(T1, "FAKE-SHARED-B", 2, "전선"), course(T2, "FAKE-SHARED-B", 2, "전필"),
+    ]);
+
+    expect(result.total).toEqual({ completed: 3, withPlanned: 5 });
+    expect(result.track1.byCategory["전필"]).toEqual({ completed: 3, withPlanned: 3 });
+    expect(result.track1.byCategory["전선"]).toEqual({ completed: 0, withPlanned: 0 });
+    expect(result.track2?.byCategory["전필"]).toEqual({ completed: 0, withPlanned: 2 });
+    expect(result.track2?.byCategory["전선"]).toEqual({ completed: 0, withPlanned: 0 });
+    expect(result.sharedCourses).toEqual([
+      { itemId: "done", courseCode: "FAKE-SHARED-A", countedIn: "track1" },
+      { itemId: "planned", courseCode: "FAKE-SHARED-B", countedIn: "track2" },
+    ]);
+    assertCreditInvariant(result);
+  });
+
+  it("공유 과목이 없으면 countsFor와 관계없이 교육과정이 있는 트랙에 센다", () => {
+    const result = summarizeCredits(roadmap([
+      { ...courseItem("t1", "FAKE-T1-ONLY", 99, "1-1", T1, true), countsFor: "track2" },
+      { ...courseItem("t2", "FAKE-T2-ONLY", 99, "1-2", T2), countsFor: "track1" },
+      { id: "other", kind: "otherCourse", name: "FAKE other", credits: 1, term: "1-1", completed: true },
+    ], T2), [course(T1, "FAKE-T1-ONLY", 3, "전필"), course(T2, "FAKE-T2-ONLY", 2, "전선")]);
+
+    expect(result.sharedCourses).toEqual([]);
+    expect(result.track1.byCategory["전필"]).toEqual({ completed: 3, withPlanned: 3 });
+    expect(result.track2?.byCategory["전선"]).toEqual({ completed: 0, withPlanned: 2 });
+    expect(result.otherCourses).toEqual({ completed: 1, withPlanned: 1 });
+    expect(result.total).toEqual({ completed: 4, withPlanned: 6 });
+    expect(result.byTerm["1-1"]).toEqual({ completed: 4, withPlanned: 4 });
+    assertCreditInvariant(result);
+  });
+
+  it("2트랙이 미정이면 countsFor가 track2여도 1트랙 과목을 그대로 센다", () => {
+    const result = summarizeCredits(roadmap([
+      { ...courseItem("one", "FAKE-CR101", 99, "1-1", T1, true), countsFor: "track2" },
+    ]), [course(T1, "FAKE-CR101", 3, "전필"), course(T2, "FAKE-CR101", 2, "전선")]);
+
+    expect(result.track2).toBeNull();
+    expect(result.sharedCourses).toEqual([]);
+    expect(result.track1.byCategory["전필"]).toEqual({ completed: 3, withPlanned: 3 });
+    expect(result.total).toEqual({ completed: 3, withPlanned: 3 });
     assertCreditInvariant(result);
   });
 
@@ -139,13 +226,13 @@ describe("summarizeCredits", () => {
     assertCreditInvariant(result);
   });
 
-  it("총 학점 출처는 항목 트랙, 1트랙, 2트랙 순이며 트랙 합계 학점은 각 행을 쓴다", () => {
+  it("총 학점 출처는 항목 트랙, 1트랙, 2트랙 순이며 선택한 트랙 합계 학점은 그 행을 쓴다", () => {
     const result = summarizeCredits(roadmap([courseItem("p", "FAKE-CR101", 99, "1-1", T2)], T2), [
       course(T1, "FAKE-CR101", 3, "전필"), course(T2, "FAKE-CR101", 2, "전선"),
     ]);
     expect(result.total.withPlanned).toBe(2);
     expect(result.track1.byCategory["전필"].withPlanned).toBe(3);
-    expect(result.track2?.byCategory["전선"].withPlanned).toBe(2);
+    expect(result.track2?.byCategory["전선"].withPlanned).toBe(0);
     assertCreditInvariant(result);
   });
 
@@ -179,8 +266,28 @@ describe("summarizeCredits", () => {
     expect(result.total.withPlanned).toBe(3);
     expect(result.items[0]).toMatchObject({ itemId: "later", credits: 0, creditSource: "data", duplicateOf: "earlier", track1Category: "전필", track2Category: "전선" });
     expect(result.items[1]).toMatchObject({ itemId: "earlier", credits: 3, duplicateOf: null });
-    expect(result.sharedCourses).toEqual([{ itemId: "earlier", courseCode: "FAKE-CR101" }]);
+    expect(result.sharedCourses).toEqual([{ itemId: "earlier", courseCode: "FAKE-CR101", countedIn: "track1" }]);
+    expect(result.track1.byCategory["전필"].withPlanned).toBe(3);
+    expect(result.track2?.byCategory["전선"].withPlanned).toBe(0);
     expect(result.needsCheck).toEqual([]);
+    assertCreditInvariant(result);
+  });
+
+  it.each([false, true])("중복 공유 과목은 가장 이른 항목의 countsFor만 따른다 (같은 학기: %s)", (sameTerm) => {
+    const plan = roadmap([
+      { ...courseItem("counted", "FAKE-CR101", 99, "1-1", T1, true), countsFor: "track2" },
+      { ...courseItem("duplicate", "FAKE-CR101", 99, sameTerm ? "1-1" : "2-1"), countsFor: "track1" },
+    ], T2);
+    if (!sameTerm) plan.items.reverse();
+    const result = summarizeCredits(plan, [course(T1, "FAKE-CR101", 3, "전필"), course(T2, "FAKE-CR101", 2, "전선")]);
+
+    expect(result.total).toEqual({ completed: 3, withPlanned: 3 });
+    expect(result.byTerm["1-1"]).toEqual(result.total);
+    expect(result.byTerm["2-1"]).toEqual({ completed: 0, withPlanned: 0 });
+    expect(result.track1.byCategory["전필"]).toEqual({ completed: 0, withPlanned: 0 });
+    expect(result.track2?.byCategory["전선"]).toEqual({ completed: 2, withPlanned: 2 });
+    expect(result.sharedCourses).toEqual([{ itemId: "counted", courseCode: "FAKE-CR101", countedIn: "track2" }]);
+    expect(result.items.find((item) => item.itemId === "duplicate")).toMatchObject({ credits: 0, duplicateOf: "counted" });
     assertCreditInvariant(result);
   });
 
@@ -217,5 +324,25 @@ describe("summarizeCredits", () => {
     const first = summarizeCredits(plan, rows);
     expect(summarizeCredits(plan, rows)).toEqual(first);
     assertCreditInvariant(first);
+  });
+});
+
+describe("countsFor 저장 형식", () => {
+  it.each([undefined, "track1", "track2"] as const)("버전 1 저장값에서 countsFor: %s를 읽는다", (countsFor) => {
+    const item = courseItem("shared", "FAKE-CR101", 3, "1-1");
+    const plan = roadmap([{ ...item, ...(countsFor === undefined ? {} : { countsFor }) }], T2);
+    const stored = storedDataSchema.parse(JSON.parse(JSON.stringify({
+      version: 1, profile: null, roadmaps: [plan], primaryRoadmapId: plan.id, nonCreditChecks: {},
+    })));
+
+    expect(stored.version).toBe(1);
+    expect(stored.roadmaps[0].items[0]).toEqual({ ...item, ...(countsFor === undefined ? {} : { countsFor }) });
+    const result = summarizeCredits(stored.roadmaps[0], [course(T1, "FAKE-CR101", 3), course(T2, "FAKE-CR101", 3)]);
+    expect(result.sharedCourses[0].countedIn).toBe(countsFor ?? "track1");
+  });
+
+  it.each(["both", "", null, 1])("잘못된 countsFor: %s는 거부한다", (countsFor) => {
+    const plan = roadmap([courseItem("shared", "FAKE-CR101", 3, "1-1")], T2);
+    expect(roadmapSchema.safeParse({ ...plan, items: [{ ...plan.items[0], countsFor }] }).success).toBe(false);
   });
 });

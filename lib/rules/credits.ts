@@ -63,8 +63,8 @@ export interface CreditSummary {
   items: ItemCredit[];
   /** 1·2트랙 어느 교육과정에도 없는 교과. 화면은 '확인 필요' 표시 (S20 복사 뒤 트랙 변경 등) */
   needsCheck: { itemId: string; courseCode: string }[];
-  /** 1·2트랙 교육과정에 모두 있는 교과. 두 트랙에 다 더했다. 화면은 '중복 인정 규정 데이터 없음' 표시 */
-  sharedCourses: { itemId: string; courseCode: string }[];
+  /** 1·2트랙 교육과정에 모두 있는 교과와 학점을 센 트랙. 중복 인정 규정 데이터가 없어 한 트랙에만 센다. */
+  sharedCourses: { itemId: string; courseCode: string; countedIn: "track1" | "track2" }[];
   /** courses.csv 쪽 문제. 같은 트랙·과목 코드 행이 여러 개인데 이수구분이나 학점이 다를 때 */
   dataIssues: { trackId: string; courseCode: string; message: string }[];
 }
@@ -180,11 +180,13 @@ export function summarizeCredits(roadmap: Roadmap, courses: readonly Course[]): 
     if (!duplicateOf) {
       add(total, credits, item.completed);
       add(byTerm[item.term], credits, item.completed);
-      if (track1Row) add(track1Totals[track1Row.category], track1Row.credits, item.completed);
-      if (track2Row) add(track2Totals[track2Row.category], track2Row.credits, item.completed);
+      const shared = track1Row !== undefined && track2Row !== undefined;
+      const countedIn = item.countsFor ?? "track1";
+      if (track1Row && (!shared || countedIn === "track1")) add(track1Totals[track1Row.category], track1Row.credits, item.completed);
+      if (track2Row && (!shared || countedIn === "track2")) add(track2Totals[track2Row.category], track2Row.credits, item.completed);
 
       if (!track1Row && !track2Row) needsCheck.push({ itemId: item.id, courseCode: item.courseCode });
-      if (track1Row && track2Row) sharedCourses.push({ itemId: item.id, courseCode: item.courseCode });
+      if (shared) sharedCourses.push({ itemId: item.id, courseCode: item.courseCode, countedIn });
     }
 
     for (const [trackId, rows] of [[roadmap.track1Id, track1Rows], ...(roadmap.track2Id === null ? [] : [[roadmap.track2Id, track2Rows]])] as [string, Course[]][]) {
