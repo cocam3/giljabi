@@ -21,7 +21,7 @@ import {
 } from "@/lib/roadmap";
 import ChecklistSection from "./ChecklistSection";
 
-const actionClass = "inline-flex min-h-11 items-center text-sm font-medium text-emerald-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2";
+const actionClass = "inline-flex min-h-11 items-center text-sm font-medium text-hsu-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2";
 
 type LoadResult =
   | { kind: "noProfile" }
@@ -162,7 +162,7 @@ export default function TermStatus() {
   return (
     <div className="mt-8 wrap-anywhere">
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 text-xl font-semibold text-emerald-950">
+        <p className="min-w-0 text-xl font-semibold text-hsu-950">
           {roadmap.name}
         </p>
         <p role="status" className="shrink-0 pt-1 text-sm text-slate-600">
@@ -180,7 +180,7 @@ export default function TermStatus() {
       <label className="mt-3 flex items-center gap-3 font-medium">
         학기
         <select
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-400 bg-white px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-400 bg-white px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800"
           value={checklist.term}
           onChange={(event) => setSelected(choices[event.target.selectedIndex])}
         >
@@ -192,14 +192,14 @@ export default function TermStatus() {
         </select>
       </label>
       {total === 0 ? (
-        <div className="mt-6 rounded-xl bg-slate-50 p-5 text-center">
+        <div className="mt-6 rounded-md bg-slate-50 p-5 text-center">
           <p>이 학기 계획이 없어요</p>
           <Link href={editUrl} className={actionClass}>
             로드맵에서 고치기
           </Link>
         </div>
       ) : (
-        <div className="mt-6 rounded-xl bg-emerald-50 p-5 text-emerald-950">
+        <div className="mt-6 rounded-md bg-hsu-50 p-5 text-hsu-950">
           <p className="text-lg font-semibold">
             {termProgressText(done, total)}
           </p>
@@ -208,9 +208,9 @@ export default function TermStatus() {
             aria-label={`${checklist.label} 완료 항목`}
             aria-valuenow={done}
             aria-valuemax={total}
-            className="mt-3 h-2 overflow-hidden rounded-full bg-emerald-100"
+            className="mt-3 h-2 overflow-hidden rounded-full bg-hsu-100"
           >
-            <div className="h-full bg-emerald-700" style={{ width: `${done / total * 100}%` }} />
+            <div className="h-full bg-hsu-700" style={{ width: `${done / total * 100}%` }} />
           </div>
           {groups.some((group) => group.key === "course") && (
             <p className="mt-3 text-sm">

@@ -57,35 +57,35 @@ export default function FindResult({ result, context, onEdit, courses, tracks }:
 
   return (
     <section aria-labelledby="find-result-heading" className="min-w-0 space-y-6">
-      {result.notices.length > 0 && <ul aria-label="추천 안내" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
+      {result.notices.length > 0 && <ul aria-label="추천 안내" className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
         {result.notices.map((notice, index) => <li key={index} className="whitespace-pre-wrap break-words">{notice}</li>)}
       </ul>}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="find-result-heading" className="text-2xl font-bold">추천 트랙 <span className="text-emerald-700">{result.recommendations.length}개</span></h2>
-        <button type="button" onClick={onEdit} className="min-h-11 rounded-lg px-3 py-2 text-sm font-semibold text-emerald-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">다시 입력하기</button>
+        <h2 id="find-result-heading" className="text-2xl font-bold">추천 트랙 <span className="text-hsu-700">{result.recommendations.length}개</span></h2>
+        <button type="button" onClick={onEdit} className="min-h-11 rounded-lg px-3 py-2 text-sm font-semibold text-hsu-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">다시 입력하기</button>
       </div>
-      {input && <div className="grid min-w-0 gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:p-6">
+      {input && <div className="grid min-w-0 gap-3 rounded-lg border border-hsu-200 bg-hsu-50 p-5 sm:p-6">
         <button type="button" onClick={() => void makeCombinedRoadmap()} disabled={!repository || !validation?.ok || !prefill?.roadmap.items.length || saving}
           aria-busy={saving} aria-describedby={error ? errorId : undefined}
-          className="min-h-12 rounded-xl bg-emerald-800 px-5 py-4 text-lg font-bold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">
+          className="min-h-12 rounded-md bg-hsu-800 px-5 py-4 text-lg font-bold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:cursor-not-allowed disabled:opacity-60">
           {saving ? "만드는 중…" : "추천 1·2위로 로드맵 만들기"}
         </button>
-        <ul aria-label="추천 1·2위 근거" className="min-w-0 space-y-1 text-sm text-emerald-950">
+        <ul aria-label="추천 1·2위 근거" className="min-w-0 space-y-1 text-sm text-hsu-950">
           {result.recommendations.slice(0, 2).map((recommendation, index) => <li key={recommendation.track_id} className="truncate">
             {index + 1}위 {recommendation.track_name}: {recommendation.reasons[0]?.text.split(/\r\n|[\r\n]/)[0]}
           </li>)}
         </ul>
-        {prefill && <p className="text-sm text-emerald-950">두 트랙의 권장 과목 {prefill.roadmap.items.length}개를 채운 뒤 졸업요건을 확인할 수 있어요.</p>}
+        {prefill && <p className="text-sm text-hsu-950">두 트랙의 권장 과목 {prefill.roadmap.items.length}개를 채운 뒤 졸업요건을 확인할 수 있어요.</p>}
         {prefill && prefill.skippedCount > 0 && <p role="status" className="text-sm text-amber-950">항목은 {MAX_ROADMAP_ITEMS}개까지 저장할 수 있어 {prefill.skippedCount}개는 넣지 않아요.</p>}
         {prefill && prefill.missingTrackIds.length > 0 && <p role="status" className="text-sm text-amber-950">교육과정 데이터가 없는 트랙의 과목은 채우지 못해요.</p>}
         {error && <p id={errorId} role="alert" className="whitespace-pre-wrap text-sm text-red-800">{error}</p>}
       </div>}
-      {result.extracted.length > 0 && <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      {result.extracted.length > 0 && <div className="rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
         <h3 className="font-semibold">공고에서 찾은 역량</h3>
         <ul className="mt-3 flex flex-wrap gap-2">
-          {result.extracted.map((item, index) => <li key={index} className="max-w-full rounded-xl bg-slate-100 px-3 py-2 text-sm">
+          {result.extracted.map((item, index) => <li key={index} className="max-w-full rounded-md bg-slate-100 px-3 py-2 text-sm">
             <details className="break-words">
-              <summary className="cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-emerald-700">{item.label}<span className="ml-2 text-xs text-slate-500">인용 보기</span></summary>
+              <summary className="cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-hsu-700">{item.label}<span className="ml-2 text-xs text-slate-500">인용 보기</span></summary>
               <blockquote className="mt-2 whitespace-pre-wrap text-slate-600">“{item.quote}”</blockquote>
             </details>
           </li>)}

@@ -23,8 +23,8 @@ export default function AppHeaderMenu() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const current = currentMenuHref(pathname);
   const accountCurrent = pathname === "/me" || pathname.startsWith("/me/");
-  const linkClass = "inline-flex min-h-11 items-center rounded-lg px-4 py-2 font-semibold text-brand hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
-  const currentClass = " underline decoration-2 underline-offset-8";
+  const linkClass = "relative inline-flex min-h-11 items-center px-3 py-2 text-[18px] font-extrabold text-ink hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  const currentClass = " !text-brand";
 
   useEffect(() => {
     if (!isOpen) return;
@@ -45,7 +45,7 @@ export default function AppHeaderMenu() {
         aria-expanded={isOpen}
         aria-controls="app-header-menu"
         onClick={() => setIsOpen((open) => !open)}
-        className="col-start-2 row-start-1 inline-flex min-h-11 items-center gap-2 rounded-lg border border-brand px-4 py-2 font-semibold text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:hidden"
+        className="col-start-2 row-start-1 inline-flex min-h-11 items-center gap-2 rounded-full border border-brand px-4 py-2 font-bold text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:hidden"
       >
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M3 5h14M3 10h14M3 15h14" />
@@ -55,7 +55,7 @@ export default function AppHeaderMenu() {
       <nav
         id="app-header-menu"
         aria-label="주요 메뉴"
-        className={`${isOpen ? "flex" : "hidden"} col-span-2 min-w-0 flex-col gap-2 border-t border-line pt-3 md:col-span-1 md:flex md:flex-row md:items-center md:gap-4 md:border-0 md:pt-0`}
+        className={`${isOpen ? "flex" : "hidden"} col-span-2 min-w-0 flex-col gap-2 border-t border-line pt-3 md:col-span-1 md:flex md:flex-row md:items-center md:gap-6 md:border-0 md:pt-0`}
       >
         {menus.map(({ href, label }) => (
           <Link
@@ -72,7 +72,7 @@ export default function AppHeaderMenu() {
           href="/me"
           aria-current={accountCurrent ? "page" : undefined}
           onClick={() => setIsOpen(false)}
-          className={`${linkClass} md:ml-auto ${accountCurrent ? currentClass : ""}`}
+          className={`inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:ml-auto ${accountCurrent ? "ring-2 ring-hsu-200" : ""}`}
         >
           {status === "loggedIn" ? "내 정보" : "로그인"}
         </Link>

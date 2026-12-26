@@ -30,7 +30,7 @@ export default function RequirementCard({ view, row, found, summary, roadmap, co
 }) {
   const reason = judgementReasonView(row, found, summary, roadmap, courses);
   return (
-    <li className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-4">
+    <li className="min-w-0 break-words rounded-md border border-slate-200 bg-white p-4">
       <h3 className="font-semibold">{view.title}</h3>
       <p className="mt-2">{view.requiredText}</p>
       {view.earnedText && <p>{view.earnedText}</p>}
@@ -49,7 +49,7 @@ export default function RequirementCard({ view, row, found, summary, roadmap, co
         />
       )}
       {found?.status === "risk" && (
-        <Link href={roadmapHref} className="inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+        <Link href={roadmapHref} className="inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">
           계획 다시 짜기
         </Link>
       )}

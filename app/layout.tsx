@@ -14,7 +14,11 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko">
-      <body className="min-h-dvh bg-page font-sans text-ink antialiased">
+      <head>
+        {/* 학교 스마트자기관리와 같은 나눔스퀘어(네이버 무료 글꼴, OFL). 못 불러오면 맑은 고딕으로 보인다 */}
+        <link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square.css" />
+      </head>
+      <body className="min-h-dvh break-keep bg-white font-sans text-ink antialiased">
         <a
           href="#main-content"
           className="sr-only rounded-lg bg-surface px-4 py-3 font-semibold text-brand focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:outline-2 focus:outline-offset-2 focus:outline-focus"
