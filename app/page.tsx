@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DemoStartButton from "@/components/DemoStartButton";
 
 const destinations = [
   {
@@ -21,6 +22,7 @@ const destinations = [
 export default function Home() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col justify-center px-6 py-16 sm:px-10 sm:py-24">
+      <DemoStartButton />
       <header className="mb-12 sm:mb-16">
         <h1 className="text-5xl font-bold tracking-tight text-emerald-900 sm:text-6xl">
           길잡이
