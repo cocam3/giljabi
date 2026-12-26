@@ -364,7 +364,7 @@ describe("creditTableRows", () => {
     expect(creditTableRows(summary.track1)?.[0])
       .toEqual({ label: "전공기초(전기)", completed: 3, withPlanned: 3 });
     expect(creditTableRows(summary.track2!)?.[1])
-      .toEqual({ label: "전공필수(전필)", completed: 3, withPlanned: 3 });
+      .toEqual({ label: "전공필수(전필)", completed: 0, withPlanned: 0 });
   });
 });
 
@@ -398,6 +398,56 @@ describe("creditNotices", () => {
     const summary = summarizeCredits(base, courses);
 
     expect(creditNotices(summary, base).shared).toEqual(["가짜 과목 이름"]);
+    expect(creditNotices(summary, base).sharedMessage).toBe("두 트랙에 모두 있는 과목 1개는 한 트랙에만 셌어요 (1트랙 1개 · 2트랙 0개). 두 트랙 사이 중복 인정 규정 데이터는 아직 없어요.");
+  });
+
+  it("공유 과목의 학점을 센 트랙별 개수를 안내하고 중복 항목은 빼고 센다", () => {
+    const first = base.items[0];
+    if (first.kind !== "course") throw new Error("가짜 교과 항목 필요");
+    const plan: Roadmap = { ...base, items: [
+      first,
+      { ...first, id: "FAKE-T2-I", courseCode: "FAKE-C2", courseName: "가짜 둘째 과목", countsFor: "track2" },
+      { ...first, id: "FAKE-DUPLICATE", term: "2-1", countsFor: "track2" },
+    ] };
+    const summary = summarizeCredits(plan, [
+      ...courses,
+      ...courses.map((course) => ({ ...course, course_code: "FAKE-C2", course_name: "가짜 둘째 과목" })),
+    ]);
+
+    expect(creditNotices(summary, plan)).toMatchObject({
+      shared: ["가짜 과목 이름", "가짜 둘째 과목"],
+      sharedMessage: "두 트랙에 모두 있는 과목 2개는 한 트랙에만 셌어요 (1트랙 1개 · 2트랙 1개). 두 트랙 사이 중복 인정 규정 데이터는 아직 없어요.",
+    });
+  });
+
+  it("공유 과목이 모두 2트랙에 들어가면 1트랙 0개와 2트랙 개수를 안내한다", () => {
+    const plan: Roadmap = { ...base, items: base.items.map((item) => item.kind === "course" ? { ...item, countsFor: "track2" } : item) };
+    const summary = summarizeCredits(plan, courses);
+
+    expect(creditNotices(summary, plan).sharedMessage).toBe("두 트랙에 모두 있는 과목 1개는 한 트랙에만 셌어요 (1트랙 0개 · 2트랙 1개). 두 트랙 사이 중복 인정 규정 데이터는 아직 없어요.");
+  });
+
+  it("졸업 판정 코드를 바꾸지 않아도 선택한 트랙의 표와 전공 판정에 반영된다", () => {
+    const trackRequirements = [req("t1-major", "전공", "FAKE-T1"), req("t2-major", "전공", "FAKE-T2")];
+    const rules: RuleData = { tracks, courses, requirements: trackRequirements, micro_degrees: [], competencies: [] };
+    const judge = (plan: Roadmap) => {
+      const result = judgeGraduation({ roadmap: plan, rules, admissionYear: 2000 });
+      const judgement = toCheckJudgement(result);
+      return {
+        result,
+        cards: trackRequirements.map((row) => requirementCardView(row as CreditRequirement, tracks, judgement)),
+      };
+    };
+    const before = judge(base);
+    const after = judge({ ...base, items: base.items.map((item) => item.kind === "course" ? { ...item, countsFor: "track2" } : item) });
+
+    expect(before.cards.map((card) => card.statusText)).toEqual(["충족", "부족"]);
+    expect(after.cards.map((card) => card.statusText)).toEqual(["부족", "충족"]);
+    expect(after.cards.map((card) => card.earnedText)).toEqual(["완료 0학점 / 계획 포함 0학점", "완료 3학점 / 계획 포함 3학점"]);
+    expect(creditTableRows(after.result.credits.track1)?.[0]).toEqual({ label: "전공기초(전기)", completed: 0, withPlanned: 0 });
+    expect(creditTableRows(after.result.credits.track2!)?.[1]).toEqual({ label: "전공필수(전필)", completed: 3, withPlanned: 3 });
+    expect(after.result.credits.total).toEqual(before.result.credits.total);
+    expect(after.result.progress).toEqual(before.result.progress);
   });
 
   it("로드맵에 없는 과목은 과목 코드로 표시한다", () => {
@@ -424,7 +474,7 @@ describe("creditNotices", () => {
     const summary = summarizeCredits(base, courses);
     const noNotices = { ...summary, sharedCourses: [], needsCheck: [], dataIssues: [] };
 
-    expect(creditNotices(noNotices, base)).toEqual({ shared: [], needsCheck: [], dataIssues: [] });
+    expect(creditNotices(noNotices, base)).toEqual({ shared: [], sharedMessage: null, needsCheck: [], dataIssues: [] });
   });
 });
 
