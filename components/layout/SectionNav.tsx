@@ -8,7 +8,8 @@ import { currentLinkHref, sectionFor } from "./sections";
 export default function SectionNav() {
   const pathname = usePathname();
   const section = sectionFor(pathname);
-  if (!section) return null;
+  // 메뉴가 하나뿐인 구역은 띠를 두지 않는다 (휴대폰 첫 화면을 아끼려고)
+  if (!section || section.links.length < 2) return null;
   const current = currentLinkHref(section, pathname);
   return (
     <nav aria-label={`${section.label} 메뉴`} className="bg-brand">

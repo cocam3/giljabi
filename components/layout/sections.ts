@@ -8,7 +8,7 @@ export const SECTIONS: Section[] = [
     links: [
       { href: "/find", label: "트랙 추천", match: ["/find"] },
       { href: "/roadmaps", label: "다른 학생 로드맵", match: ["/roadmaps"] },
-      { href: "/tracks/bigdata", label: "트랙 정보", match: ["/tracks"] },
+      { href: "/tracks", label: "트랙 정보", match: ["/tracks"] },
     ],
   },
   {

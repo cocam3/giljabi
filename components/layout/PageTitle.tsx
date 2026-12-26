@@ -15,13 +15,13 @@ export default function PageTitle({ title, crumbs, description, as = "h1", child
   const Heading = as;
   return (
     <div className="bg-[#f3f4f8]">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-10">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-4 sm:flex-row sm:items-end sm:justify-between sm:gap-3 sm:px-8 sm:py-9">
         <div className="min-w-0">
-          <Heading className="text-[26px] font-extrabold tracking-tight text-ink sm:text-[32px]">{title}</Heading>
-          {description && <p className="mt-2 max-w-2xl leading-relaxed text-ink-muted">{description}</p>}
+          <Heading className="text-xl font-extrabold tracking-tight text-ink sm:text-[32px]">{title}</Heading>
+          {description && <p className="mt-2 hidden max-w-2xl leading-relaxed text-ink-muted sm:block">{description}</p>}
           {children}
         </div>
-        <nav aria-label="현재 위치" className="shrink-0 text-sm text-ink-muted">
+        <nav aria-label="현재 위치" className="hidden shrink-0 text-sm text-ink-muted sm:block">
           <ol className="flex flex-wrap items-center gap-1.5">
             <li>
               <Link href="/" className="inline-flex items-center hover:text-brand" aria-label="홈">

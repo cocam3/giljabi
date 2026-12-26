@@ -26,7 +26,7 @@ const steps = [
     icon: <><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></>,
   },
   {
-    href: "/tracks/bigdata",
+    href: "/tracks",
     title: "트랙 정보",
     description: "트랙별 과목·이수 체계",
     icon: <><path d="M4 6h16M4 12h16M4 18h10" /></>,

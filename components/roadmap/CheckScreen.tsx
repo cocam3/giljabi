@@ -208,17 +208,20 @@ export default function CheckScreen({
   return (
     <div className="space-y-6">
       <LocalDemoDataBanner roadmapId={roadmapId} />
-      <Link
-        href={`/plan/${roadmap.id}`}
-        className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line px-4 text-sm font-bold text-ink hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"
-      >
-        ← 로드맵 편집으로
-      </Link>
-      <div>
-        <p className="text-sm font-bold text-brand">{roadmap.name}</p>
-        <h1 className="mt-1 text-2xl font-extrabold text-ink">졸업요건·달성률</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm font-bold text-brand">{roadmap.name}</p>
+          <h1 className="mt-1 text-2xl font-extrabold text-ink">졸업요건·달성률</h1>
+        </div>
+        <Link
+          href={`/plan/${roadmap.id}`}
+          className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line px-4 text-sm font-bold text-ink hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"
+        >
+          ← 로드맵 편집으로
+        </Link>
       </div>
-      <ProgressBars total={summary.total} progress={evaluation.progress} />
+      {/* 입학년도가 있으면 아래 요건 카드가 같은 숫자를 보여 주므로, 위 요약은 기본 정보가 없을 때만 둔다 (12/26 사용성 테스트: 전공 카드가 첫 화면 밖으로 밀림) */}
+      {!profile && <ProgressBars total={summary.total} progress={evaluation.progress} />}
       {rulesMissing ? (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
           아직 학교 데이터가 없어요. 데이터가 들어오면 졸업요건과 이수구분별 학점을 보여 줘요.

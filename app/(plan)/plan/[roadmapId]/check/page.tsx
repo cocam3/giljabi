@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { loadPlanRules } from "@/app/(plan)/loadPlanRules";
-import PageTitle from "@/components/layout/PageTitle";
 import CheckScreen from "@/components/roadmap/CheckScreen";
 
 export default function CheckPage({ params }: { params: Promise<{ roadmapId: string }> }) {
@@ -17,8 +16,7 @@ async function CheckContent({ params }: { params: Promise<{ roadmapId: string }>
 
   return (
     <main>
-      <PageTitle as="p" title="졸업요건 확인" crumbs={[{ label: "짜다", href: "/plan" }, { label: "로드맵 편집", href: `/plan/${encodeURIComponent(roadmapId)}` }, { label: "졸업요건" }]} />
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-8 sm:py-8">
       <CheckScreen
         roadmapId={roadmapId}
         courses={rules.ok ? rules.data.courses : []}

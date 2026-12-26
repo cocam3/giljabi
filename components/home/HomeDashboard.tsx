@@ -8,7 +8,7 @@ import { termLabel, type Profile, type Roadmap, type TermKey } from "@/lib/roadm
 import { useRoadmapRepository } from "@/components/roadmap/useRoadmapRepository";
 import { isDemoRoadmapId, readDemoProfile } from "@/components/roadmap/demoRoadmap";
 
-type Loaded = { roadmap: Roadmap | null; profile: Profile | null; count: number };
+type Loaded = { roadmap: Roadmap | null; profile: Profile | null; count: number; isPrimary?: boolean };
 
 export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
   const repository = useRoadmapRepository();
@@ -24,12 +24,13 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
           repository.getPrimaryRoadmapId(),
           repository.getProfile(),
         ]);
-        const roadmap = list.find((item) => item.id === primaryId) ?? list[0] ?? null;
+        const primary = list.find((item) => item.id === primaryId) ?? null;
+        const roadmap = primary ?? list[0] ?? null;
         // 예시 로드맵은 예시 기본 정보로 판정한다. 학생 자신의 기본 정보는 건드리지 않는다.
         const usedProfile = roadmap && isDemoRoadmapId(roadmap.id) ? readDemoProfile() ?? profile : profile;
-        if (active) setLoaded({ roadmap, profile: usedProfile, count: list.length });
+        if (active) setLoaded({ roadmap, profile: usedProfile, count: list.length, isPrimary: primary !== null });
       } catch {
-        if (active) setLoaded({ roadmap: null, profile: null, count: 0 });
+        if (active) setLoaded({ roadmap: null, profile: null, count: 0, isPrimary: false });
       }
     })();
     return () => { active = false; };
@@ -43,7 +44,7 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
   if (!loaded) {
     return <div aria-hidden="true" className="mt-8 mt-12 h-40 animate-pulse rounded-lg border border-line bg-surface" />;
   }
-  if (!loaded.roadmap) return <EmptyDashboard />;
+  if (!loaded.roadmap) return <EmptyDashboard hasProfile={loaded.profile !== null} />;
 
   const { roadmap, profile } = loaded;
   const trackName = (id: string | null) => (id ? rules?.tracks.find((track) => track.track_id === id)?.name ?? id : null);
@@ -61,12 +62,19 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="dashboard-title" className="flex items-center gap-2 text-[22px] font-extrabold text-ink"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>내 진로로드맵 한눈에 보기</h2>
-          <p className="mt-1 text-sm text-ink-muted">대표 로드맵 「{roadmap.name}」 기준이에요.</p>
+          <p className="mt-1 text-sm text-ink-muted">{loaded.isPrimary ? "대표" : "가장 최근"} 로드맵 「{roadmap.name}」 기준이에요.</p>
         </div>
         <Link href={`/plan/${encodeURIComponent(roadmap.id)}`} className="inline-flex min-h-11 items-center rounded-md bg-brand px-5 font-bold text-white hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
           로드맵 이어서 짜기
         </Link>
       </div>
+
+      {!profile && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-hsu-200 bg-brand-soft p-4">
+          <p className="text-sm text-ink"><strong className="font-extrabold">입학년도와 지금 학기</strong>를 넣으면 졸업학점·졸업요건·이번 학기 할 일을 보여 줘요.</p>
+          <Link href="/me" className="inline-flex min-h-11 items-center rounded-md bg-brand px-4 text-sm font-bold text-white hover:bg-hsu-900">기본 정보 넣기</Link>
+        </div>
+      )}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="rounded-lg border border-line bg-surface p-5 sm:p-6">
@@ -200,15 +208,32 @@ function Legend() {
   );
 }
 
-function EmptyDashboard() {
+function EmptyDashboard({ hasProfile }: { hasProfile: boolean }) {
+  const steps = [
+    { n: 1, title: "기본 정보 넣기", desc: "입학년도와 지금 학년·학기", href: "/me", done: hasProfile },
+    { n: 2, title: "로드맵 만들기", desc: "관심 있는 1트랙(·2트랙)을 골라요", href: "/plan", done: false },
+    { n: 3, title: "졸업요건 확인", desc: "무엇이 얼마나 남았는지 봐요", href: "/plan", done: false },
+  ];
+  const next = steps.find((step) => !step.done) ?? steps[0];
   return (
-    <section className="mt-12 rounded-lg border border-dashed border-hsu-300 bg-brand-soft p-6 sm:p-8">
-      <h2 className="text-xl font-bold text-brand-strong">아직 만든 로드맵이 없어요</h2>
-      <p className="mt-2 text-ink-muted">희망 직무로 트랙을 추천받거나, 트랙을 골라 바로 로드맵을 만들 수 있어요.</p>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Link href="/plan" className="inline-flex min-h-11 items-center rounded-md bg-brand px-5 font-bold text-white hover:bg-brand-strong">새 로드맵 만들기</Link>
-        <Link href="/roadmaps" className="inline-flex min-h-11 items-center rounded-md border border-line bg-white px-5 font-bold text-ink hover:border-brand hover:text-brand">다른 학생 로드맵 보기</Link>
-      </div>
+    <section aria-labelledby="start-title" className="mt-12 rounded-lg border border-line border-t-2 border-t-brand bg-white p-5 sm:p-8">
+      <h2 id="start-title" className="text-xl font-extrabold text-ink">처음이라면 이 순서로 해 보세요</h2>
+      <ol className="mt-5 grid gap-3 sm:grid-cols-3">
+        {steps.map((step) => (
+          <li key={step.n}>
+            <Link href={step.href} className={`flex h-full items-start gap-3 rounded-md border p-4 hover:border-brand ${step.n === next.n ? "border-brand bg-brand-soft" : "border-line"}`}>
+              <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold ${step.done ? "bg-brand text-white" : step.n === next.n ? "bg-brand text-white" : "bg-slate-100 text-ink-muted"}`}>{step.done ? "✓" : step.n}</span>
+              <span>
+                <span className="block font-extrabold text-ink">{step.title}{step.done && <span className="sr-only"> (완료)</span>}</span>
+                <span className="mt-0.5 block text-sm text-ink-muted">{step.desc}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+      <Link href={next.href} className="mt-5 inline-flex min-h-11 items-center rounded-md bg-brand px-5 font-bold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
+        {next.n}단계: {next.title} →
+      </Link>
     </section>
   );
 }
