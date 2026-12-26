@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAccountStatus } from "@/components/account/useAccountStatus";
 import { useRoadmapRepository } from "@/components/roadmap/useRoadmapRepository";
+import { isDemoRoadmapId, readDemoProfile } from "@/components/roadmap/demoRoadmap";
 import {
   currentTermKey,
   RoadmapStorageError,
@@ -31,9 +32,10 @@ type LoadResult =
 
 async function loadPrimary(repository: RoadmapRepository): Promise<LoadResult> {
   try {
-    const profile = await repository.getProfile();
-    if (!profile) return { kind: "noProfile" };
     const id = await repository.getPrimaryRoadmapId();
+    const demoProfile = id && isDemoRoadmapId(id) ? readDemoProfile() : null;
+    const profile = demoProfile ?? await repository.getProfile();
+    if (!profile) return { kind: "noProfile" };
     const roadmap = id ? await repository.getRoadmap(id) : null;
     if (!roadmap) return { kind: "noRoadmap" };
     return { kind: "ready", profile, roadmap };
