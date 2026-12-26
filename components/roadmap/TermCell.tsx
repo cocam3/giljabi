@@ -27,15 +27,15 @@ export default function TermCell({ term, roadmap, profile, credits, targetTerms,
   const activeData = active?.data.current;
   const destinationTerm = overData?.kind === "term" ? overData.term : overData?.kind === "item" ? overData.term : undefined;
   const destination = (activeData?.kind === "item" || activeData?.kind === "new") && destinationTerm === term;
-  return <section ref={setNodeRef} aria-labelledby={`term-${term}`} className={`min-w-0 rounded-xl border bg-slate-50 p-3 ${isOver || destination ? "border-emerald-600 ring-2 ring-emerald-600" : "border-slate-200"}`}>
+  return <section ref={setNodeRef} aria-labelledby={`term-${term}`} className={`min-w-0 rounded-md border border-t-[3px] p-3 ${isOver || destination ? "border-hsu-600 bg-page ring-2 ring-hsu-600" : status === "current" ? "border-line border-t-brand bg-brand-soft" : "border-line border-t-slate-300 bg-page"}`}>
     <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-      <div><h3 id={`term-${term}`} className="font-semibold">{termLabel(term)}</h3><div className="flex flex-wrap items-center gap-x-2">{status && <p className="text-xs text-slate-600">{status === "past" ? "지난 학기" : status === "current" ? "이번 학기" : "앞으로"}</p>}{seasonalHidden && <p className="text-xs text-amber-800">계절학기 항목</p>}</div></div>
-      <div className="flex shrink-0 items-center gap-2"><p className="text-xs text-slate-700">{pair.withPlanned}학점 (완료 {pair.completed})</p><button type="button" aria-label={`${termLabel(term)}에 항목 추가`} onClick={(event) => onAdd(term, event.currentTarget)} className="rounded border border-emerald-800 px-2 py-1 text-xs font-semibold text-emerald-900">＋ 추가</button></div>
+      <div><h3 id={`term-${term}`} className="font-extrabold text-ink">{termLabel(term)}</h3><div className="flex flex-wrap items-center gap-x-2">{status && <p className={status === "current" ? "rounded-sm bg-brand px-1.5 py-0.5 text-[11px] font-bold text-white" : "text-xs text-ink-muted"}>{status === "past" ? "지난 학기" : status === "current" ? "이번 학기" : "앞으로"}</p>}{seasonalHidden && <p className="text-xs text-amber-800">계절학기 항목</p>}</div></div>
+      <div className="flex shrink-0 items-center gap-2"><p className="text-xs text-slate-700">{pair.withPlanned}학점 (완료 {pair.completed})</p><button type="button" aria-label={`${termLabel(term)}에 항목 추가`} onClick={(event) => onAdd(term, event.currentTarget)} className="rounded-sm border border-brand bg-white px-2 py-1 text-xs font-bold text-brand hover:bg-brand hover:text-white">＋ 추가</button></div>
     </div>
     {goalEditable && <TermGoalInput key={`${term}:${goal}`} term={term} value={goal} onSave={onGoal} />}
     <SortableContext items={termItems.map((item) => `item:${item.id}`)} strategy={verticalListSortingStrategy}>
     <div className="grid min-w-0 gap-2">
-      {termItems.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-center text-sm text-slate-500">여기로 끌어 놓으세요</p> : termItems.map((item) => {
+      {termItems.length === 0 ? <p className="rounded-md border border-dashed border-slate-300 bg-white p-4 text-center text-sm text-slate-500">여기로 끌어 놓으세요</p> : termItems.map((item) => {
         const credit = credits.items.find((entry) => entry.itemId === item.id);
         return <ItemCard key={item.id} item={item} status={status} credit={credit} rulesMissing={rulesMissing}
           needsCheck={!rulesMissing && credits.needsCheck.some((entry) => entry.itemId === item.id)} shared={!rulesMissing && credits.sharedCourses.some((entry) => entry.itemId === item.id)}

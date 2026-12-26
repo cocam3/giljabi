@@ -56,8 +56,8 @@ export default function ProfileForm({ repository }: { repository: LocalRoadmapRe
 
   const loadReport = repository.getLoadReport();
   return (
-    <section aria-labelledby="profile-heading">
-      <h2 id="profile-heading" className="text-xl font-semibold">학기 정보</h2>
+    <section aria-labelledby="profile-heading" className="rounded-md border border-line border-t-2 border-t-brand p-5 sm:p-6">
+      <h2 id="profile-heading" className="flex items-center gap-2 text-xl font-extrabold text-ink"><span aria-hidden="true" className="h-5 w-1 bg-brand" />학기 정보</h2>
       {(loadReport.recovered || loadReport.storageUnavailable) && (
         <p className="mt-2 text-sm text-amber-800">
           {loadReport.recovered && "저장된 정보 일부를 읽지 못했어요"}
@@ -95,10 +95,10 @@ export default function ProfileForm({ repository }: { repository: LocalRoadmapRe
           {errors.currentSemester && <p className="mt-1 text-sm text-red-700">{errors.currentSemester}</p>}
         </fieldset>
         <div className="flex flex-wrap items-center gap-4">
-          <button type="submit" className="min-h-12 rounded-lg bg-emerald-800 px-6 font-semibold text-white hover:bg-emerald-900">저장</button>
+          <button type="submit" className="min-h-12 rounded-lg bg-hsu-800 px-6 font-semibold text-white hover:bg-hsu-900">저장</button>
           {message && <p role="status" className="text-sm text-slate-700">{message}</p>}
         </div>
-        {message === "이 기기에 저장했어요" && roadmapCount === 0 && <p className="text-sm"><span>다음: </span><Link href="/plan" className="font-medium text-emerald-800 underline underline-offset-4">새 로드맵 만들기</Link></p>}
+        {message === "이 기기에 저장했어요" && roadmapCount === 0 && <p className="text-sm"><span>다음: </span><Link href="/plan" className="font-medium text-hsu-800 underline underline-offset-4">새 로드맵 만들기</Link></p>}
         <p className="text-xs text-slate-500">학번·이름·연락처는 받지 않아요.</p>
       </form>
       </>}

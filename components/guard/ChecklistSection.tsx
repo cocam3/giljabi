@@ -23,10 +23,10 @@ export default function ChecklistSection({ group, status, onToggle }: Props) {
 
   return (
     <section className="mt-7">
-      <h2 className="text-lg font-semibold text-emerald-950">
+      <h2 className="text-lg font-semibold text-hsu-950">
         {group.label} {group.items.length}개
       </h2>
-      <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200">
+      <ul className="mt-2 divide-y divide-slate-200 rounded-md border border-slate-200">
         {group.items.map((item) => {
           const disabled = !canToggleCompleted(item, status);
           const description = detail(item);
@@ -35,7 +35,7 @@ export default function ChecklistSection({ group, status, onToggle }: Props) {
               <label className="flex min-h-11 cursor-pointer items-center gap-3 px-4 py-3 has-disabled:cursor-default has-disabled:text-slate-600">
                 <input
                   type="checkbox"
-                  className="size-5 shrink-0 accent-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+                  className="size-5 shrink-0 accent-hsu-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800"
                   checked={item.completed}
                   disabled={disabled}
                   onChange={(event) => onToggle(item.id, event.target.checked)}

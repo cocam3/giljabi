@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { loadPlanRules } from "@/app/(plan)/loadPlanRules";
+import PageTitle from "@/components/layout/PageTitle";
 import TrackDetail from "@/components/tracks/TrackDetail";
 import { devDataNotice } from "@/lib/data";
 
@@ -24,11 +25,12 @@ async function TrackContent({ params }: { params: Promise<{ trackId: string }> }
       <main className="mx-auto max-w-6xl px-6 py-16">
         {rules.isFake && <p role="note" className="mb-6 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{devDataNotice}</p>}
         <p>트랙을 찾을 수 없어요</p>
-        <Link href="/find" className="mt-4 inline-flex min-h-11 items-center rounded text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-4">트랙 찾기</Link>
+        <Link href="/find" className="mt-4 inline-flex min-h-11 items-center rounded text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-4">트랙 찾기</Link>
       </main>
     );
   }
   return <>
+    <PageTitle as="p" title="트랙 정보" crumbs={[{ label: "찾다", href: "/find" }, { label: "트랙 정보" }, { label: track.name }]} />
     {rules.isFake && <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-10"><p role="note" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{devDataNotice}</p></div>}
     <TrackDetail track={track} competencies={rules.data.competencies} courses={rules.data.courses} />
   </>;

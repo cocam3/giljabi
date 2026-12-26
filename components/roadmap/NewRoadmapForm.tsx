@@ -38,7 +38,7 @@ export default function NewRoadmapForm({ tracks, rulesMissing }: { tracks: Track
 
   const activeTracks = tracks.filter((track) => track.status === "운영");
   return (
-    <form onSubmit={submit} className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5">
+    <form onSubmit={submit} className="grid gap-4 rounded-md border border-slate-200 bg-white p-5">
       <h2 className="text-lg font-semibold">새 로드맵</h2>
       <label className="grid gap-1 text-sm font-medium">이름
         <input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} className="rounded-md border px-3 py-2" />
@@ -63,7 +63,7 @@ export default function NewRoadmapForm({ tracks, rulesMissing }: { tracks: Track
         {errors.career && <span className="text-red-700">{errors.career}</span>}
       </label>
       {saveError && <p role="alert" className="text-sm text-red-700">{saveError}</p>}
-      <button disabled={!repository || saving} className="rounded-md bg-emerald-800 px-4 py-2 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 disabled:opacity-50">{saving ? "저장 중…" : "로드맵 만들기"}</button>
+      <button disabled={!repository || saving} className="rounded-md bg-hsu-800 px-4 py-2 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:opacity-50">{saving ? "저장 중…" : "로드맵 만들기"}</button>
     </form>
   );
 }
