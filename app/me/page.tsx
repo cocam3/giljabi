@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import ProfileClient from "./ProfileClient";
 
 export const metadata: Metadata = { title: "기본 정보 — 길잡이" };

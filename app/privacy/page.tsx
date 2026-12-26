@@ -12,7 +12,7 @@ const savedItems = [
   ["로드맵 목록 (이름, 1·2트랙, 희망 진로, 대표 여부)", "이 기기", "계정", "트랙·희망 진로만"],
   ["로드맵 항목 (학기, 종류, 과목 코드 또는 이름, 학점, 완료 여부, 메모)", "이 기기", "계정", "학기·종류·이름만"],
   ["졸업 후 5년 계획 글", "이 기기", "계정", "아니요 (항상)"],
-  ["학기 목표 한 줄", "이 기기", "계정", "아니요 (항상)"],
+  ["학기 목표 한 줄", "이 기기", "저장 안 함 (로그인하면 칸이 숨겨져요)", "아니요 (항상)"],
   ["비학점 요건 체크", "이 기기", "계정", "아니요"],
   ["가져온 수", "—", "서버 집계", "숫자만"],
 ] as const;
@@ -23,8 +23,7 @@ export default function PrivacyPage() {
 
   return (
     <main className="mx-auto min-h-dvh max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
-      <Link href="/" className={`text-sm ${linkClass}`}>← 홈으로</Link>
-      <header className="mt-8">
+      <header>
         <p className="text-sm font-medium text-emerald-800">길잡이 · 초안</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-emerald-950">개인정보처리방침</h1>
         <p className="mt-3 leading-relaxed text-slate-600">무엇을 어디에 저장하고, 무엇을 저장하지 않는지 안내해요.</p>
@@ -40,7 +39,7 @@ export default function PrivacyPage() {
 
         <section aria-labelledby="local-heading" className="space-y-3">
           <h2 id="local-heading" className={headingClass}>2. 로그인하지 않으면</h2>
-          <p>입력한 기본 정보, 로드맵, 졸업 후 5년 계획, 비학점 요건 체크는 이 기기의 브라우저 저장소(localStorage)에만 저장해요. 이 내용을 서버나 외부로 보내 저장하지 않아요.</p>
+          <p>입력한 기본 정보, 로드맵, 졸업 후 5년 계획, 학기 목표, 비학점 요건 체크는 이 기기의 브라우저 저장소(localStorage)에만 저장해요. 이 내용을 서버나 외부로 보내 저장하지 않아요.</p>
           <p>공개 로드맵을 가져간 수와 신고는 서버로 보내요. 사용 기록은 아래 7번에서 안내해요.</p>
         </section>
 
@@ -86,7 +85,7 @@ export default function PrivacyPage() {
         <section aria-labelledby="ai-heading" className="space-y-3">
           <h2 id="ai-heading" className={headingClass}>5. 찾다에서 AI를 쓸 때</h2>
           {/* 원본: AGENTS.md 4-2, docs/tasks/T-009-ai-find.md (가리기·부록 A). 유료 등급으로 바꾸면 세 번째 줄을 고쳐 주세요. */}
-          <p>찾다에 입력한 희망 직무나 채용공고 글은 트랙 추천을 만들 때만 Google Gemini로 보내요. 길잡이는 채용공고 글을 저장하지 않아요. 추천에서 로드맵을 만들면 입력한 직무만 그 로드맵의 희망 진로로 들어가요.</p>
+          <p>찾다에 입력한 희망 직무·관심 분야나 채용공고 글은 트랙 추천을 만들 때만 Google Gemini로 보내요. 길잡이는 채용공고 글을 저장하지 않아요. 추천에서 로드맵을 만들면 입력한 직무만 그 로드맵의 희망 진로로 들어가요.</p>
           <p>학번, 이름, 이메일, 전화번호는 AI에 보내지 않아요. 보내기 전에 글 안의 연락처 같은 개인정보 모양은 가려요.</p>
           <p>지금은 Gemini 무료 등급을 써서, Google이 입력을 자기 서비스 개선에 쓸 수 있어요. 개인정보는 넣지 말아 주세요.</p>
         </section>
@@ -109,7 +108,7 @@ export default function PrivacyPage() {
           <p>보관 기간: (정하는 중)</p>
           <p>로그인하지 않고 저장한 정보는 <Link href="/me" className={linkClass}>기본 정보·계정</Link> 화면의 “이 기기에 저장된 내 정보 모두 지우기” 버튼으로 지울 수 있어요.</p>
           {/* 임솔: 로그인 계정 삭제 방법을 결정한 뒤 채워 주세요. */}
-          <p>로그인 계정 삭제 방법: (정하는 중)</p>
+          <p>계정에 저장한 데이터는 같은 화면의 “내 계정 데이터 모두 지우기” 버튼으로 지울 수 있어요. 로그인 계정 자체를 없애는 방법: (정하는 중)</p>
         </section>
 
         <section aria-labelledby="revision-heading" className="space-y-3">
