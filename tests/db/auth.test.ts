@@ -11,6 +11,7 @@ import { GET as callback } from "@/app/api/auth/callback/route";
 import { POST as logout } from "@/app/api/auth/logout/route";
 import { GET as me } from "@/app/api/auth/me/route";
 import { proxy, config } from "@/proxy";
+import * as rules from "@/lib/data";
 // 설치된 Next.js의 테스트 API는 아직 Middleware 이름으로 내보낸다.
 import { unstable_doesMiddlewareMatch as doesProxyMatch } from "next/experimental/testing/server";
 
@@ -219,6 +220,20 @@ describe("SSR 쿠키와 캐시 방지", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(response.headers.get("Expires")).toBe("0");
     expect(response.headers.get("location")).toBeNull();
+  });
+  test("실제 트랙만 200이고, 없는 트랙은 스트리밍 전 404다", async () => {
+    const data = await rules.loadRules("tests/fixtures/rules", { fileSuffix: ".fake.csv" });
+    vi.spyOn(rules, "loadRulesWithDevFallback").mockResolvedValue({ data, isFake: true });
+    const first = encodeURIComponent(data.tracks[0].track_id);
+    for (const [path, status] of [[first, 200], ["없는값", 404], ["missing.svg", 404]] as const) {
+      const url = new URL(`/tracks/${path}`, "http://localhost:3000");
+      expect(doesProxyMatch({ config, nextConfig: {}, url: url.href })).toBe(true);
+      const response = await proxy(new NextRequest(url));
+      expect(response.status).toBe(status);
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        status === 404 ? new URL("/tracks/errors/missing", url).href : null,
+      );
+    }
   });
   test.each(["/_next/static/chunk.js", "/_next/image?url=x", "/favicon.ico", "/image.png", "/font.woff2"])(
     "정적 파일 %s에서는 proxy를 실행하지 않는다", (url) => {
