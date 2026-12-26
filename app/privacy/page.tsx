@@ -18,14 +18,14 @@ const savedItems = [
 ] as const;
 
 export default function PrivacyPage() {
-  const headingClass = "text-xl font-semibold text-emerald-950";
-  const linkClass = "font-medium text-emerald-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700";
+  const headingClass = "text-xl font-semibold text-hsu-950";
+  const linkClass = "font-medium text-hsu-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700";
 
   return (
     <main className="mx-auto min-h-dvh max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
       <header>
-        <p className="text-sm font-medium text-emerald-800">길잡이 · 초안</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-emerald-950">개인정보처리방침</h1>
+        <p className="text-sm font-medium text-hsu-800">길잡이 · 초안</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-hsu-950">개인정보처리방침</h1>
         <p className="mt-3 leading-relaxed text-slate-600">무엇을 어디에 저장하고, 무엇을 저장하지 않는지 안내해요.</p>
       </header>
 
@@ -48,7 +48,7 @@ export default function PrivacyPage() {
           <p>계정에 저장하는 정보의 저장 위치는 Supabase예요. 저장 항목과 공개 범위는 다음과 같아요.</p>
           <table className="w-full table-fixed border-collapse text-left text-xs leading-6 sm:text-sm">
             <caption className="sr-only">로그인 여부에 따른 저장 위치와 공개 범위</caption>
-            <thead className="bg-emerald-50 text-emerald-950">
+            <thead className="bg-hsu-50 text-hsu-950">
               <tr>
                 <th scope="col" className="w-2/5 border border-slate-200 p-2 align-top sm:p-3">저장 항목</th>
                 <th scope="col" className="w-1/5 border border-slate-200 p-2 align-top sm:p-3">로그인 안 함</th>
