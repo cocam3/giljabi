@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import type { Course, MicroDegree, Requirement, RuleData, Track } from "@/lib/data/schemas";
 import { addItem, moveItem, removeItem, setCompleted, setCountsFor, setTermGoal, updateFiveYearPlan, updateItemMemo, updateRoadmapInfo, type FiveYearEntry, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
 import type { TermKey } from "@/lib/roadmap/terms";
-import { progressView, recommendedCourseItems } from "@/lib/roadmap";
+import { progressView } from "@/lib/roadmap";
+import { prefillRecommendedCourses } from "@/lib/roadmap/prefill";
 import { saveStatusLabel, type SavePlace, type SaveState } from "@/lib/roadmap";
 import { addItemAt, courseRowToItemInput, type CoursePanelRow, type NewItemDragData } from "@/lib/roadmap/panel";
 import { judgeGraduation, summarizeCredits } from "@/lib/rules";
@@ -13,7 +14,9 @@ import { termLabel, visibleTermsWithItems } from "@/lib/roadmap/view";
 import ProgressBars from "./ProgressBars";
 import TermGrid from "./TermGrid";
 import PrefillPrompt from "./PrefillPrompt";
-import { useRoadmapRepository } from "./useRoadmapRepository";
+import { useDemoRoadmapRepository } from "./useDemoRoadmapRepository";
+import LocalDemoDataBanner from "./LocalDemoDataBanner";
+import { isDemoRoadmapId } from "./demoRoadmap";
 import { useAccountStatus } from "@/components/account/useAccountStatus";
 import AddPanel from "./AddPanel";
 import FiveYearPlanTab from "./FiveYearPlanTab";
@@ -29,18 +32,20 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   requirements: Requirement[];
   rulesMissing: boolean;
 }) {
-  const repository = useRoadmapRepository();
+  const repository = useDemoRoadmapRepository(roadmapId);
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("saved");
+  const pendingSaves = useRef<{ revision: number; confirmed: Roadmap } | null>(null);
   // 로그인해서 계정 저장소를 쓰는 동안에만 "계정에 저장됨" 으로 보인다 (SCREENS 7장).
   const { status: accountStatus } = useAccountStatus();
-  const savePlace: SavePlace = accountStatus === "loggedIn" ? "account" : "device";
+  const savePlace: SavePlace = accountStatus === "loggedIn" && !isDemoRoadmapId(roadmapId) ? "account" : "device";
   const [loadMessages, setLoadMessages] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [undo, setUndo] = useState<{ roadmap: Roadmap; message: string } | null>(null);
   const [prefillDismissed, setPrefillDismissed] = useState(false);
+  const [prefillMessage, setPrefillMessage] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
   const [targetTerm, setTargetTerm] = useState<TermKey>("1-1");
   const [duplicateMessage, setDuplicateMessage] = useState<string | null>(null);
@@ -73,6 +78,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     if (!repository) return;
     const [found, savedProfile] = await Promise.all([repository.getRoadmap(roadmapId), repository.getProfile()]);
     setRoadmap(found);
+    setSaveState("saved");
     setProfile(savedProfile);
     if (savedProfile) setTargetTerm(`${savedProfile.currentYear}-${savedProfile.currentSemester}` as TermKey);
     const report = repository.getLoadReport();
@@ -80,7 +86,10 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     setLoaded(true);
   }, [repository, roadmapId]);
 
-  useEffect(() => { queueMicrotask(() => { void refresh(); }); }, [refresh]);
+  useEffect(() => {
+    queueMicrotask(() => { void refresh(); });
+    return () => { pendingSaves.current = null; };
+  }, [refresh]);
   useEffect(() => {
     if (!undo) return;
     const timer = window.setTimeout(() => setUndo(null), 5000);
@@ -110,12 +119,18 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     return {
       credits: result.credits,
       progress: progressView(result, admissionYear),
+      ratios: result.progress.graduationCredits,
+      items: result.progress.roadmapItems,
     };
   }, [roadmap, admissionYear, rulesMissing, courses, tracks, requirements, microDegrees]);
   const credits = evaluation?.credits;
 
   async function save(next: Roadmap, previous = roadmap, clearUndo = true): Promise<boolean> {
     if (!repository || !previous) return false;
+    // 저장소는 같은 로드맵을 요청 순서대로 쓴다. 마지막 응답만 완료·실패를 표시한다.
+    const batch = pendingSaves.current ??= { revision: 0, confirmed: previous };
+    const revision = ++batch.revision;
+    const isLatest = () => pendingSaves.current === batch && batch.revision === revision;
     if (clearUndo) setUndo(null);
     if (!visibleTermsWithItems(next.showSeasonal, next).includes(targetTerm)) {
       setTargetTerm(profile ? `${profile.currentYear}-${profile.currentSemester}` as TermKey : "1-1");
@@ -125,10 +140,15 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     setError("");
     try {
       await repository.saveRoadmap(next);
+      batch.confirmed = next;
+      if (!isLatest()) return true;
+      pendingSaves.current = null;
       setSaveState("saved");
       return true;
     } catch (cause) {
-      setRoadmap(previous);
+      if (!isLatest()) return false;
+      pendingSaves.current = null;
+      setRoadmap(batch.confirmed);
       setUndo(null);
       setSaveState("failed");
       setError(cause instanceof Error ? cause.message : "저장하지 못했어요.");
@@ -187,16 +207,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   }
 
   async function restore() {
-    if (!undo || !repository) return;
-    const previous = roadmap;
-    if (!visibleTermsWithItems(undo.roadmap.showSeasonal, undo.roadmap).includes(targetTerm)) {
-      setTargetTerm(profile ? `${profile.currentYear}-${profile.currentSemester}` as TermKey : "1-1");
-    }
-    setRoadmap(undo.roadmap);
-    setUndo(null);
-    setSaveState("saving");
-    try { await repository.saveRoadmap(undo.roadmap); setSaveState("saved"); }
-    catch (cause) { if (previous) setRoadmap(previous); setSaveState("failed"); setError(cause instanceof Error ? cause.message : "저장하지 못했어요."); }
+    if (undo) await save(undo.roadmap);
   }
 
   function addCourse(row: CoursePanelRow): Promise<boolean> {
@@ -271,13 +282,9 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
 
   async function fillCourses() {
     if (!roadmap || !repository) return;
-    let next = roadmap;
-    const inputs = recommendedCourseItems(courses, roadmap.track1Id, () => crypto.randomUUID());
-    for (const input of inputs) {
-      const result = addItem(next, input);
-      if (result.ok) next = result.roadmap;
-    }
-    await save(next, roadmap);
+    const result = prefillRecommendedCourses(updateRoadmapInfo(roadmap, {}), courses, () => crypto.randomUUID());
+    const saved = await save(result.roadmap, roadmap);
+    if (saved) setPrefillMessage(result.message);
   }
 
   function changeView(nextView: "terms" | "fiveYear") {
@@ -306,34 +313,39 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   }
 
   if (!loaded) return <p className="py-10 text-sm text-slate-600">로드맵을 불러오는 중…</p>;
-  if (!roadmap) return <section className="rounded-xl border border-slate-200 p-6"><p className="font-semibold">로드맵을 찾을 수 없어요</p><Link href="/plan" className="mt-3 inline-block text-emerald-800 underline">내 로드맵 목록으로</Link></section>;
+  if (!roadmap) return <section className="rounded-md border border-slate-200 p-6"><p className="font-semibold">로드맵을 찾을 수 없어요</p><Link href="/plan" className="mt-3 inline-block text-hsu-800 underline">내 로드맵 목록으로</Link></section>;
 
   const track1 = tracks.find((track) => track.track_id === roadmap.track1Id);
   const track2 = roadmap.track2Id ? tracks.find((track) => track.track_id === roadmap.track2Id) : null;
-  const hasTrackCourses = courses.some((course) => course.track_id === roadmap.track1Id);
+  const hasTrackCourses = courses.some((course) => course.track_id === roadmap.track1Id || course.track_id === roadmap.track2Id);
   return <div className="grid min-w-0 gap-5">
+    <LocalDemoDataBanner roadmapId={roadmapId} />
     {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요</p>}
     {loadMessages.map((message) => <p key={message} className="text-sm text-amber-800">{message}</p>)}
-    {profile === null && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">입학년도와 지금 학기를 입력하면 지난 학기 완료 체크를 할 수 있어요 <Link href="/me" className="font-semibold text-emerald-800 underline">기본 정보 입력</Link></p>}
-    <header className="grid min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-start">
-      <div className="min-w-0"><h1 className="break-words text-2xl font-bold">{roadmap.name}</h1><p className="mt-2 break-words text-sm text-slate-700">1트랙: {track1 ? <Link href={`/tracks/${track1.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track1.name}</Link> : `${roadmap.track1Id} · 트랙 데이터 없음`}</p><p className="break-words text-sm text-slate-700">2트랙: {roadmap.track2Id && track2 ? <Link href={`/tracks/${track2.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track2.name}</Link> : roadmap.track2Id ? `${roadmap.track2Id} · 트랙 데이터 없음` : "아직 미정"}</p>{roadmap.career && <p className="break-words text-sm text-slate-700">희망 진로: {roadmap.career}</p>}</div>
+    {profile === null && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">입학년도와 지금 학기를 입력하면 지난 학기 완료 체크를 할 수 있어요 <Link href="/me" className="font-semibold text-hsu-800 underline">기본 정보 입력</Link></p>}
+    <header className="grid min-w-0 gap-2 rounded-md border border-line border-t-2 border-t-brand bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-start">
+      <div className="min-w-0"><h1 className="break-words text-2xl font-extrabold text-ink">{roadmap.name}</h1><p className="mt-2 break-words text-sm text-slate-700">1트랙: {track1 ? <Link href={`/tracks/${track1.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track1.name}</Link> : `${roadmap.track1Id} · 트랙 데이터 없음`}</p><p className="break-words text-sm text-slate-700">2트랙: {roadmap.track2Id && track2 ? <Link href={`/tracks/${track2.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track2.name}</Link> : roadmap.track2Id ? `${roadmap.track2Id} · 트랙 데이터 없음` : "아직 미정"}</p>{roadmap.career && <p className="break-words text-sm text-slate-700">희망 진로: {roadmap.career}</p>}</div>
       <p role="status" className="text-xs text-slate-600">{saveStatusLabel(saveState, savePlace)}</p>
-      <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => { const showSeasonal = event.target.checked; void save(updateRoadmapInfo(roadmap, { showSeasonal })); }} className="size-4 accent-emerald-800" />계절학기 칸 보이기</label>
+      <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => { const showSeasonal = event.target.checked; void save(updateRoadmapInfo(roadmap, { showSeasonal })); }} className="size-4 accent-hsu-800" />계절학기 칸 보이기</label>
     </header>
+    <Link href={`/plan/${roadmap.id}/check`} className="inline-flex min-h-12 items-center justify-center rounded-md bg-hsu-800 px-5 py-4 text-lg font-bold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700">졸업요건 판정 보기 →</Link>
+    {prefillMessage && <p role="status" className="rounded-lg bg-hsu-50 p-3 text-sm text-hsu-950">{prefillMessage}</p>}
     {error && !panelOpen && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {evaluation && (
       <ProgressBars
         total={evaluation.credits.total}
         progress={evaluation.progress}
+        ratios={"ratios" in evaluation ? evaluation.ratios : null}
+        items={"items" in evaluation ? evaluation.items : null}
         checkHref={`/plan/${roadmap.id}/check`}
       />
     )}
-    <div role="tablist" aria-label="로드맵 보기" className="flex gap-2 border-b border-slate-200">
-      <button id="view-tab-terms" type="button" role="tab" aria-selected={view === "terms"} aria-controls="view-panel-terms" tabIndex={view === "terms" ? 0 : -1} onClick={() => changeView("terms")} onKeyDown={handleViewKeyDown} className={`min-h-11 border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${view === "terms" ? "border-emerald-800 text-emerald-950" : "border-transparent text-slate-600"}`}>학기 로드맵</button>
-      <button id="view-tab-fiveYear" type="button" role="tab" aria-selected={view === "fiveYear"} aria-controls="view-panel-fiveYear" tabIndex={view === "fiveYear" ? 0 : -1} onClick={() => changeView("fiveYear")} onKeyDown={handleViewKeyDown} className={`min-h-11 border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${view === "fiveYear" ? "border-emerald-800 text-emerald-950" : "border-transparent text-slate-600"}`}>졸업 후 5년 계획</button>
+    <div role="tablist" aria-label="로드맵 보기" className="flex gap-0 border-b-2 border-brand">
+      <button id="view-tab-terms" type="button" role="tab" aria-selected={view === "terms"} aria-controls="view-panel-terms" tabIndex={view === "terms" ? 0 : -1} onClick={() => changeView("terms")} onKeyDown={handleViewKeyDown} className={`min-h-12 rounded-t-md px-6 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800 ${view === "terms" ? "bg-brand text-white" : "bg-page text-ink-muted hover:text-brand"}`}>학기 로드맵</button>
+      <button id="view-tab-fiveYear" type="button" role="tab" aria-selected={view === "fiveYear"} aria-controls="view-panel-fiveYear" tabIndex={view === "fiveYear" ? 0 : -1} onClick={() => changeView("fiveYear")} onKeyDown={handleViewKeyDown} className={`min-h-12 rounded-t-md px-6 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800 ${view === "fiveYear" ? "bg-brand text-white" : "bg-page text-ink-muted hover:text-brand"}`}>졸업 후 5년 계획</button>
     </div>
     {view === "terms" && <div id="view-panel-terms" role="tabpanel" aria-labelledby="view-tab-terms" className="grid min-w-0 gap-5">
-    {roadmap.items.length === 0 && !prefillDismissed && <PrefillPrompt available={hasTrackCourses} onFill={() => void fillCourses()} onStartEmpty={() => setPrefillDismissed(true)} />}
+    {roadmap.items.length === 0 && !prefillDismissed && <PrefillPrompt available={hasTrackCourses} hasTrack2={roadmap.track2Id !== null} onFill={() => void fillCourses()} onStartEmpty={() => setPrefillDismissed(true)} />}
     <p role="status" className="sr-only">{moveMessage}</p>
     <DndContext id="roadmap-dnd" sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => { setMoveMessage(""); const data = active.data.current; const id = data?.itemId; setDraggedItem(data?.kind === "item" ? roadmap.items.find((item) => item.id === id) ?? null : null); setDraggedNewItemName(data?.kind === "new" && typeof data.displayName === "string" ? data.displayName : null); }} onDragCancel={() => { setMoveMessage(""); setDraggedItem(null); setDraggedNewItemName(null); }} onDragEnd={({ active, over }) => { finishDrag(active, over); setDraggedItem(null); setDraggedNewItemName(null); }} accessibility={{
       announcements: {
@@ -345,10 +357,10 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     }}>
     <div className="flex min-w-0 items-start gap-4">
     <div className="min-w-0 flex-1">
-    <div className="mb-3 flex justify-end"><button type="button" onClick={(event) => openPanel(undefined, event.currentTarget)} className="rounded border border-emerald-800 px-3 py-2 text-sm font-semibold text-emerald-900">＋ 항목 추가</button></div>
+    <div className="mb-3 flex justify-end"><button type="button" onClick={(event) => openPanel(undefined, event.currentTarget)} className="min-h-11 rounded-md bg-brand px-4 text-sm font-bold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">＋ 항목 추가</button></div>
     {credits && <TermGrid roadmap={roadmap} profile={profile} credits={credits} panelOpen={panelOpen}
       // 계정 저장(supabase)은 T-038 2부에서 붙인다. 그 전에 로그인 상태에서 적으면 서버에 안 남아 사라지므로 숨긴다.
-      goalEditable={accountStatus !== "loggedIn"} onGoal={setGoal}
+      goalEditable={accountStatus !== "loggedIn" || isDemoRoadmapId(roadmapId)} onGoal={setGoal}
       onComplete={(itemId, completed) => { const item = roadmap.items.find((entry) => entry.id === itemId); if (item) void save(setCompleted(roadmap, itemId, completed)); }}
       rulesMissing={rulesMissing}
       onMove={(itemId, term: TermKey) => void save(moveItem(roadmap, itemId, term, Number.MAX_SAFE_INTEGER))}
@@ -358,7 +370,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     </div>
     <AddPanel roadmap={roadmap} courses={courses} tracks={tracks} microDegrees={microDegrees} targetTerm={targetTerm} onTargetTerm={(term) => { setTargetTerm(term); setDuplicateMessage(null); }} rulesMissing={rulesMissing} open={panelOpen} saveError={error} message={undo?.message ?? null} duplicateMessage={duplicateMessage} onClose={closePanel} onUndo={() => void restore()} onAddCourse={addCourse} onAddOther={addOtherCourse} onAddExtracurricular={addExtracurricular} onAddAcademic={addAcademic} onAddExternal={addExternal} />
     </div>
-    <DragOverlay>{(draggedItem || draggedNewItemName) && <div className="max-w-xs rounded-lg border border-emerald-700 bg-white px-4 py-3 text-sm font-medium shadow-lg">{draggedItem ? itemName(draggedItem) : draggedNewItemName}</div>}</DragOverlay>
+    <DragOverlay>{(draggedItem || draggedNewItemName) && <div className="max-w-xs rounded-lg border border-hsu-700 bg-white px-4 py-3 text-sm font-medium shadow-lg">{draggedItem ? itemName(draggedItem) : draggedNewItemName}</div>}</DragOverlay>
     </DndContext>
     {undo && !panelOpen && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 truncate">{undo.message}</span><button type="button" onClick={() => void restore()} className="shrink-0 rounded border border-white/50 px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
     </div>}

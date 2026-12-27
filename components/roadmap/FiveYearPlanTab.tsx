@@ -18,7 +18,7 @@ export default function FiveYearPlanTab({ plan, onSave }: { plan: FiveYearPlan; 
         ? <p id={descriptionId} className="text-sm text-slate-600">남은 글자 {FIVE_YEAR_TEXT_MAX - validation.value.length}자</p>
         : <p id={descriptionId} role="alert" className="text-sm text-red-700">{validation.errors.text}</p>;
 
-      return <article key={index} className="grid min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      return <article key={index} className="grid min-w-0 gap-3 rounded-md border border-slate-200 bg-white p-4">
         <h2 className="text-lg font-semibold">{yearLabel}</h2>
         <div role="group" aria-label={`${yearLabel} 종류`} className="flex min-w-0 flex-wrap gap-2">
           {FIVE_YEAR_CHIPS.map((chip) => {
@@ -28,7 +28,7 @@ export default function FiveYearPlanTab({ plan, onSave }: { plan: FiveYearPlan; 
               type="button"
               aria-pressed={pressed}
               onClick={() => { void onSave(index, { chips: toggleChip(entry.chips, chip), text: entry.text }); }}
-              className={`min-h-11 rounded-full border px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${pressed ? "border-emerald-800 bg-emerald-50 text-emerald-950" : "border-slate-300 bg-white text-slate-800"}`}
+              className={`min-h-11 rounded-full border px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800 ${pressed ? "border-hsu-800 bg-hsu-50 text-hsu-950" : "border-slate-300 bg-white text-slate-800"}`}
             >{chip}</button>;
           })}
         </div>
@@ -42,7 +42,7 @@ export default function FiveYearPlanTab({ plan, onSave }: { plan: FiveYearPlan; 
             const result = validateFiveYearText(draft[index]);
             if (result.ok && result.value !== entry.text) void onSave(index, { chips: entry.chips, text: result.value });
           }}
-          className="min-h-28 w-full min-w-0 resize-y rounded-lg border border-slate-300 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+          className="min-h-28 w-full min-w-0 resize-y rounded-lg border border-slate-300 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800"
         />
         {description}
       </article>;
