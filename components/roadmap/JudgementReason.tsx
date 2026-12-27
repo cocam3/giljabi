@@ -3,6 +3,7 @@ import { termLabel } from "@/lib/roadmap/view";
 
 export default function JudgementReason({ reason }: { reason: JudgementReasonView }) {
   return (
+    <>
     <details className="mt-3 min-w-0 rounded-lg border border-slate-200 p-3 text-sm [overflow-wrap:anywhere]">
       <summary className="min-h-11 cursor-pointer content-center font-semibold text-hsu-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">
         근거 보기
@@ -39,14 +40,17 @@ export default function JudgementReason({ reason }: { reason: JudgementReasonVie
             )}
           </div>
         )}
-        <div className="text-xs text-slate-600">
-          <a href={reason.source} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">
-            학교 페이지
-          </a>
-          <p>기준일 {reason.asOf}</p>
-          {reason.note && <p className="mt-2 whitespace-pre-wrap">{reason.note}</p>}
-        </div>
+        {reason.note && <p className="text-xs whitespace-pre-wrap text-slate-600">{reason.note}</p>}
       </div>
     </details>
+    {/* 출처·기준일은 펼치지 않아도 늘 보인다 (2junewoo #126 리뷰) */}
+    <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-slate-600 [overflow-wrap:anywhere]">
+      <span>출처</span>
+      <a href={reason.source} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">
+        학교 페이지
+      </a>
+      <span>· 기준일 {reason.asOf}</span>
+    </p>
+    </>
   );
 }
