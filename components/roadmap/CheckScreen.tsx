@@ -181,11 +181,11 @@ export default function CheckScreen({
 
   if (!roadmap) {
     return (
-      <section className="rounded-xl border border-slate-200 p-6">
+      <section className="rounded-md border border-slate-200 p-6">
         <p className="font-semibold">로드맵을 찾을 수 없어요</p>
         <Link
           href="/plan"
-          className="mt-3 inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          className="mt-3 inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"
         >
           내 로드맵 목록으로
         </Link>
@@ -208,17 +208,20 @@ export default function CheckScreen({
   return (
     <div className="space-y-6">
       <LocalDemoDataBanner roadmapId={roadmapId} />
-      <Link
-        href={`/plan/${roadmap.id}`}
-        className="inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-      >
-        로드맵 편집으로
-      </Link>
-      <div>
-        <p className="text-sm text-slate-600">{roadmap.name}</p>
-        <h1 className="text-2xl font-bold">졸업요건·달성률</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm font-bold text-brand">{roadmap.name}</p>
+          <h1 className="mt-1 text-2xl font-extrabold text-ink">졸업요건·달성률</h1>
+        </div>
+        <Link
+          href={`/plan/${roadmap.id}`}
+          className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line px-4 text-sm font-bold text-ink hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"
+        >
+          ← 로드맵 편집으로
+        </Link>
       </div>
-      <ProgressBars total={summary.total} progress={evaluation.progress} />
+      {/* 입학년도가 있으면 아래 요건 카드가 같은 숫자를 보여 주므로, 위 요약은 기본 정보가 없을 때만 둔다 (12/26 사용성 테스트: 전공 카드가 첫 화면 밖으로 밀림) */}
+      {!profile && <ProgressBars total={summary.total} progress={evaluation.progress} />}
       {rulesMissing ? (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
           아직 학교 데이터가 없어요. 데이터가 들어오면 졸업요건과 이수구분별 학점을 보여 줘요.
@@ -226,13 +229,13 @@ export default function CheckScreen({
       ) : (
         <>
           <section>
-            <h2 className="mb-3 text-xl font-bold">졸업요건</h2>
+            <h2 className="mb-3 flex items-center gap-2 text-xl font-extrabold text-ink"><span aria-hidden="true" className="h-5 w-1 bg-brand" />졸업요건</h2>
             {!profile ? (
               <div>
                 <p>입학년도를 알려 주면 내 졸업요건을 보여 줘요</p>
                 <Link
                   href="/me"
-                  className="inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                  className="inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"
                 >
                   기본 정보 입력하기
                 </Link>
@@ -282,7 +285,7 @@ export default function CheckScreen({
           </section>
           <MicroDegreeProgressList rows={microRows} />
           <section>
-            <h2 className="mb-3 text-xl font-bold">이수구분별 학점</h2>
+            <h2 className="mb-3 flex items-center gap-2 text-xl font-extrabold text-ink"><span aria-hidden="true" className="h-5 w-1 bg-brand" />이수구분별 학점</h2>
             <div className="grid gap-5 md:grid-cols-2">
               {trackSummaries.map((trackSummary) => (
                 <CreditTable

@@ -4,7 +4,7 @@ import { termLabel } from "@/lib/roadmap/view";
 export default function JudgementReason({ reason }: { reason: JudgementReasonView }) {
   return (
     <details className="mt-3 min-w-0 rounded-lg border border-slate-200 p-3 text-sm [overflow-wrap:anywhere]">
-      <summary className="min-h-11 cursor-pointer content-center font-semibold text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+      <summary className="min-h-11 cursor-pointer content-center font-semibold text-hsu-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">
         근거 보기
       </summary>
       <div className="mt-2 space-y-4">
@@ -40,7 +40,7 @@ export default function JudgementReason({ reason }: { reason: JudgementReasonVie
           </div>
         )}
         <div className="text-xs text-slate-600">
-          <a href={reason.source} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+          <a href={reason.source} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">
             학교 페이지
           </a>
           <p>기준일 {reason.asOf}</p>
