@@ -262,6 +262,9 @@ export default function CheckScreen({
                       row={row}
                       view={requirementCardView(row, tracks, judgement)}
                       found={judgementFor(judgement, row.rule_id)}
+                      summary={summary}
+                      roadmap={roadmap}
+                      courses={courses}
                       shortage={judgementFor(judgement, row.rule_id) ? shortageText(row, judgementFor(judgement, row.rule_id)!) : null}
                       fillRows={judgementFor(judgement, row.rule_id) ? fillCourseRows(row, judgementFor(judgement, row.rule_id)!, roadmap, courses) : []}
                       terms={terms}
@@ -301,7 +304,7 @@ export default function CheckScreen({
               {notices.shared.length > 0 && (
                 <div>
                   <p>
-                    두 트랙에 모두 있는 과목 {notices.shared.length}개는 두 트랙에 다 더했어요. 두 트랙 사이 중복 인정 규정 데이터는 아직 없어요.
+                    {notices.sharedMessage}
                   </p>
                   <ul className="list-disc pl-5">
                     {notices.shared.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}

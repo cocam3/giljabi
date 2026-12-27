@@ -239,7 +239,7 @@ describe("judgeGraduation", () => {
     }
   });
 
-  it("10. 두 학기의 같은 과목 코드는 한 번만 세고 공유 과목은 양 트랙 값을 유지한다", () => {
+  it("10. 두 학기의 같은 과목 코드는 한 번만 세고 공유 과목은 1트랙에만 센다 (T-043)", () => {
     const result = judge(roadmap([
       courseItem("FAKE-LATER", { term: "2-1" }), courseItem("FAKE-EARLIER"),
     ], T2), rules({
@@ -254,8 +254,8 @@ describe("judgeGraduation", () => {
     expect(result.credits.total).toEqual({ completed: 1, withPlanned: 1 });
     expect(result.credits.items[0]).toMatchObject({ itemId: "FAKE-LATER", credits: 0, duplicateOf: "FAKE-EARLIER" });
     expect(result.requirements.map((row) => row.earned)).toEqual([
-      { completed: 1, withPlanned: 1 }, { completed: 0.5, withPlanned: 0.5 },
-      { completed: 1, withPlanned: 1 }, { completed: 0.5, withPlanned: 0.5 },
+      { completed: 1, withPlanned: 1 }, { completed: 0, withPlanned: 0 },
+      { completed: 1, withPlanned: 1 }, { completed: 0, withPlanned: 0 },
     ]);
     expect(result.requirements[0]).toMatchObject({ status: "short", shortBy: 1 });
     expect(result.notes).toEqual([]);
