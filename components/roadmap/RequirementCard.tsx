@@ -1,17 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import type { Requirement } from "@/lib/data/schemas";
+import type { Course } from "@/lib/data/schemas";
 import type { RequirementCardView as View } from "@/lib/roadmap/checkView";
 import type { CoursePanelRow } from "@/lib/roadmap/panel";
-import { requirementNoteText, type RequirementJudgement } from "@/lib/roadmap/checkView";
+import { judgementReasonView, type CreditRequirement, type RequirementJudgement } from "@/lib/roadmap/checkView";
+import type { Roadmap } from "@/lib/roadmap/schema";
+import type { CreditSummary } from "@/lib/rules";
 import type { TermKey } from "@/lib/roadmap/terms";
 import FillCourseList from "./FillCourseList";
+import JudgementReason from "./JudgementReason";
 
-export default function RequirementCard({ view, row, found, shortage, fillRows, terms, targetTerm, onTargetTerm, onAdd, duplicateMessage, errorMessage, roadmapHref }: {
+export default function RequirementCard({ view, row, found, summary, roadmap, courses, shortage, fillRows, terms, targetTerm, onTargetTerm, onAdd, duplicateMessage, errorMessage, roadmapHref }: {
   view: View;
-  row: Requirement;
+  row: CreditRequirement;
   found: RequirementJudgement | null;
+  summary: CreditSummary;
+  roadmap: Roadmap;
+  courses: readonly Course[];
   shortage: string | null;
   fillRows: CoursePanelRow[];
   terms: { term: TermKey; label: string }[];
@@ -22,7 +28,7 @@ export default function RequirementCard({ view, row, found, shortage, fillRows, 
   errorMessage: string | null;
   roadmapHref: string;
 }) {
-  const note = requirementNoteText(row, found);
+  const reason = judgementReasonView(row, found, summary, roadmap, courses);
   return (
     <li className="min-w-0 break-words rounded-xl border border-slate-200 bg-white p-4">
       <h3 className="font-semibold">{view.title}</h3>
@@ -47,17 +53,7 @@ export default function RequirementCard({ view, row, found, shortage, fillRows, 
           계획 다시 짜기
         </Link>
       )}
-      <p className="mt-3 break-words text-xs text-slate-600">
-        <a
-          className="inline-flex min-h-11 items-center text-emerald-800 underline focus-visible:outline-2 focus-visible:outline-emerald-700"
-          href={row.source}
-          target="_blank"
-          rel="noreferrer"
-        >
-          출처
-        </a>
-        {" · 기준일 "}{row.as_of}{note ? ` · ${note}` : ""}
-      </p>
+      <JudgementReason reason={reason} />
     </li>
   );
 }

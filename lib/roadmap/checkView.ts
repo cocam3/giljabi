@@ -138,6 +138,103 @@ export function shortageText(row: CreditRequirement, found: RequirementJudgement
   return `${found.shortBy}${row.type === "비교과" ? "포인트" : "학점"} 더 필요해요`;
 }
 
+export interface JudgementCourseView {
+  itemId: string;
+  name: string;
+  category: string;
+  credits: number;
+  term: Roadmap["items"][number]["term"];
+  completed: boolean;
+  countedInText: string | null;
+}
+
+export interface JudgementReasonView {
+  hasData: boolean;
+  comparisonText: string;
+  trackId: string | null;
+  trackReason: string | null;
+  categories: CreditTableRow[];
+  courses: JudgementCourseView[];
+  source: string;
+  asOf: string;
+  note: string | null;
+}
+
+/** 판정을 다시 하지 않고, 엔진이 돌려준 숫자와 과목별 계산 근거를 화면용으로 옮긴다. */
+export function judgementReasonView(
+  row: CreditRequirement,
+  found: RequirementJudgement | null,
+  summary: CreditSummary,
+  roadmap: Roadmap,
+  courses: readonly Course[],
+): JudgementReasonView {
+  const view: JudgementReasonView = {
+    hasData: false,
+    comparisonText: "판정할 데이터가 없어요",
+    trackId: null,
+    trackReason: null,
+    categories: [],
+    courses: [],
+    source: row.source,
+    asOf: row.as_of,
+    note: requirementNoteText(row, found),
+  };
+  if (!found || found.status === null || found.earned === null || found.shortBy === null) return view;
+
+  view.hasData = true;
+  const unit = row.type === "비교과" ? "포인트" : "학점";
+  const outcome = found.shortBy > 0 ? `${found.shortBy}${unit} 부족` : statusLabels[found.status];
+  view.comparisonText = `필요 ${row.value}${unit} · 계획 포함 ${found.earned.withPlanned}${unit} → ${outcome}`;
+
+  const tracks = [summary.track1, ...(summary.track2 ? [summary.track2] : [])];
+  // 전공 판정에 사용된 완료·계획 포함 값과 일치하는 트랙을 찾는다.
+  // 두 값이 모두 같은 동률이면 엔진과 같은 요약 순서(1트랙 우선)를 유지한다.
+  const matchingTracks = row.type === "전공" ? tracks.filter((track) => {
+    if (!track.hasData || (row.applies_track !== "ALL" && row.applies_track !== track.trackId)) return false;
+    const pairs = Object.values(track.byCategory);
+    const sum = (key: keyof CreditPair) => Math.round(pairs.reduce((total, pair) => total + pair[key], 0) * 100) / 100;
+    return sum("completed") === found.earned?.completed && sum("withPlanned") === found.earned?.withPlanned;
+  }) : [];
+  const selected = matchingTracks[0];
+  if (selected) {
+    view.trackId = selected.trackId;
+    view.trackReason = row.applies_track !== "ALL" ? "이 트랙에 적용되는 요건이에요"
+      : matchingTracks.length > 1 ? "두 트랙의 완료·계획 포함 학점이 같아 1트랙을 기준으로 판정했어요"
+        : summary.track2 ? "두 트랙 중 더 모자란 쪽을 기준으로 판정했어요"
+        : "선택한 1트랙을 기준으로 판정했어요";
+    // 필요 학점은 CSV 비고에서 추출하지 않는다. 완료·계획 포함만 표시한다.
+    view.categories = creditTableRows(selected)?.slice(0, 3) ?? [];
+  }
+
+  if (row.type !== "총학점" && !selected) return view;
+  const itemsById = new Map(roadmap.items.map((item) => [item.id, item]));
+  const sharedById = new Map(summary.sharedCourses.map((item) => [item.itemId, item.countedIn]));
+  view.courses = summary.items.flatMap((credit): JudgementCourseView[] => {
+    if (credit.duplicateOf !== null) return [];
+    const item = itemsById.get(credit.itemId);
+    if (!item || (item.kind !== "course" && item.kind !== "otherCourse")) return [];
+    const countedIn = sharedById.get(item.id);
+    const trackKey = selected ? (selected === summary.track1 ? "track1" : "track2") : null;
+    const category = trackKey === "track1" ? credit.track1Category : credit.track2Category;
+    if (selected && (category === null || (countedIn !== undefined && countedIn !== trackKey))) return [];
+    const trackId = selected?.trackId ?? (countedIn ? summary[countedIn]?.trackId : null);
+    const course = item.kind === "course" ? courses.find((course) =>
+      course.course_code === item.courseCode && course.track_id === (trackId ?? item.trackId),
+    ) : undefined;
+    return [{
+      itemId: item.id,
+      name: course?.course_name ?? (item.kind === "course" ? item.courseName : item.name),
+      category: selected ? category ?? "이수구분 확인 필요" : item.kind === "otherCourse" ? "기타 과목" : course?.category ?? "이수구분 확인 필요",
+      // 전공은 해당 트랙 CSV 학점, 총학점은 엔진의 항목별 학점이다.
+      credits: selected ? course?.credits ?? credit.credits : credit.credits,
+      term: credit.term,
+      completed: credit.completed,
+      countedInText: countedIn === undefined ? null : countedIn === "track1" ? "1트랙에 셈" : "2트랙에 셈",
+    }];
+  }).sort((a, b) => TERM_ORDER.indexOf(a.term) - TERM_ORDER.indexOf(b.term));
+  return view;
+}
+
 export function fillCourseRows(row: CreditRequirement, found: RequirementJudgement, roadmap: Roadmap, courses: readonly Course[]): CoursePanelRow[] {
   if ((found.status !== "short" && found.status !== "risk") || found.fillCategories.length === 0) return [];
   const allowedTracks = row.applies_track === "ALL"

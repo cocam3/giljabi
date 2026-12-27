@@ -8,6 +8,7 @@ import {
   creditTableRows,
   fillCourseRows,
   judgementFor,
+  judgementReasonView,
   microDegreeRows,
   progressView,
   requirementNoteText,
@@ -475,6 +476,171 @@ describe("creditNotices", () => {
     const noNotices = { ...summary, sharedCourses: [], needsCheck: [], dataIssues: [] };
 
     expect(creditNotices(noNotices, base)).toEqual({ shared: [], sharedMessage: null, needsCheck: [], dataIssues: [] });
+  });
+});
+
+describe("judgementReasonView", () => {
+  function course(trackId: string, code: string, category: Course["category"] = "전필", credits = 3): Course {
+    return {
+      track_id: trackId, course_code: code, course_name: `가짜 ${code} 과목`,
+      year: 1, semester: 1, category, credits, source, as_of: "2000-01-01",
+    };
+  }
+
+  const catalog = [course("FAKE-T1", "FAKE-C", "전기"), course("FAKE-T2", "FAKE-C", "전선", 2)];
+  const total = req("reason-total", "총학점") as CreditRequirement;
+  const major = { ...req("reason-major", "전공"), note: "가짜 비고: 전기 99 / 전필 98 / 전선 97" } as CreditRequirement;
+  const first = base.items[0];
+  if (first.kind !== "course") throw new Error("가짜 교과 항목 필요");
+
+  function evaluate(row: CreditRequirement, roadmap: Roadmap = base, courses: Course[] = catalog) {
+    const result = judgeGraduation({
+      roadmap, admissionYear: 2000,
+      rules: { tracks, courses, requirements: [row], micro_degrees: [], competencies: [] },
+    });
+    const found = judgementFor(toCheckJudgement(result), row.rule_id);
+    return { result, found, reason: judgementReasonView(row, found, result.credits, roadmap, courses) };
+  }
+
+  it("빈 로드맵의 총학점·전공 비교와 요건 출처·기준일을 표시한다", () => {
+    const empty = { ...base, items: [] };
+    const totalReason = evaluate({ ...total, value: 130 }, empty).reason;
+    const majorReason = evaluate({ ...major, value: 39 }, empty).reason;
+
+    expect(totalReason).toMatchObject({
+      hasData: true, comparisonText: "필요 130학점 · 계획 포함 0학점 → 130학점 부족",
+      source, asOf: "2000-01-01", courses: [], categories: [], trackId: null,
+    });
+    expect(majorReason.comparisonText).toBe("필요 39학점 · 계획 포함 0학점 → 39학점 부족");
+    expect(majorReason.categories).toEqual([
+      { label: "전공기초(전기)", completed: 0, withPlanned: 0 },
+      { label: "전공필수(전필)", completed: 0, withPlanned: 0 },
+      { label: "전공선택(전선)", completed: 0, withPlanned: 0 },
+    ]);
+    expect(majorReason.note).toBe(`${major.note} · 판정 기준: 가짜 트랙 하나`);
+  });
+
+  it.each([false, true])("필요 학점과 정확히 같을 때 완료=%s에 맞는 충족 문구를 쓴다", (completed) => {
+    const roadmap = { ...base, items: [{ ...first, completed }] };
+    const { reason } = evaluate(total, roadmap);
+    expect(reason.comparisonText).toBe(`필요 3학점 · 계획 포함 3학점 → ${completed ? "충족" : "계획대로면 충족"}`);
+    expect(reason.comparisonText).not.toContain("0학점 부족");
+    expect(reason.courses).toEqual([{
+      itemId: first.id, name: "가짜 FAKE-C 과목", category: "전기", credits: 3,
+      term: "1-1", completed, countedInText: "1트랙에 셈",
+    }]);
+  });
+
+  it("필요 0학점도 충족으로 표시한다", () => {
+    expect(evaluate({ ...total, value: 0 }, { ...base, items: [] }).reason.comparisonText)
+      .toBe("필요 0학점 · 계획 포함 0학점 → 충족");
+  });
+
+  it.each(["교양", "비교과"] as const)("%s 판정이 null이면 계산 근거를 만들지 않는다", (type) => {
+    const { reason } = evaluate({ ...total, type });
+    expect(reason).toMatchObject({
+      hasData: false, comparisonText: "판정할 데이터가 없어요", courses: [], categories: [],
+      trackId: null, trackReason: null, source, asOf: "2000-01-01",
+    });
+  });
+
+  it("판정 행이 없거나 한 트랙 교육과정이 없으면 데이터 없음으로 표시한다", () => {
+    const summary = summarizeCredits(base, catalog);
+    expect(judgementReasonView(major, null, summary, base, catalog).hasData).toBe(false);
+    expect(evaluate(major, base, catalog.slice(0, 1)).reason).toMatchObject({
+      comparisonText: "판정할 데이터가 없어요", courses: [], categories: [], trackId: null,
+    });
+  });
+
+  it("2트랙에 배분한 공유 과목은 해당 전공과 총학점에서만 세며 각 계산의 학점을 보존한다", () => {
+    const roadmap: Roadmap = { ...base, items: [{ ...first, countsFor: "track2", completed: false }] };
+    const track2Reason = evaluate({ ...major, applies_track: "FAKE-T2", value: 2 }, roadmap).reason;
+    const track1Reason = evaluate({ ...major, applies_track: "FAKE-T1" }, roadmap).reason;
+    const totalReason = evaluate(total, roadmap).reason;
+
+    expect(track2Reason).toMatchObject({
+      trackId: "FAKE-T2", comparisonText: "필요 2학점 · 계획 포함 2학점 → 계획대로면 충족",
+      courses: [{ itemId: first.id, category: "전선", credits: 2, countedInText: "2트랙에 셈", completed: false }],
+    });
+    expect(track2Reason.categories).toEqual(creditTableRows(summarizeCredits(roadmap, catalog).track2!)?.slice(0, 3));
+    expect(track1Reason.courses).toEqual([]);
+    expect(totalReason.courses).toMatchObject([{ credits: 3, countedInText: "2트랙에 셈" }]);
+  });
+
+  it("ALL 전공은 판정 결과의 기준 트랙을 따르고 비고의 숫자를 필요 학점으로 해석하지 않는다", () => {
+    const { reason } = evaluate(major);
+    expect(reason).toMatchObject({
+      trackId: "FAKE-T2", trackReason: "두 트랙 중 더 모자란 쪽을 기준으로 판정했어요",
+      comparisonText: "필요 3학점 · 계획 포함 0학점 → 3학점 부족", courses: [],
+      note: `${major.note} · 판정 기준: 가짜 트랙 둘`,
+    });
+    expect(reason.categories.every((entry) => Object.keys(entry).sort().join(",") === "completed,label,withPlanned")).toBe(true);
+  });
+
+  it("계획 학점이 더 많아도 완료만으로 충족하지 못한 트랙이 기준이면 그 과목을 표시한다", () => {
+    const courses = [course("FAKE-T1", "FAKE-A"), course("FAKE-T2", "FAKE-B", "전선", 6)];
+    const roadmap: Roadmap = { ...base, items: [
+      { ...first, id: "FAKE-A", courseCode: "FAKE-A", completed: true },
+      { ...first, id: "FAKE-B", courseCode: "FAKE-B", trackId: "FAKE-T2", completed: false },
+    ] };
+    const { reason } = evaluate(major, roadmap, courses);
+    expect(reason.trackId).toBe("FAKE-T2");
+    expect(reason.comparisonText).toBe("필요 3학점 · 계획 포함 6학점 → 계획대로면 충족");
+    expect(reason.courses.map((entry) => entry.itemId)).toEqual(["FAKE-B"]);
+  });
+
+  it("완료·계획 포함이 모두 같은 동률이면 엔진처럼 1트랙의 이수구분을 쓴다", () => {
+    const courses = [course("FAKE-T1", "FAKE-A", "전기"), course("FAKE-T2", "FAKE-B", "전선")];
+    const roadmap: Roadmap = { ...base, items: [
+      { ...first, id: "FAKE-A", courseCode: "FAKE-A" },
+      { ...first, id: "FAKE-B", courseCode: "FAKE-B", trackId: "FAKE-T2" },
+    ] };
+    const { reason } = evaluate(major, roadmap, courses);
+    expect(reason.trackId).toBe("FAKE-T1");
+    expect(reason.trackReason).toBe("두 트랙의 완료·계획 포함 학점이 같아 1트랙을 기준으로 판정했어요");
+    expect(reason.note).toContain("판정 기준: 가짜 트랙 하나");
+    expect(reason.courses.map((entry) => entry.category)).toEqual(["전기"]);
+  });
+
+  it("트랙이 하나면 두 트랙 비교라고 설명하지 않는다", () => {
+    const { reason } = evaluate(major, { ...base, track2Id: null });
+    expect(reason.trackId).toBe("FAKE-T1");
+    expect(reason.trackReason).toBe("선택한 1트랙을 기준으로 판정했어요");
+  });
+
+  it("중복 교과는 제외하고 기타 과목과 확인 필요 교과는 총학점에서만 학기순으로 표시한다", () => {
+    const roadmap: Roadmap = { ...base, items: [
+      { ...first, id: "FAKE-DUP", term: "4-1" },
+      { ...first, id: "FAKE-EARLY", term: "1-S", completed: false },
+      { id: "FAKE-OTHER", kind: "otherCourse", name: "가짜 기타", credits: 1, completed: true, term: "2-1" },
+      { ...first, id: "FAKE-UNKNOWN", courseCode: "FAKE-UNKNOWN", courseName: "가짜 확인 필요", credits: 2, term: "3-1" },
+      { id: "FAKE-EXTRA", kind: "extracurricular", name: "가짜 활동", completed: false, term: "1-1" },
+    ] };
+    const { reason, result } = evaluate(total, roadmap);
+    expect(reason.courses.map((entry) => entry.itemId)).toEqual(["FAKE-EARLY", "FAKE-OTHER", "FAKE-UNKNOWN"]);
+    expect(reason.courses.map((entry) => entry.credits).reduce((a, b) => a + b, 0)).toBe(result.credits.total.withPlanned);
+    expect(reason.courses.slice(1)).toMatchObject([
+      { category: "기타 과목", name: "가짜 기타", credits: 1 },
+      { category: "이수구분 확인 필요", name: "가짜 확인 필요", credits: 2 },
+    ]);
+    expect(evaluate({ ...major, applies_track: "FAKE-T1" }, roadmap).reason.courses.map((entry) => entry.itemId))
+      .toEqual(["FAKE-EARLY"]);
+  });
+
+  it("소수 학점의 비교는 엔진의 반올림된 부족분을 그대로 쓴다", () => {
+    const courses = [course("FAKE-T1", "FAKE-C", "전필", 0.1)];
+    const { reason, found } = evaluate({ ...total, value: 0.3 }, base, courses);
+    expect(found?.shortBy).toBe(0.2);
+    expect(reason.comparisonText).toBe("필요 0.3학점 · 계획 포함 0.1학점 → 0.2학점 부족");
+  });
+
+  it("같은 입력에는 같은 표시를 만들고 판정·요약·로드맵·CSV 행을 바꾸지 않는다", () => {
+    const { result, found } = evaluate(major);
+    const input = [major, found, result.credits, base, catalog] as const;
+    const before = structuredClone(input);
+    const firstView = judgementReasonView(...input);
+    expect(judgementReasonView(...input)).toEqual(firstView);
+    expect(input).toEqual(before);
   });
 });
 
