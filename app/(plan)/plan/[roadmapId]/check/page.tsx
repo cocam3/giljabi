@@ -15,7 +15,8 @@ async function CheckContent({ params }: { params: Promise<{ roadmapId: string }>
   const rules = await loadPlanRules();
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-16 sm:px-10">
+    <main>
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-8 sm:py-8">
       <CheckScreen
         roadmapId={roadmapId}
         courses={rules.ok ? rules.data.courses : []}
@@ -24,6 +25,7 @@ async function CheckContent({ params }: { params: Promise<{ roadmapId: string }>
         requirements={rules.ok ? rules.data.requirements : []}
         rulesMissing={!rules.ok}
       />
+      </div>
     </main>
   );
 }
