@@ -34,14 +34,24 @@
 | 1/7 (예비 1/8) | 시연 리허설 |
 | 1/11 | 시연 경진대회 (kyu0lee 불참) |
 
-- **공유 과목 중복 계산**: 지금 S22는 두 트랙에 모두 있는 과목(조합에 따라 35~37개)을 양쪽 트랙 전공 학점에 다 더한다. **12/24 임솔 결정: 한 트랙에만 센다 (기본 1트랙, 학생이 바꿈, T-043).** 학교 중복 인정 규정은 아직 데이터가 없어 kyu0lee가 트랙가이드에서 출처를 찾는다 (#117 트랙 조합 분석). 규정이 오면 기본값을 다시 정한다.
+- **공유 과목 중복 계산**은 12/26 테스트 배포본에서 확인됐다. 12/27에는 한 트랙에만 세는 계산이 main에 들어갔다. 학생이 셀 트랙을 고르고 계정에 저장하는 변경은 #127에서 승인 대기 중이다. 학교 중복 인정 규정은 kyu0lee가 트랙가이드에서 출처를 찾고 있다. [계산 #123](https://github.com/cocam3/giljabi/pull/123) · [선택·저장 #127](https://github.com/cocam3/giljabi/pull/127) · [트랙 조합 분석 #117](https://github.com/cocam3/giljabi/issues/117)
 - **2junewoo 확인 대기** (임솔이 따로 물어봄): 홈 대시보드(T-047)를 맡는지. 답이 오기 전에는 지시서만 둔다.
 
 - 여유가 있을 때만: 학기 목표 서버 저장(T-038 2부), KECO 직군 목록(12/27 이후, DECISIONS 12/21).
 
 ---
 
-## 오늘 요약 (2026-12-26, 밤)
+## 병합 현황 (2026-12-27)
+
+- **병합 완료.** 두 트랙 채우기 #125와 판정 근거 #126을 차례로 공유 과목 기능 브랜치에 병합했다. 두 변경이 들어간 #123의 `check` 통과 후 main에 병합했고, main 커밋 `e4ee880`의 CI도 통과했다. [#125](https://github.com/cocam3/giljabi/pull/125) · [#126](https://github.com/cocam3/giljabi/pull/126) · [#123](https://github.com/cocam3/giljabi/pull/123) · [main CI](https://github.com/cocam3/giljabi/actions/runs/52070019787)
+- **2junewoo 재리뷰 대기.** 모바일 첫 화면, 기본 정보 진입, 트랙 목록을 고친 UI v2의 `check`가 통과했다. 기존 UI PR은 v2로 연결해 닫았다. [UI v2 #137](https://github.com/cocam3/giljabi/pull/137) · [기존 #129](https://github.com/cocam3/giljabi/pull/129)
+- **kyu0lee Code Owner 승인 대기.** #127의 대상을 main으로 바꿨다. 변경 파일 13개 중 보호 경로는 기존 학점 귀속 마이그레이션 한 건이다. #119는 예약 실행 워크플로를 추가한다. 두 PR에 각각 승인을 요청했다. [#127 요청](https://github.com/cocam3/giljabi/pull/127#issuecomment-8114056025) · [#119 요청](https://github.com/cocam3/giljabi/pull/119#issuecomment-8114057862)
+- **다음 순서.** UI v2가 승인·병합되면 #120에 개인정보처리방침 수정본을 fast-forward로 올린다. 내 정보의 `PageTitle`과 방침 링크를 확인하고 2junewoo 재리뷰·승인과 CI를 거쳐 병합한다. 그 뒤 문서는 #135 → #128 → #136 순서다. [#120](https://github.com/cocam3/giljabi/pull/120) · [#135](https://github.com/cocam3/giljabi/pull/135) · [#128](https://github.com/cocam3/giljabi/pull/128) · [#136](https://github.com/cocam3/giljabi/pull/136)
+- **배포 대기.** 사용성 테스트는 끝났다. 배포 버전은 `0a8da5e`이며, 학교 역량 데이터 반영 뒤 임솔이 다음 Vercel 배포 시점을 정한다. [학교 데이터 #113](https://github.com/cocam3/giljabi/issues/113)
+
+재리뷰 화면은 UI v2의 로컬 프로덕션 빌드에서 기기 저장소와 예시 로드맵으로 확인했다. [PC 홈](usability/ui-v2-1227/home-1280.png) · [390px 편집기](usability/ui-v2-1227/editor-390.png) · [390px 졸업요건](usability/ui-v2-1227/check-390.png)
+
+## 12/26 밤 기록
 - **merge됨** (12/26): 작은 수정 5개 **#131 지키다 예시 학기 · #132 파비콘 · #133 편집기 저장 완료 표시 · #130 없는 트랙 404 · #134 내 정보 저장 위치 안내** (2junewoo 승인, merge 뒤 main에서 lint·typecheck·테스트 1198개·build 통과). **배포는 안 함** — 배포 주소는 테스트 버전 `0a8da5e` 그대로. 12/25 요약 PR #128은 이 PR에 합쳤다 (이 PR이 merge되면 #128은 닫으면 됨)
 - **막힘**: #129 디자인 개편은 2junewoo 수정 요청 (화면 길이·첫 화면) · #135 점검 문서는 승인됐지만 2junewoo "고칠 것"(충돌 표에 #120 `import Link` 빌드 실패 한 줄, 병합 순서를 "5개 먼저"로, 사용성 테스트에서 막힌 곳 한 줄) 반영 대기 · #123·#125·#126·#127은 **P-15 결정 뒤 같은 날 merge** · #127(`supabase/`)·#119(`.github/`)는 **kyu0lee Code Owner 승인 대기** (12/25 PR 댓글, 답 없음) · #120 `/privacy` 는 수정 요청 3개 + 빈칸(P-13), Codex가 명령 실행 오류로 멈춰 #120·#126 수정을 Claude가 직접 할지 임솔 답 대기
 - **진행 중**: 12/26 사용성 테스트 끝남 — 2명 이상 막힌 곳(첫 화면에서 무엇부터인지, 졸업요건의 전공 학점, 채우기 상자)은 2junewoo가 단톡에 올림, 레포 기록은 아직 · 배포 재개 시점은 임솔 결정 · kyu0lee #113 `competencies.csv`(12/27)·#117 조합 분석(12/29)·#110 대조 · T-047 홈 대시보드는 #129에 들어 있음
@@ -87,7 +97,7 @@ T-043(기본 1트랙) + T-044(두 트랙 채우기)를 실제 CSV로 돌리면, 
 7. 학사운영팀에 "전선(상호)" 과목을 전공선택 학점으로 세는지 확인할 사람 정하기 (#83 `M020039`, 4절)
 
 ## 3. kyu0lee에게 보낼 문구
-- **#119(`.github/`)·#127(`supabase/` 열 하나) Code Owner 승인 요청**은 12/25 각 PR 댓글로 보냈다 (12/27 오전까지 부탁). 임솔이 카톡으로 한 번 더 알려 주면 좋다.
+- 12/27에 예약 워크플로와 학점 귀속 마이그레이션의 Code Owner 승인을 각 PR 댓글로 다시 요청했다. [#119 댓글](https://github.com/cocam3/giljabi/pull/119#issuecomment-8114057862) · [#127 댓글](https://github.com/cocam3/giljabi/pull/127#issuecomment-8114056025)
 - 학교 데이터 요청은 #103, T-007 대조는 #110, `competencies.csv` 는 #113(12/27까지), 트랙 조합 분석은 #117(12/29까지)로 보냈다.
 
 ## 4. 학교 데이터 PR (12/21 임솔 결정, 순서 #64 → #72 → #83 → #71)
