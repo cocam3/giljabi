@@ -36,6 +36,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("saved");
+  const pendingSaves = useRef<{ revision: number; confirmed: Roadmap } | null>(null);
   // 로그인해서 계정 저장소를 쓰는 동안에만 "계정에 저장됨" 으로 보인다 (SCREENS 7장).
   const { status: accountStatus } = useAccountStatus();
   const savePlace: SavePlace = accountStatus === "loggedIn" && !isDemoRoadmapId(roadmapId) ? "account" : "device";
@@ -75,6 +76,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     if (!repository) return;
     const [found, savedProfile] = await Promise.all([repository.getRoadmap(roadmapId), repository.getProfile()]);
     setRoadmap(found);
+    setSaveState("saved");
     setProfile(savedProfile);
     if (savedProfile) setTargetTerm(`${savedProfile.currentYear}-${savedProfile.currentSemester}` as TermKey);
     const report = repository.getLoadReport();
@@ -82,7 +84,10 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     setLoaded(true);
   }, [repository, roadmapId]);
 
-  useEffect(() => { queueMicrotask(() => { void refresh(); }); }, [refresh]);
+  useEffect(() => {
+    queueMicrotask(() => { void refresh(); });
+    return () => { pendingSaves.current = null; };
+  }, [refresh]);
   useEffect(() => {
     if (!undo) return;
     const timer = window.setTimeout(() => setUndo(null), 5000);
@@ -118,6 +123,10 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
 
   async function save(next: Roadmap, previous = roadmap, clearUndo = true): Promise<boolean> {
     if (!repository || !previous) return false;
+    // 저장소는 같은 로드맵을 요청 순서대로 쓴다. 마지막 응답만 완료·실패를 표시한다.
+    const batch = pendingSaves.current ??= { revision: 0, confirmed: previous };
+    const revision = ++batch.revision;
+    const isLatest = () => pendingSaves.current === batch && batch.revision === revision;
     if (clearUndo) setUndo(null);
     if (!visibleTermsWithItems(next.showSeasonal, next).includes(targetTerm)) {
       setTargetTerm(profile ? `${profile.currentYear}-${profile.currentSemester}` as TermKey : "1-1");
@@ -127,10 +136,15 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     setError("");
     try {
       await repository.saveRoadmap(next);
+      batch.confirmed = next;
+      if (!isLatest()) return true;
+      pendingSaves.current = null;
       setSaveState("saved");
       return true;
     } catch (cause) {
-      setRoadmap(previous);
+      if (!isLatest()) return false;
+      pendingSaves.current = null;
+      setRoadmap(batch.confirmed);
       setUndo(null);
       setSaveState("failed");
       setError(cause instanceof Error ? cause.message : "저장하지 못했어요.");
@@ -182,16 +196,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   }
 
   async function restore() {
-    if (!undo || !repository) return;
-    const previous = roadmap;
-    if (!visibleTermsWithItems(undo.roadmap.showSeasonal, undo.roadmap).includes(targetTerm)) {
-      setTargetTerm(profile ? `${profile.currentYear}-${profile.currentSemester}` as TermKey : "1-1");
-    }
-    setRoadmap(undo.roadmap);
-    setUndo(null);
-    setSaveState("saving");
-    try { await repository.saveRoadmap(undo.roadmap); setSaveState("saved"); }
-    catch (cause) { if (previous) setRoadmap(previous); setSaveState("failed"); setError(cause instanceof Error ? cause.message : "저장하지 못했어요."); }
+    if (undo) await save(undo.roadmap);
   }
 
   function addCourse(row: CoursePanelRow): Promise<boolean> {

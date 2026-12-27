@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useAccountStatus } from "@/components/account/useAccountStatus";
 import { parseProfileForm, profileToForm, type ProfileFormField, type ProfileFormInput } from "@/lib/roadmap/profileForm";
 import { RoadmapStorageError, type LocalRoadmapRepository } from "@/lib/roadmap";
 
 export default function ProfileForm({ repository }: { repository: LocalRoadmapRepository }) {
+  const { status } = useAccountStatus();
+  const savedMessage = status === "loggedIn" ? "계정에 저장했어요" : "이 기기에 저장했어요";
   const [values, setValues] = useState<ProfileFormInput>({ admissionYear: "", dayNight: "", currentYear: "", currentSemester: "" });
   const [errors, setErrors] = useState<Partial<Record<ProfileFormField, string>>>({});
   const [message, setMessage] = useState("");
@@ -48,7 +51,7 @@ export default function ProfileForm({ repository }: { repository: LocalRoadmapRe
     setErrors({});
     try {
       await repository.saveProfile(result.profile);
-      setMessage("이 기기에 저장했어요");
+      setMessage(savedMessage);
     } catch (error) {
       setMessage(error instanceof RoadmapStorageError ? error.message : "정보를 저장하지 못했어요.");
     }
@@ -98,7 +101,7 @@ export default function ProfileForm({ repository }: { repository: LocalRoadmapRe
           <button type="submit" className="min-h-12 rounded-lg bg-emerald-800 px-6 font-semibold text-white hover:bg-emerald-900">저장</button>
           {message && <p role="status" className="text-sm text-slate-700">{message}</p>}
         </div>
-        {message === "이 기기에 저장했어요" && roadmapCount === 0 && <p className="text-sm"><span>다음: </span><Link href="/plan" className="font-medium text-emerald-800 underline underline-offset-4">새 로드맵 만들기</Link></p>}
+        {message === savedMessage && roadmapCount === 0 && <p className="text-sm"><span>다음: </span><Link href="/plan" className="font-medium text-emerald-800 underline underline-offset-4">새 로드맵 만들기</Link></p>}
         <p className="text-xs text-slate-500">학번·이름·연락처는 받지 않아요.</p>
       </form>
       </>}
