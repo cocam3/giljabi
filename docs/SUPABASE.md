@@ -181,6 +181,7 @@ Supabase Auth와 시스템 테이블, 기존 데이터는 별도이므로 실제
 
 - [x] Supabase 프로젝트 `giljabi` (서울 `ap-northeast-2`, 무료). DB 비밀번호는 임솔이 보관
 - [x] 마이그레이션 두 개 적용 (`20261128000000_init.sql`, `20261219000000_public_roadmaps.sql`). SQL로 확인: 테이블 9개 모두 RLS 켜짐, 공개 로드맵 함수 4개
+- [ ] 아직 적용 전인 마이그레이션 (임솔 확인 뒤 파일 이름 순서대로, 다음 배포 전에): `20261227000000_item_counts_for.sql` (이게 없으면 새 버전에서 로그인 학생의 로드맵이 안 열린다), `20261228000000_write_limits.sql`, `20261228010000_public_list_speed.sql`
 - [x] 구글 로그인 켬. Site URL `http://localhost:3000`, Redirect URLs는 아래 네 개
   - `http://localhost:3000/api/auth/callback`, `http://localhost:3000/api/auth/callback?next=**`
   - `https://giljabi-gamma.vercel.app/api/auth/callback`, `https://giljabi-gamma.vercel.app/api/auth/callback?next=**`
