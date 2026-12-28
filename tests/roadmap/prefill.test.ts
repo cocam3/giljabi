@@ -79,14 +79,17 @@ describe("prefillRecommendedCourses", () => {
     const result = prefillRecommendedCourses(plan, sharedCourses, makeIds());
     expect(plan.items).toEqual([]);
     expect(result.counts).toEqual({ track1: 1, track2: 1, shared: 1 });
-    expect(result.message).toBe("1트랙 1개 · 2트랙 1개 · 두 트랙 공통 1개를 넣었어요");
+    expect(result.message).toBe("권장 과목을 모두 넣었어요: 1트랙 1개 · 2트랙 1개 · 두 트랙 공통 1개. 공통 과목은 학점이 적은 트랙에 하나씩 나눠 셌어요(과목 메뉴에서 바꿀 수 있어요).");
     expect(result.skippedCount).toBe(0);
     expect(result.missingTrackIds).toEqual([]);
     expect(prefillRecommendedCourses(plan, sharedCourses, makeIds())).toEqual(result);
     const credits = summarizeCredits(result.roadmap, sharedCourses);
-    expect(credits.sharedCourses).toEqual([{ itemId: result.roadmap.items.find((item) => item.kind === "course" && item.courseCode === "FAKE-C2")?.id, courseCode: "FAKE-C2", countedIn: "track1" }]);
-    expect(credits.track1.byCategory.전선.withPlanned).toBe(3);
+    expect(credits.sharedCourses).toEqual([{ itemId: result.roadmap.items.find((item) => item.kind === "course" && item.courseCode === "FAKE-C2")?.id, courseCode: "FAKE-C2", countedIn: "track2" }]);
+    // P-15: 학기 순서로 C3(2트랙 2학점) → C1(1트랙 3학점) 다음 공통 과목 C2(3학점)는 학점이 적은 2트랙으로 간다.
+    expect(credits.track1.byCategory.전필.withPlanned).toBe(3);
+    expect(credits.track1.byCategory.전선.withPlanned).toBe(0);
     expect(credits.track2?.byCategory.전기.withPlanned).toBe(2);
+    expect(credits.track2?.byCategory.전선.withPlanned).toBe(3);
   });
   it("기존 과목은 다시 넣거나 원래 학기를 바꾸지 않는다", () => {
     const original = prefillRecommendedCourses(planFor(), sharedCourses, makeIds()).roadmap;
@@ -141,8 +144,22 @@ it("실제 CSV의 트랙 조합에서 합집합·권장 학기·기존 학점 �
           ?? data.courses.find((course) => course.track_id === second.track_id && course.course_code === item.courseCode);
         expect(row).toBeDefined();
         expect(item.term).toBe(`${row!.year}-${row!.semester}`);
-        expect(item).not.toHaveProperty("countsFor");
+        const shared = data.courses.some((course) => course.track_id === first.track_id && course.course_code === item.courseCode)
+          && data.courses.some((course) => course.track_id === second.track_id && course.course_code === item.courseCode);
+        // P-15: 공통 과목만 어느 트랙에 셀지 정해지고, 한쪽 과목은 그대로 둔다.
+        if (shared) expect(["track1", "track2"]).toContain(item.countsFor);
+        else expect(item).not.toHaveProperty("countsFor");
       }
+      // P-15: 공통 과목을 학점이 적은 쪽에 하나씩 나누므로 두 트랙 전공 학점 차이는 공통 과목 한 개 학점보다 크게 벌어지지 않는다
+      // (한쪽에만 있는 과목이 이미 더 많은 경우는 그 차이만큼 줄어든다).
+      const credits = summarizeCredits(result.roadmap, data.courses);
+      const t1 = Object.values(credits.track1.byCategory).reduce((sum, pair) => sum + pair.withPlanned, 0);
+      const t2 = Object.values(credits.track2!.byCategory).reduce((sum, pair) => sum + pair.withPlanned, 0);
+      const before = summarizeCredits({ ...result.roadmap, items: result.roadmap.items.map((item) => item.kind === "course" ? { ...item, countsFor: undefined } : item) }, data.courses);
+      const b1 = Object.values(before.track1.byCategory).reduce((sum, pair) => sum + pair.withPlanned, 0);
+      const b2 = Object.values(before.track2!.byCategory).reduce((sum, pair) => sum + pair.withPlanned, 0);
+      expect(Math.abs(t1 - t2)).toBeLessThanOrEqual(Math.abs(b1 - b2));
+      expect(t1 + t2).toBe(b1 + b2);
     }
   }
   const aiPlan = createRoadmap({ name: "CSV 학점 검증", track1Id: "ai_application", track2Id: "bigdata", career: "" });

@@ -131,6 +131,26 @@ function seedTables(roadmaps: Roadmap[]): Record<string, Row[]> {
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("Supabase 저장소 고유 동작", () => {
+  it("공유 과목 선택을 쓰고 새 저장소의 단건·목록 조회에서도 보존한다", async () => {
+    const db = fakeSupabase();
+    const saved: Roadmap = { ...roadmap(), track2Id: "FAKE-T02", items: [{
+      id: itemId, kind: "course", term: "1-1", courseCode: "FAKE-C", courseName: "가짜 공통", credits: 3,
+      trackId: "FAKE-T01", completed: false,
+    }] };
+    await db.repo.saveRoadmap(saved);
+    expect(db.tables.roadmap_items[0].counts_for).toBeNull();
+    for (const countsFor of ["track2", "track1"] as const) {
+      const next = { ...saved, items: [{ ...saved.items[0], countsFor }] };
+      await db.repo.saveRoadmap(next);
+      expect(db.tables.roadmap_items[0].counts_for).toBe(countsFor);
+      const reloaded = createSupabaseRepository(db.client, studentId);
+      expect((await reloaded.getRoadmap(saved.id))?.items).toEqual(next.items);
+      expect((await reloaded.listRoadmaps())[0].items).toEqual(next.items);
+    }
+    const reads = db.requests.filter((request) => request.table === "roadmap_items" && request.url.searchParams.get("select")?.includes("counts_for"));
+    expect(reads).toHaveLength(4);
+    for (const request of reads) expect(request.url.searchParams.get("owner_id")).toBe(`eq.${studentId}`);
+  });
   it("UUID가 아닌 조회·삭제 ID는 DB 오류 없이 없는 로드맵으로 처리한다", async () => {
     const db = fakeSupabase();
     expect(await db.repo.getRoadmap("missing")).toBeNull();

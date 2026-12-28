@@ -31,8 +31,9 @@ export default function RequirementCard({ view, row, found, summary, roadmap, co
   const reason = judgementReasonView(row, found, summary, roadmap, courses);
   const status = found?.status ?? null;
   const needsFill = status === "short" || status === "risk";
-  // 총학점에는 계획이 있는데 이 트랙 전공은 0학점이면, 넣은 과목이 이 트랙 교육과정 밖이라는 뜻이다.
-  const majorZero = row.type === "전공" && found?.earned?.withPlanned === 0 && summary.total.withPlanned > 0;
+  // 1트랙만 있는 로드맵에서 총학점에는 계획이 있는데 전공은 0학점이면, 넣은 과목이 그 트랙 교육과정 밖이라는 뜻이다.
+  // 2트랙이 있으면 전공 카드는 두 트랙 중 더 모자란 쪽 기준이라 이 설명이 틀릴 수 있어 보이지 않는다 (2junewoo #137 리뷰).
+  const majorZero = row.type === "전공" && !roadmap.track2Id && found?.earned?.withPlanned === 0 && summary.total.withPlanned > 0;
   return (
     <li className={`min-w-0 break-words rounded-md border border-line border-l-4 bg-white p-4 sm:p-5 ${statusEdge(status)}`}>
       <div className="flex items-start justify-between gap-3">

@@ -60,7 +60,7 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
   return (
     <section aria-labelledby="dashboard-title" className="mt-12">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <h2 id="dashboard-title" className="flex items-center gap-2 text-[22px] font-extrabold text-ink"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>내 진로로드맵 한눈에 보기</h2>
           <p className="mt-1 text-sm text-ink-muted">{loaded.isPrimary ? "대표" : "가장 최근"} 로드맵 「{roadmap.name}」 기준이에요.</p>
         </div>
@@ -142,7 +142,7 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
                   <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${item.completed ? "border-brand bg-brand text-white" : "border-slate-300"}`}>
                     {item.completed && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5"><path d="m5 12 5 5 9-10" /></svg>}
                   </span>
-                  <span className={item.completed ? "text-ink-muted line-through" : "text-ink"}>{itemName(item)}</span>
+                  <span className={`min-w-0 [overflow-wrap:anywhere] ${item.completed ? "text-ink-muted line-through" : "text-ink"}`}>{itemName(item)}</span>
                   <span className="sr-only">{item.completed ? "완료" : "할 일"}</span>
                 </li>
               ))}
@@ -183,7 +183,7 @@ function SummaryRow({ label, value, muted = false }: { label: string; value: str
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2 last:border-0 last:pb-0">
       <dt className="shrink-0 text-sm text-ink-muted">{label}</dt>
-      <dd className={`text-right font-semibold ${muted ? "text-sm text-slate-400" : "text-ink"}`}>{value}</dd>
+      <dd className={`min-w-0 text-right font-semibold [overflow-wrap:anywhere] ${muted ? "text-sm text-slate-400" : "text-ink"}`}>{value}</dd>
     </div>
   );
 }

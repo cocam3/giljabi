@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Course, MicroDegree, Requirement, RuleData, Track } from "@/lib/data/schemas";
-import { addItem, moveItem, removeItem, setCompleted, setTermGoal, updateFiveYearPlan, updateItemMemo, updateRoadmapInfo, type FiveYearEntry, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
+import { addItem, moveItem, removeItem, setCompleted, setCountsFor, setTermGoal, updateFiveYearPlan, updateItemMemo, updateRoadmapInfo, type FiveYearEntry, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
 import type { TermKey } from "@/lib/roadmap/terms";
 import { progressView } from "@/lib/roadmap";
 import { prefillRecommendedCourses } from "@/lib/roadmap/prefill";
@@ -121,6 +121,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
       progress: progressView(result, admissionYear),
       ratios: result.progress.graduationCredits,
       items: result.progress.roadmapItems,
+      requiredTotal: result.requirements.filter((row) => row.type === "총학점").reduce<number | null>((max, row) => max === null || row.required > max ? row.required : max, null),
     };
   }, [roadmap, admissionYear, rulesMissing, courses, tracks, requirements, microDegrees]);
   const credits = evaluation?.credits;
@@ -197,6 +198,13 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     const old = roadmap;
     const saved = await save(removeItem(roadmap, item.id), old, false);
     if (saved) setUndo({ roadmap: old, message: `${item.kind === "course" ? item.courseName : item.name} 항목을 뺐어요` });
+  }
+
+  async function changeCountsFor(itemId: string, value: "track1" | "track2") {
+    if (!roadmap || rulesMissing) return;
+    const result = setCountsFor(roadmap, itemId, value, courses, { now: new Date() });
+    if (!result.ok) { setError("두 트랙에 모두 있는 과목만 바꿀 수 있어요."); return; }
+    if (result.roadmap !== roadmap) await save(result.roadmap);
   }
 
   async function restore() {
@@ -277,7 +285,14 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     if (!roadmap || !repository) return;
     const result = prefillRecommendedCourses(updateRoadmapInfo(roadmap, {}), courses, () => crypto.randomUUID());
     const saved = await save(result.roadmap, roadmap);
-    if (saved) setPrefillMessage(result.message);
+    if (!saved) return;
+    // P-16 (2026-12-27 결정): 권장 과목을 전부 넣으므로 지금 학점과 필요한 학점을 같이 보여 준다.
+    const total = summarizeCredits(result.roadmap, courses).total.withPlanned;
+    const required = evaluation && "requiredTotal" in evaluation ? evaluation.requiredTotal : null;
+    const creditNote = required !== null && required !== undefined
+      ? `지금 ${total}학점이고 졸업에는 ${required}학점이 필요해요. 듣지 않을 과목을 빼면서 내 계획으로 맞추세요.`
+      : `지금 ${total}학점이에요. 듣지 않을 과목을 빼면서 내 계획으로 맞추세요.`;
+    setPrefillMessage(`${result.message} ${creditNote}`);
   }
 
   function changeView(nextView: "terms" | "fiveYear") {
@@ -358,6 +373,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
       rulesMissing={rulesMissing}
       onMove={(itemId, term: TermKey) => void save(moveItem(roadmap, itemId, term, Number.MAX_SAFE_INTEGER))}
       onRemove={remove} onMemo={(itemId, memo) => void save(updateItemMemo(roadmap, itemId, memo))}
+      onCountsFor={(itemId, value) => void changeCountsFor(itemId, value)}
       onAdd={(term, trigger) => openPanel(term, trigger)} />}
     </div>
     <AddPanel roadmap={roadmap} courses={courses} tracks={tracks} microDegrees={microDegrees} targetTerm={targetTerm} onTargetTerm={(term) => { setTargetTerm(term); setDuplicateMessage(null); }} rulesMissing={rulesMissing} open={panelOpen} saveError={error} message={undo?.message ?? null} duplicateMessage={duplicateMessage} onClose={closePanel} onUndo={() => void restore()} onAddCourse={addCourse} onAddOther={addOtherCourse} onAddExtracurricular={addExtracurricular} onAddAcademic={addAcademic} onAddExternal={addExternal} />

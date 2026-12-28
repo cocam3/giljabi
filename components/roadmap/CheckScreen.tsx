@@ -209,7 +209,7 @@ export default function CheckScreen({
     <div className="space-y-6">
       <LocalDemoDataBanner roadmapId={roadmapId} />
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <p className="text-sm font-bold text-brand">{roadmap.name}</p>
           <h1 className="mt-1 text-2xl font-extrabold text-ink">졸업요건·달성률</h1>
         </div>
