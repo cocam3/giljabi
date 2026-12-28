@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAccountStatus } from "@/components/account/useAccountStatus";
-import { parseProfileForm, profileToForm, type ProfileFormField, type ProfileFormInput } from "@/lib/roadmap/profileForm";
+import { nextAfterProfile, parseProfileForm, profileToForm, type ProfileFormField, type ProfileFormInput } from "@/lib/roadmap/profileForm";
 import { RoadmapStorageError, type LocalRoadmapRepository } from "@/lib/roadmap";
 
 export default function ProfileForm({ repository }: { repository: LocalRoadmapRepository }) {
@@ -12,7 +12,7 @@ export default function ProfileForm({ repository }: { repository: LocalRoadmapRe
   const [values, setValues] = useState<ProfileFormInput>({ admissionYear: "", dayNight: "", currentYear: "", currentSemester: "" });
   const [errors, setErrors] = useState<Partial<Record<ProfileFormField, string>>>({});
   const [message, setMessage] = useState("");
-  const [roadmapCount, setRoadmapCount] = useState<number | null>(null);
+  const [roadmapIds, setRoadmapIds] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const admissionYearRef = useRef<HTMLInputElement>(null);
   const dayNightRef = useRef<HTMLInputElement>(null);
@@ -24,7 +24,7 @@ export default function ProfileForm({ repository }: { repository: LocalRoadmapRe
     void Promise.all([repository.getProfile(), repository.listRoadmaps()]).then(([profile, roadmaps]) => {
       if (active) {
         setValues(profileToForm(profile));
-        setRoadmapCount(roadmaps.length);
+        setRoadmapIds(roadmaps.map((roadmap) => roadmap.id));
         setLoaded(true);
       }
     });
@@ -57,6 +57,7 @@ export default function ProfileForm({ repository }: { repository: LocalRoadmapRe
     }
   }
 
+  const next = nextAfterProfile(roadmapIds);
   const loadReport = repository.getLoadReport();
   return (
     <section aria-labelledby="profile-heading" className="rounded-md border border-line border-t-2 border-t-brand p-5 sm:p-6">
@@ -101,7 +102,7 @@ export default function ProfileForm({ repository }: { repository: LocalRoadmapRe
           <button type="submit" className="min-h-12 rounded-lg bg-hsu-800 px-6 font-semibold text-white hover:bg-hsu-900">저장</button>
           {message && <p role="status" className="text-sm text-slate-700">{message}</p>}
         </div>
-        {message === savedMessage && roadmapCount === 0 && <p className="text-sm"><span>다음: </span><Link href="/plan" className="font-medium text-hsu-800 underline underline-offset-4">새 로드맵 만들기</Link></p>}
+        {message === savedMessage && <p className="text-sm"><span>다음: </span><Link href={next.href} className="font-medium text-hsu-800 underline underline-offset-4">{next.label}</Link></p>}
         <p className="text-xs text-slate-500">학번·이름·연락처는 받지 않아요.</p>
       </form>
       </>}

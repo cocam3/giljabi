@@ -4,6 +4,7 @@ import { getCurrentUserId } from "@/lib/db/auth";
 import { getBackendMode } from "@/lib/db/mode";
 import { getServerRoadmapRepository } from "@/lib/db/repository";
 import { RoadmapStorageError, type RoadmapRepository, type RoadmapStorageErrorCode } from "@/lib/roadmap/repository";
+import { isCrossOriginWrite } from "../_shared/origin";
 
 export const headers = { "Cache-Control": "no-store" };
 const bodyLimit = 200 * 1024;
@@ -60,10 +61,7 @@ export function parseBody<T>(body: string, schema: z.ZodType<T>): T {
 }
 
 export function checkOrigin(request: Request): Response | null {
-  const writing = ["PUT", "POST", "DELETE"].includes(request.method);
-  const origin = request.headers.get("origin");
-  // Origin 없는 curl 등은 허용하고, 브라우저가 보낸 다른 출처는 거절한다.
-  return writing && origin !== null && origin !== new URL(request.url).origin
+  return isCrossOriginWrite(request)
     ? errorResponse(403, "forbidden", "같은 사이트에서만 변경할 수 있어요") : null;
 }
 

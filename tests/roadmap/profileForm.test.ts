@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseProfileForm, profileToForm } from "@/lib/roadmap/profileForm";
+import { nextAfterProfile, parseProfileForm, profileToForm } from "@/lib/roadmap/profileForm";
 import { profileSchema, type Profile } from "@/lib/roadmap/schema";
 
 const validInput = { admissionYear: "2024", dayNight: "주간", currentYear: "2", currentSemester: "1" };
@@ -57,5 +57,13 @@ describe("profileToForm", () => {
     const form = profileToForm(profile);
     expect(form).toEqual({ admissionYear: "2024", dayNight: "야간", currentYear: "3", currentSemester: "2" });
     expect(parseProfileForm(form, 2026)).toEqual({ ok: true, profile });
+  });
+});
+
+describe("nextAfterProfile", () => {
+  it("로드맵이 없으면 새로 만들기, 하나면 그 로드맵, 여러 개면 목록으로 보낸다", () => {
+    expect(nextAfterProfile([])).toEqual({ href: "/plan", label: "새 로드맵 만들기" });
+    expect(nextAfterProfile(["FAKE-1"])).toEqual({ href: "/plan/FAKE-1", label: "내 로드맵으로 가기" });
+    expect(nextAfterProfile(["FAKE-1", "FAKE-2"])).toEqual({ href: "/plan", label: "내 로드맵 목록 보기" });
   });
 });

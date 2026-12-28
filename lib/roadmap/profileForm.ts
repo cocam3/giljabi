@@ -53,3 +53,10 @@ export function profileToForm(profile: Profile | null): ProfileFormInput {
     currentSemester: String(profile.currentSemester),
   };
 }
+
+/** 기본 정보를 저장한 뒤 보여 줄 다음 링크. 로드맵이 하나면 바로 그 로드맵으로 간다. */
+export function nextAfterProfile(roadmapIds: readonly string[]): { href: string; label: string } {
+  if (roadmapIds.length === 0) return { href: "/plan", label: "새 로드맵 만들기" };
+  if (roadmapIds.length === 1) return { href: `/plan/${roadmapIds[0]}`, label: "내 로드맵으로 가기" };
+  return { href: "/plan", label: "내 로드맵 목록 보기" };
+}

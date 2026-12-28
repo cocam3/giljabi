@@ -1,8 +1,10 @@
 import type { Course } from "@/lib/data/schemas";
 import { TERM_ORDER } from "./terms";
-import { roadmapSchema, type Roadmap, type RoadmapItemInput } from "./schema";
+import { roadmapSchema, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "./schema";
 import { MAX_ROADMAP_ITEMS } from "./limits";
 import { balanceSharedCourses } from "./balanceShared";
+
+const SHARED_NOTE = " 공통 과목은 학점이 적은 트랙에 하나씩 나눠 셌어요(과목 메뉴에서 바꿀 수 있어요).";
 
 export function recommendedCourseItems(
   courses: readonly Course[],
@@ -69,7 +71,7 @@ export function prefillRecommendedCourses(
   const skippedCount = candidates.length - added.length;
   const missingTrackIds = [roadmap.track1Id, roadmap.track2Id]
     .filter((id): id is string => id !== null && !courses.some((course) => course.track_id === id));
-  const sharedNote = counts.shared > 0 ? " 공통 과목은 학점이 적은 트랙에 하나씩 나눠 셌어요(과목 메뉴에서 바꿀 수 있어요)." : "";
+  const sharedNote = counts.shared > 0 ? SHARED_NOTE : "";
   const summary = `권장 과목을 모두 넣었어요: 1트랙 ${counts.track1}개 · 2트랙 ${counts.track2}개 · 두 트랙 공통 ${counts.shared}개.${sharedNote}`;
   const limitNotice = skippedCount > 0
     ? `항목은 ${MAX_ROADMAP_ITEMS}개까지 저장할 수 있어 ${skippedCount}개는 넣지 않았어요.` : "";
@@ -81,4 +83,19 @@ export function prefillRecommendedCourses(
     counts, skippedCount, missingTrackIds,
     message: [summary, limitNotice, missingNotice].filter(Boolean).join(" "),
   };
+}
+
+/** 찾다에서 [추천 1·2위로 로드맵 만들기]로 채워 온 편집 화면의 안내. */
+export function findPrefillText(items: readonly RoadmapItem[]): string {
+  const hasShared = items.some((item) => item.kind === "course" && item.countsFor !== undefined);
+  return `추천 1·2위 트랙의 권장 과목을 넣었어요.${hasShared ? SHARED_NOTE : ""}`;
+}
+
+/** 채운 뒤 안내의 학점 문장 (P-16, 2026-12-28 결정). 지금 학점으로 불러야 과목을 뺀 뒤에도 숫자가 맞는다. */
+export function prefillCreditNote(total: number, required: number | null): string {
+  const trim = "듣지 않을 과목을 빼면서 내 계획으로 맞추세요.";
+  if (required === null) return `지금 ${total}학점이에요. ${trim}`;
+  const now = `지금 ${total}학점이고 졸업에는 ${required}학점이 필요해요.`;
+  // 필요한 학점까지 줄었으면 더 빼라고 하지 않는다.
+  return total > required ? `${now} ${trim}` : now;
 }

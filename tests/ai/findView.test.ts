@@ -31,7 +31,7 @@ test.each(["javascript:alert(1)", "data:text/html,hello", "http://example.com", 
 test("정상 HTTPS 출처는 링크다", () => {
   expect(isLinkableSource("https://example.com/fake?q=1")).toBe(true);
 });
-test.each([400, 413, 503])("%i 오류는 서버 문구를 그대로 보여 준다", (status) => {
+test.each([400, 413, 429, 503])("%i 오류는 서버 문구를 그대로 보여 준다", (status) => {
   expect(findErrorMessage(status, { error: "서버 안내 <script>" })).toBe("서버 안내 <script>");
 });
 test("오류 응답 형식이 틀려도 기본 안내를 반환한다", () => {

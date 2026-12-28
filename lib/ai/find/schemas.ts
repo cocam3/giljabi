@@ -20,6 +20,8 @@ export const requestMessages = {
   bodyTooLarge: "입력 내용이 너무 길어요",
   required: "희망 직무나 채용공고 중 하나는 입력해 주세요",
   interestsMax: "관심 분야는 5개까지 적을 수 있어요",
+  tooMany: "짧은 시간에 요청이 너무 많았어요. 10분쯤 뒤에 다시 해 주세요",
+  otherSite: "길잡이 화면에서만 쓸 수 있어요",
 } as const;
 
 export function cleanText(value: string): string {
