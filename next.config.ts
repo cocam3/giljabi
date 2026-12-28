@@ -9,8 +9,20 @@ const lanAddresses = Object.values(networkInterfaces())
   .filter((net) => net.family === "IPv4" && !net.internal)
   .map((net) => net.address);
 
+// 다른 사이트가 길잡이를 자기 화면 안에 끼워 넣어 엉뚱한 버튼을 누르게 하는 것을 막는 등 기본 보안 헤더.
+// 스크립트·스타일 출처는 제한하지 않는다. Next가 넣는 인라인 스크립트까지 막혀 화면이 깨질 수 있다.
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
 const nextConfig: NextConfig = {
   /* config options here */
+  poweredByHeader: false,
+  headers: () => [{ source: "/:path*", headers: securityHeaders }],
   allowedDevOrigins: lanAddresses,
   cacheComponents: true,
   partialPrefetching: true,
