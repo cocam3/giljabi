@@ -40,8 +40,9 @@ export default function NewRoadmapForm({ tracks, rulesMissing }: { tracks: Track
   return (
     <form onSubmit={submit} className="grid gap-4 rounded-md border border-slate-200 bg-white p-5">
       <h2 className="text-lg font-semibold">새 로드맵</h2>
-      <label className="grid gap-1 text-sm font-medium">이름
-        <input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} className="rounded-md border px-3 py-2" />
+      <label className="grid gap-1 text-sm font-medium">로드맵 이름
+        <input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} placeholder="예: 백엔드 개발자 계획" className="rounded-md border px-3 py-2" />
+        <span className="text-xs font-normal text-slate-600">내 이름이 아니라 이 계획에 붙이는 제목이에요</span>
         {errors.name && <span className="text-red-700">{errors.name}</span>}
       </label>
       <label className="grid gap-1 text-sm font-medium">1트랙
