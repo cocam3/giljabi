@@ -76,6 +76,17 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 describe("공개 메모리 저장소", () => {
+  it("전공 학점을 셀 트랙은 비공개 원본에만 남긴다", async () => {
+    const db = memory();
+    const saved = roadmap();
+    if (saved.items[0].kind !== "course") throw new Error("가짜 교과 필요");
+    saved.items[0].countsFor = "track2";
+    await db.privateRepo.saveRoadmap(saved);
+    const detail = await db.repo.get(uuid);
+    expect(detail).toEqual(expectedDetail);
+    expect(JSON.stringify(detail)).not.toMatch(/countsFor|counts_for/);
+    expect((await db.privateRepo.getRoadmap(uuid))?.items[0]).toHaveProperty("countsFor", "track2");
+  });
   it("허용된 열만 골라 모든 종류를 반환하고 원본을 유지한다", async () => {
     const db = memory(); const saved = roadmap(); await db.privateRepo.saveRoadmap(saved);
     const detail = await db.repo.get(uuid); const list = await db.repo.list({});

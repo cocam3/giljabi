@@ -17,6 +17,7 @@ export type ItemRow = {
   course_code: string | null; track_id: string | null; program_id: string | null;
   md_id: string | null; category: string | null; name: string; credits: number | null;
   done: boolean; memo: string; position: number;
+  counts_for: "track1" | "track2" | null;
 };
 export type FiveYearPlanRow = { roadmap_id: string; entries: FiveYearPlan };
 export type NonCreditCheckRow = { requirement_id: string; done: boolean };
@@ -38,11 +39,13 @@ const itemRowSchema = z.object({
   course_code: text(32).nullable(), track_id: text(64).nullable(), program_id: text(64).nullable(),
   md_id: text(64).nullable(), category: z.enum(["어학시험", "자격증", "인턴", "대외활동", "기타"]).nullable(),
   name: text(100), credits: dbCredits.nullable(), done: z.boolean(), memo: postgresText.max(200), position: z.number().int().min(0),
+  counts_for: z.enum(["track1", "track2"]).nullable(),
 }).refine((row) => (row.kind === "course" ? row.course_code !== null && row.track_id !== null : row.course_code === null && row.track_id === null)
   && (["course", "otherCourse"].includes(row.kind) ? row.credits !== null : row.credits === null)
   && (row.kind === "extracurricular" || row.program_id === null)
   && (row.kind === "academic" || row.md_id === null)
-  && (row.kind === "external" ? row.category !== null : row.category === null));
+  && (row.kind === "external" ? row.category !== null : row.category === null)
+  && (row.kind === "course" || row.counts_for === null));
 const planRowSchema = z.object({ roadmap_id: uuid, entries: fiveYearPlanSchema.refine((entries) => entries.every((entry) => postgresText.safeParse(entry.text).success)) });
 const checkRowSchema = z.object({ requirement_id: text(64), done: z.boolean() });
 
@@ -72,6 +75,7 @@ export function itemToRow(item: RoadmapItem, roadmapId: string, position: number
     name: value.kind === "course" ? value.courseName : value.name,
     course_code: value.kind === "course" ? value.courseCode : null,
     track_id: value.kind === "course" ? value.trackId : null,
+    counts_for: value.kind === "course" ? value.countsFor ?? null : null,
     credits: value.kind === "course" || value.kind === "otherCourse" ? value.credits : null,
     program_id: value.kind === "extracurricular" ? value.programId ?? null : null,
     md_id: value.kind === "academic" ? value.mdId ?? null : null,
@@ -84,7 +88,7 @@ export function itemFromRow(row: ItemRow): RoadmapItem {
   const value = parse(itemRowSchema, row);
   const common = { id: value.id, term: value.term, kind: value.kind, completed: value.done, ...(value.memo === "" ? {} : { memo: value.memo }) };
   switch (value.kind) {
-    case "course": return parse(roadmapItemSchema, { ...common, courseCode: value.course_code, courseName: value.name, credits: value.credits, trackId: value.track_id });
+    case "course": return parse(roadmapItemSchema, { ...common, courseCode: value.course_code, courseName: value.name, credits: value.credits, trackId: value.track_id, ...(value.counts_for === null ? {} : { countsFor: value.counts_for }) });
     case "otherCourse": return parse(roadmapItemSchema, { ...common, name: value.name, credits: value.credits });
     case "extracurricular": return parse(roadmapItemSchema, { ...common, name: value.name, ...(value.program_id === null ? {} : { programId: value.program_id }) });
     case "academic": return parse(roadmapItemSchema, { ...common, name: value.name, ...(value.md_id === null ? {} : { mdId: value.md_id }) });

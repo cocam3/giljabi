@@ -10,12 +10,13 @@ import { useDndContext, useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import TermGoalInput from "./TermGoalInput";
 
-export default function TermCell({ term, roadmap, profile, credits, targetTerms, rulesMissing, goal, goalEditable, onGoal, onComplete, onMove, onRemove, onMemo, onAdd }: {
+export default function TermCell({ term, roadmap, profile, credits, targetTerms, rulesMissing, goal, goalEditable, onGoal, onComplete, onMove, onRemove, onMemo, onCountsFor, onAdd }: {
   term: TermKey; roadmap: Roadmap; profile: Profile | null; credits: CreditSummary; targetTerms: TermKey[];
   goal: string; goalEditable: boolean; onGoal: (term: TermKey, text: string) => Promise<"tooLong" | "lineBreak" | "control" | null>;
   rulesMissing: boolean;
   onComplete: (itemId: string, completed: boolean) => void; onMove: (itemId: string, term: TermKey) => void;
   onRemove: (item: RoadmapItem) => void; onMemo: (itemId: string, memo: string | undefined) => void; onAdd: (term: TermKey, trigger: HTMLButtonElement) => void;
+  onCountsFor: (itemId: string, value: "track1" | "track2") => void;
 }) {
   const termItems = itemsInTerm(roadmap, term);
   const pair: CreditPair = credits.byTerm[term];
@@ -40,7 +41,7 @@ export default function TermCell({ term, roadmap, profile, credits, targetTerms,
         return <ItemCard key={item.id} item={item} status={status} credit={credit} rulesMissing={rulesMissing}
           needsCheck={!rulesMissing && credits.needsCheck.some((entry) => entry.itemId === item.id)} shared={!rulesMissing && credits.sharedCourses.some((entry) => entry.itemId === item.id)}
           targetTerms={targetTerms} onComplete={(completed) => onComplete(item.id, completed)} onMove={(toTerm) => onMove(item.id, toTerm)}
-          onRemove={() => onRemove(item)} onMemo={(memo) => onMemo(item.id, memo)} />;
+          onRemove={() => onRemove(item)} onMemo={(memo) => onMemo(item.id, memo)} onCountsFor={(value) => onCountsFor(item.id, value)} />;
       })}
     </div>
     </SortableContext>
