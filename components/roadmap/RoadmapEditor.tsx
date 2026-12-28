@@ -6,7 +6,7 @@ import type { Course, MicroDegree, Requirement, RuleData, Track } from "@/lib/da
 import { addItem, moveItem, removeItem, setCompleted, setCountsFor, setTermGoal, updateFiveYearPlan, updateItemMemo, updateRoadmapInfo, type FiveYearEntry, type Profile, type Roadmap, type RoadmapItem, type RoadmapItemInput } from "@/lib/roadmap";
 import type { TermKey } from "@/lib/roadmap/terms";
 import { progressView } from "@/lib/roadmap";
-import { prefillRecommendedCourses } from "@/lib/roadmap/prefill";
+import { findPrefillText, prefillCreditNote, prefillRecommendedCourses } from "@/lib/roadmap/prefill";
 import { saveStatusLabel, type SavePlace, type SaveState } from "@/lib/roadmap";
 import { addItemAt, courseRowToItemInput, type CoursePanelRow, type NewItemDragData } from "@/lib/roadmap/panel";
 import { judgeGraduation, summarizeCredits } from "@/lib/rules";
@@ -24,13 +24,14 @@ import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, clos
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { dropTarget, newItemDropTarget, type DropOver } from "@/lib/roadmap/view";
 
-export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees, requirements, rulesMissing }: {
+export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees, requirements, rulesMissing, filledFromFind = false }: {
   roadmapId: string;
   courses: Course[];
   tracks: Track[];
   microDegrees: MicroDegree[];
   requirements: Requirement[];
   rulesMissing: boolean;
+  filledFromFind?: boolean;
 }) {
   const repository = useDemoRoadmapRepository(roadmapId);
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
@@ -45,7 +46,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   const [error, setError] = useState("");
   const [undo, setUndo] = useState<{ roadmap: Roadmap; message: string } | null>(null);
   const [prefillDismissed, setPrefillDismissed] = useState(false);
-  const [prefillMessage, setPrefillMessage] = useState("");
+  const [filled, setFilled] = useState<{ before: Roadmap; after: Roadmap; message: string } | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [targetTerm, setTargetTerm] = useState<TermKey>("1-1");
   const [duplicateMessage, setDuplicateMessage] = useState<string | null>(null);
@@ -286,13 +287,14 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     const result = prefillRecommendedCourses(updateRoadmapInfo(roadmap, {}), courses, () => crypto.randomUUID());
     const saved = await save(result.roadmap, roadmap);
     if (!saved) return;
-    // P-16 (2026-12-27 결정): 권장 과목을 전부 넣으므로 지금 학점과 필요한 학점을 같이 보여 준다.
-    const total = summarizeCredits(result.roadmap, courses).total.withPlanned;
-    const required = evaluation && "requiredTotal" in evaluation ? evaluation.requiredTotal : null;
-    const creditNote = required !== null && required !== undefined
-      ? `지금 ${total}학점이고 졸업에는 ${required}학점이 필요해요. 듣지 않을 과목을 빼면서 내 계획으로 맞추세요.`
-      : `지금 ${total}학점이에요. 듣지 않을 과목을 빼면서 내 계획으로 맞추세요.`;
-    setPrefillMessage(`${result.message} ${creditNote}`);
+    setFilled({ before: roadmap, after: result.roadmap, message: result.message });
+  }
+
+  async function undoFill() {
+    if (!filled || roadmap !== filled.after) return;
+    if (!await save(filled.before)) return;
+    setFilled(null);
+    setMoveMessage("채우기를 되돌렸어요");
   }
 
   function changeView(nextView: "terms" | "fiveYear") {
@@ -326,6 +328,12 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   const track1 = tracks.find((track) => track.track_id === roadmap.track1Id);
   const track2 = roadmap.track2Id ? tracks.find((track) => track.track_id === roadmap.track2Id) : null;
   const hasTrackCourses = courses.some((course) => course.track_id === roadmap.track1Id || course.track_id === roadmap.track2Id);
+  const fillText = filled ? filled.message : filledFromFind ? findPrefillText(roadmap.items) : null;
+  // P-16: 권장 과목을 전부 넣으므로 지금 학점과 필요한 학점을 같이 보여 준다. 과목을 빼면 숫자도 바뀐다.
+  const fillNote = fillText && credits && roadmap.items.length > 0
+    ? `${fillText} ${prefillCreditNote(credits.total.withPlanned, evaluation?.requiredTotal ?? null)}` : null;
+  // 채운 뒤 다른 것을 고쳤으면 그 변경까지 지워지므로 되돌리기를 숨긴다.
+  const canUndoFill = filled !== null && roadmap === filled.after;
   return <div className="grid min-w-0 gap-5">
     <LocalDemoDataBanner roadmapId={roadmapId} />
     {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요</p>}
@@ -337,7 +345,10 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => { const showSeasonal = event.target.checked; void save(updateRoadmapInfo(roadmap, { showSeasonal })); }} className="size-4 accent-hsu-800" />계절학기 칸 보이기</label>
     </header>
     <Link href={`/plan/${roadmap.id}/check`} className="inline-flex min-h-12 items-center justify-center rounded-md bg-hsu-800 px-5 py-4 text-lg font-bold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700">졸업요건 판정 보기 →</Link>
-    {prefillMessage && <p role="status" className="rounded-lg bg-hsu-50 p-3 text-sm text-hsu-950">{prefillMessage}</p>}
+    {fillNote && <div className="grid gap-1 rounded-lg bg-hsu-50 p-3 text-sm text-hsu-950 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-3">
+      <p role="status">{fillNote}</p>
+      {canUndoFill && <button type="button" onClick={() => void undoFill()} className="min-h-8 w-fit rounded-md border border-hsu-700 bg-white px-3 text-sm font-semibold text-hsu-800 sm:min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">채우기 되돌리기</button>}
+    </div>}
     {error && !panelOpen && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {evaluation && (
       <ProgressBars
