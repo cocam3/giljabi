@@ -6,8 +6,10 @@ import { generateDevStructured } from "@/lib/ai/find/devClient";
 import { buildCandidates } from "@/lib/ai/find/candidates";
 import { applyGuardrail, assertNoLeak } from "@/lib/ai/find/guardrail";
 import { buildPrompt } from "@/lib/ai/find/prompt";
+import { takeFindSlot } from "@/lib/ai/find/rateLimit";
 import { redact } from "@/lib/ai/find/redact";
 import { aiFindJsonSchema, aiFindOutputSchema, failedMessage, FindError, findRequestSchema, notices, requestMessages } from "@/lib/ai/find/schemas";
+import { isCrossOriginWrite } from "../_shared/origin";
 
 let rulesPromise: ReturnType<typeof loadFindRules> | undefined;
 function getRules() {
@@ -43,7 +45,9 @@ export async function POST(request: Request) {
   let inputLength = 0;
   let errorCode: string | undefined;
   let dropped: ReturnType<typeof applyGuardrail>["dropped"] | undefined;
+  let retryAfter: number | undefined;
   try {
+    if (isCrossOriginWrite(request)) throw new FindError(403, "forbidden", requestMessages.otherSite);
     const body = await readBody(request);
     inputLength = Array.from(body).length;
     let raw: unknown;
@@ -86,6 +90,11 @@ export async function POST(request: Request) {
     const prompt = buildPrompt(candidates, {
       jobTitle: jobTitle.text, jobPosting: jobPosting.text, interests: interests.map((value) => value.text),
     });
+    // 요금이 드는 AI를 부르기 직전에만 센다. 입력 오류나 개발용 가짜 AI는 세지 않는다.
+    if (!useDevAi) {
+      retryAfter = takeFindSlot(request);
+      if (retryAfter !== undefined) throw new FindError(429, "too_many_requests", requestMessages.tooMany);
+    }
     for (let attempt = 0; attempt < 2; attempt++) {
       const result = useDevAi ? generateDevStructured(candidates, prompt.source)
         : await generateStructured({ system: prompt.system, user: prompt.user, jsonSchema: aiFindJsonSchema });
@@ -105,7 +114,9 @@ export async function POST(request: Request) {
   } catch (error) {
     const failure = error instanceof FindError ? error : new FindError(502, "internal_error", failedMessage);
     errorCode = failure.code;
-    return Response.json({ error: failure.message }, { status: failure.status, headers: { "Cache-Control": "no-store" } });
+    const headers = new Headers({ "Cache-Control": "no-store" });
+    if (retryAfter !== undefined) headers.set("Retry-After", String(retryAfter));
+    return Response.json({ error: failure.message }, { status: failure.status, headers });
   } finally {
     console.info("find", { durationMs: Date.now() - started, inputLength, dropped, error: errorCode });
   }
