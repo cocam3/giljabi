@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { describe, expect, test } from "vitest";
+import { MAX_ROADMAP_ITEMS, MAX_ROADMAPS } from "@/lib/roadmap/limits";
 
 // 이 마이그레이션에서 쓰는 DDL을 문자열로 검사한다. SQL 실행·DB 권한 검증은 하지 않는다.
 const identifier = String.raw`(?:"[a-z_][a-z0-9_]*"|[a-z_][a-z0-9_]*)`;
@@ -337,9 +338,12 @@ describe("Supabase 마이그레이션 보안", () => {
       expect(source).toMatch(new RegExp(String.raw`create\s+trigger\s+\w+\s+before\s+update\s+on\s+${table.name.replace(".", "\\.")}\s+for\s+each\s+row\s+execute\s+function\s+public\.set_updated_at\(\)`, "i"));
     }
     expect(withoutComments(initSql).match(/create\s+function/gi)).toHaveLength(1);
-    expect(functionDefinitions(sql).map((fn) => fn.name).sort()).toEqual([
+    // 뒤 마이그레이션이 같은 함수를 다시 정의할 수 있어 이름은 한 번만 센다.
+    expect([...new Set(functionDefinitions(sql).map((fn) => fn.name))].sort()).toEqual([
       "public.set_updated_at", "public.list_public_roadmaps", "public.get_public_roadmap",
       "public.record_roadmap_import", "public.report_public_roadmap",
+      "public.enforce_roadmap_limit", "public.enforce_roadmap_item_limit",
+      "public.enforce_non_credit_check_limit", "public.reject_roadmap_item_move",
     ].sort());
     expect(source).toMatch(/new\.updated_at\s*=\s*now\(\)/i);
     expect(source).toMatch(/create\s+unique\s+index\s+\w+\s+on\s+public\.roadmaps\s*\(owner_id\)\s+where\s+is_main\s*=\s*true/i);
@@ -490,6 +494,61 @@ describe("T-043 2부 비공개 전공 학점 트랙 선택", () => {
     expect(publicSql).not.toMatch(/\bcounts_for\b/i);
     const select = policies.find((policy) => /on\s+public\.roadmap_items\s+for\s+select\b/i.test(policy));
     expect(select).toMatch(new RegExp(String.raw`using\s*\(\s*${ownerCheck}\s*\)`, "i"));
+  });
+});
+
+describe("저장 상한·도배 막기·목록 속도 마이그레이션", () => {
+  const read = (name: string) => withoutComments(migrationSources[migrationFiles.indexOf(name)] ?? "").trim();
+  const limits = read("20261228000000_write_limits.sql");
+  const speed = read("20261228010000_public_list_speed.sql");
+  const body = (migration: string, name: string) =>
+    functionDefinitions(migration).find((fn) => fn.name === `public.${name}`)?.body ?? "";
+
+  test("두 파일은 트랜잭션 안에서 돌고 정책·RLS를 바꾸지 않으며 함수 권한은 전과 같다", () => {
+    for (const migration of [limits, speed]) {
+      expect(migration).toMatch(/^begin\s*;[\s\S]*commit\s*;$/i);
+      expect(validateMigrationSecurity(migration)).toEqual([]);
+      expect(validateDefinerSecurity(migration)).toEqual([]);
+      expect(validateProtectedRoadmapGrants(migration)).toEqual([]);
+      expect(migration).not.toMatch(/\b(?:create|drop|alter)\s+policy\b|\bgrant\b[^;]*\bon\s+table\b/i);
+    }
+  });
+
+  test("DB 상한은 앱 상한과 맞고 항목은 저장 중 잠깐 두 배까지 허용한다", () => {
+    expect(body(limits, "enforce_roadmap_limit")).toContain(`count(*) > ${MAX_ROADMAPS}\n`);
+    expect(body(limits, "enforce_roadmap_item_limit")).toContain(`count(*) > ${MAX_ROADMAP_ITEMS * 2}\n`);
+    for (const [table, fn] of [
+      ["roadmaps", "enforce_roadmap_limit"], ["roadmap_items", "enforce_roadmap_item_limit"],
+      ["non_credit_checks", "enforce_non_credit_check_limit"],
+    ]) {
+      expect(body(limits, fn)).toContain("pg_advisory_xact_lock");
+      expect(limits).toMatch(new RegExp(String.raw`after insert on public\.${table}\s+referencing new table as inserted\s+for each statement execute function public\.${fn}\(\)`, "i"));
+    }
+    expect(limits).toMatch(/before update of roadmap_id on public\.roadmap_items\s+for each row when \(old\.roadmap_id is distinct from new\.roadmap_id\)/i);
+  });
+
+  test("가져간 수와 신고는 로드맵마다 하루 상한이 있고 누가 했는지 남기지 않는다", () => {
+    const imports = body(limits, "record_roadmap_import");
+    expect(imports).toMatch(/r\.is_public = true and r\.is_hidden = false\s+and r\.owner_id is distinct from auth\.uid\(\)/i);
+    expect(imports).toMatch(/r\.import_day_count < 30/i);
+    expect(imports.match(/;/g)).toHaveLength(1);
+    const reports = body(limits, "report_public_roadmap");
+    expect(reports).toMatch(/r\.is_public = true and r\.is_hidden = false/i);
+    expect(reports).toMatch(/reports\.report_day_count < 10/i);
+    expect(reports).not.toMatch(/\b(owner_id|user_id|uid)\b/i);
+  });
+
+  test("목록 함수는 조건·정렬·전체 수·반환 열이 전과 같고 고른 줄의 학기만 센다", () => {
+    const list = body(speed, "list_public_roadmaps");
+    const previous = body(publicSql, "list_public_roadmaps");
+    const columns = (migration: string) => functionDefinitions(migration)
+      .find((fn) => fn.name === "public.list_public_roadmaps")?.header.match(/returns\s+table\s*\([^)]+\)/i)?.[0];
+    expect(columns(speed)).toBe(columns(publicSql));
+    for (const condition of previous.match(/\band \([^\n]+/g) ?? []) expect(list).toContain(condition);
+    expect(list).toMatch(/r\.is_public = true and r\.is_hidden = false\s+and exists \(select 1 from public\.roadmap_items as i where i\.roadmap_id = r\.id\)/i);
+    expect(list).toMatch(/count\(\*\) over \(\) as total_count\s+from filtered as f\s+order by f\.import_count desc, f\.updated_at desc, f\.id asc\s+limit greatest\(1, least\(coalesce\(p_limit, 20\), 50\)\)\s+offset greatest\(0, least\(coalesce\(p_offset, 0\), 10000\)\)/i);
+    expect(list).toMatch(/count\(distinct i\.term\) from public\.roadmap_items as i where i\.roadmap_id = p\.id/i);
+    expect(list).not.toMatch(/\b(owner_id|memo|done|credits|name)\b|\w+\.\*/i);
   });
 });
 
