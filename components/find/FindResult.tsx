@@ -46,7 +46,7 @@ export default function FindResult({ result, context, onEdit, courses, tracks }:
         items: prefill.roadmap.items.map((item) => ({ ...item, id: crypto.randomUUID() })),
       };
       await repository.saveRoadmap(roadmap);
-      router.push(`/plan/${roadmap.id}`);
+      router.push(`/plan/${roadmap.id}?from=find`);
     } catch (cause) {
       setSaveError(cause instanceof RoadmapStorageError ? cause.message : "로드맵을 저장하지 못했어요. 다시 시도해 주세요.");
     } finally {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Course } from "../../lib/data/schemas";
 import { createRoadmap, addItem, type Roadmap } from "../../lib/roadmap";
-import { prefillRecommendedCourses, recommendedCourseItems, recommendedCourseItemsForTracks } from "../../lib/roadmap/prefill";
+import { findPrefillText, prefillCreditNote, prefillRecommendedCourses, recommendedCourseItems, recommendedCourseItemsForTracks } from "../../lib/roadmap/prefill";
 import { MAX_ROADMAP_ITEMS } from "../../lib/roadmap/limits";
 import { summarizeCredits } from "../../lib/rules/credits";
 import { loadRules } from "../../lib/data/loadRules";
@@ -167,4 +167,21 @@ it("실제 CSV의 트랙 조합에서 합집합·권장 학기·기존 학점 �
   const credits = summarizeCredits(filled.roadmap, data.courses);
   expect(Object.values(credits.track1.byCategory).reduce((sum, pair) => sum + pair.withPlanned, 0)).toBeGreaterThan(0);
   expect(Object.values(credits.track2!.byCategory).reduce((sum, pair) => sum + pair.withPlanned, 0)).toBeGreaterThan(0);
+});
+
+describe("채운 뒤 안내", () => {
+  it("필요한 학점보다 많으면 빼면서 맞추라고 한다", () => {
+    expect(prefillCreditNote(131, 130)).toBe("지금 131학점이고 졸업에는 130학점이 필요해요. 듣지 않을 과목을 빼면서 내 계획으로 맞추세요.");
+  });
+  it.each([130, 129, 0])("%i학점이면 더 빼라고 하지 않는다", (total) => {
+    expect(prefillCreditNote(total, 130)).toBe(`지금 ${total}학점이고 졸업에는 130학점이 필요해요.`);
+  });
+  it("필요한 학점을 모르면 지금 학점만 말한다", () => {
+    expect(prefillCreditNote(156, null)).toBe("지금 156학점이에요. 듣지 않을 과목을 빼면서 내 계획으로 맞추세요.");
+  });
+  it("찾다에서 온 안내는 공통 과목이 있을 때만 나눠 셌다고 한다", () => {
+    const item = { id: "FAKE-1", kind: "course" as const, term: "1-1" as const, completed: false, courseCode: "FAKE-C1", courseName: "가짜 하나", credits: 3, trackId: "FAKE-T1" };
+    expect(findPrefillText([item])).toBe("추천 1·2위 트랙의 권장 과목을 넣었어요.");
+    expect(findPrefillText([item, { ...item, id: "FAKE-2", countsFor: "track2" }])).toContain("하나씩 나눠 셌어요");
+  });
 });

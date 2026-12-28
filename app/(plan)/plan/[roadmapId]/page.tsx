@@ -3,14 +3,16 @@ import { loadPlanRules } from "../../loadPlanRules";
 import RoadmapEditor from "@/components/roadmap/RoadmapEditor";
 import { devDataNotice } from "@/lib/data";
 
-export default function RoadmapPage({ params }: { params: Promise<{ roadmapId: string }> }) {
+type PageProps = { params: Promise<{ roadmapId: string }>; searchParams: Promise<{ from?: string | string[] }> };
+
+export default function RoadmapPage({ params, searchParams }: PageProps) {
   return <Suspense fallback={<main className="mx-auto max-w-6xl px-6 py-16">로드맵을 불러오는 중…</main>}>
-    <RoadmapContent params={params} />
+    <RoadmapContent params={params} searchParams={searchParams} />
   </Suspense>;
 }
 
-async function RoadmapContent({ params }: { params: Promise<{ roadmapId: string }> }) {
-  const { roadmapId } = await params;
+async function RoadmapContent({ params, searchParams }: PageProps) {
+  const [{ roadmapId }, { from }] = await Promise.all([params, searchParams]);
   const rules = await loadPlanRules();
   return <main>
     <div className="mx-auto max-w-6xl px-4 py-4 sm:px-8 sm:py-8">
@@ -23,6 +25,7 @@ async function RoadmapContent({ params }: { params: Promise<{ roadmapId: string 
         microDegrees={rules.ok ? rules.data.micro_degrees : []}
         requirements={rules.ok ? rules.data.requirements : []}
         rulesMissing={!rules.ok}
+        filledFromFind={from === "find"}
       />
     </div>
     </div>
