@@ -152,3 +152,28 @@ test("서버 로그와 오류 응답에 입력 원문·키·SDK 오류가 없다
   const output = JSON.stringify(await response.json()) + JSON.stringify(vi.mocked(console.info).mock.calls);
   for (const value of [secret, "fake-test-key", "fake@example.com"]) expect(output).not.toContain(value);
 });
+test("같은 주소의 요청이 너무 많으면 429로 막고 AI를 더 부르지 않는다", async () => {
+  const { POST } = await import("@/app/api/find/route");
+  const { FIND_LIMIT_PER_CLIENT } = await import("@/lib/ai/find/rateLimit");
+  const send = (body: unknown = { jobTitle: "데이터 분석가" }) => POST(new Request("http://localhost/api/find", {
+    method: "POST", headers: { "x-forwarded-for": "192.0.2.1" }, body: JSON.stringify(body),
+  }));
+  // 입력 오류는 AI를 부르지 않으므로 횟수에 넣지 않는다.
+  expect((await send({})).status).toBe(400);
+  for (let i = 0; i < FIND_LIMIT_PER_CLIENT; i++) expect((await send()).status).toBe(200);
+  const blocked = await send();
+  expect(blocked.status).toBe(429);
+  expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThan(0);
+  expect(blocked.headers.get("Cache-Control")).toBe("no-store");
+  expect(await blocked.json()).toEqual({ error: "짧은 시간에 요청이 너무 많았어요. 10분쯤 뒤에 다시 해 주세요" });
+  expect(mocks.generate).toHaveBeenCalledTimes(FIND_LIMIT_PER_CLIENT);
+});
+test("다른 사이트에서 보낸 요청은 403으로 막고 같은 사이트는 받는다", async () => {
+  const { POST } = await import("@/app/api/find/route");
+  const send = (origin: string) => POST(new Request("http://localhost/api/find", {
+    method: "POST", headers: { origin }, body: JSON.stringify({ jobTitle: "데이터 분석가" }),
+  }));
+  expect((await send("https://evil.example")).status).toBe(403);
+  expect(mocks.generate).not.toHaveBeenCalled();
+  expect((await send("http://localhost")).status).toBe(200);
+});
