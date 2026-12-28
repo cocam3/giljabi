@@ -188,6 +188,7 @@ Supabase Auth와 시스템 테이블, 기존 데이터는 별도이므로 실제
 - [x] `.env.local` (커밋하지 않음): Supabase URL·anon 키, `GEMINI_API_KEY`
 - [x] Vercel 프로젝트 `giljabi` (sol0404 계정), production `https://giljabi-gamma.vercel.app`. 환경변수 3개를 Production·Preview에 넣음. 배포 주소에서 `/api/auth/me` 응답과 로그인 이동(구글 화면까지) 확인
 - [x] Google OAuth 클라이언트의 JavaScript 원본에 `https://giljabi-gamma.vercel.app` 추가 (임솔, 12/22)
+- [ ] 일시정지 방지: keepalive 워크플로 (매일 09:17 KST, `.github/workflows/keepalive.yml`). merge 뒤 수동 실행 한 번으로 확인
 - [ ] 관리자 계정 행 (5절, 필요할 때)
 - [ ] Gemini 유료 전환 뒤 `/api/find` 실제 응답 확인 (12/27, DECISIONS 2026-12-22)
 

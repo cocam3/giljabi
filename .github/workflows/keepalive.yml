@@ -1,0 +1,21 @@
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: '17 0 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  KEEPALIVE_URL: https://giljabi-gamma.vercel.app/api/roadmaps
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake Supabase
+        run: >-
+          curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 20
+          --output /dev/null --write-out "HTTP %{http_code}\n" "$KEEPALIVE_URL"
