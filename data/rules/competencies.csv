@@ -1,1 +1,11 @@
 track_id,competency,career,certificate,source,as_of
+bigdata,데이터 분석 및 파이프라인 구축,데이터 엔지니어·데이터 분석가·BI 개발자,SQLD·ADsP,https://www.hansung.ac.kr/Engineering/4896/subview.do,2026-11-28
+bigdata,머신러닝 모델링 및 시각화,AI 데이터 분석가·리서처,빅데이터분석기사,https://www.hansung.ac.kr/Engineering/4896/subview.do,2026-11-28
+digital_contents_vr,인터랙티브 콘텐츠 및 3D·XR 제작,XR 개발자·게임/콘텐츠 프로그래머,정보처리기사,https://www.hansung.ac.kr/Engineering/4903/subview.do,2026-12-04
+digital_contents_vr,실시간 렌더링 및 공간 컴퓨팅 구현,테크니컬 아티스트·메타버스 기획자,멀티미디어콘텐츠제작전문가,https://www.hansung.ac.kr/Engineering/4903/subview.do,2026-12-04
+web_engineering,풀스택 웹 아키텍처 및 API 설계,백엔드 개발자·프론트엔드 개발자·웹 기획자,정보처리기사·웹디자인기능사,https://www.hansung.ac.kr/Engineering/4910/subview.do,2026-12-06
+web_engineering,클라우드 배포 및 성능 최적화,DevOps 엔지니어·플랫폼 개발자,AWS 자격증,https://www.hansung.ac.kr/Engineering/4910/subview.do,2026-12-06
+ai_application,AI 모델 응용 및 서비스 통합,AI 엔지니어·AI 서비스 개발자,정보처리기사,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+ai_application,도메인 문제 해결형 데이터 활용,AI 솔루션 기획자·프롬프트/에이전트 엔지니어,ADsP,https://www.hansung.ac.kr/CreCon/2779/subview.do,2026-12-06
+mobile_software,모바일 앱 설계 및 네이티브/크로스플랫폼 개발,Android/iOS 앱 개발자·모바일 엔지니어,정보처리기사,https://www.hansung.ac.kr/Engineering/4889/subview.do,2026-12-06
+mobile_software,디바이스 연동 및 UX 최적화,모바일 서비스 개발자·임베디드 앱 개발자,SQLD,https://www.hansung.ac.kr/Engineering/4889/subview.do,2026-12-06
