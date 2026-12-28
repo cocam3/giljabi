@@ -2,6 +2,7 @@ import type { Course } from "@/lib/data/schemas";
 import { TERM_ORDER } from "./terms";
 import { roadmapSchema, type Roadmap, type RoadmapItemInput } from "./schema";
 import { MAX_ROADMAP_ITEMS } from "./limits";
+import { balanceSharedCourses } from "./balanceShared";
 
 export function recommendedCourseItems(
   courses: readonly Course[],
@@ -68,12 +69,15 @@ export function prefillRecommendedCourses(
   const skippedCount = candidates.length - added.length;
   const missingTrackIds = [roadmap.track1Id, roadmap.track2Id]
     .filter((id): id is string => id !== null && !courses.some((course) => course.track_id === id));
-  const summary = `1트랙 ${counts.track1}개 · 2트랙 ${counts.track2}개 · 두 트랙 공통 ${counts.shared}개를 넣었어요`;
+  const sharedNote = counts.shared > 0 ? " 공통 과목은 학점이 적은 트랙에 하나씩 나눠 셌어요(과목 메뉴에서 바꿀 수 있어요)." : "";
+  const summary = `권장 과목을 모두 넣었어요: 1트랙 ${counts.track1}개 · 2트랙 ${counts.track2}개 · 두 트랙 공통 ${counts.shared}개.${sharedNote}`;
   const limitNotice = skippedCount > 0
     ? `항목은 ${MAX_ROADMAP_ITEMS}개까지 저장할 수 있어 ${skippedCount}개는 넣지 않았어요.` : "";
   const missingNotice = missingTrackIds.length > 0 ? "교육과정 데이터가 없는 트랙의 과목은 채우지 못했어요." : "";
+  const filled = roadmapSchema.parse({ ...roadmap, items: [...roadmap.items, ...added] });
+  const balanced = balanceSharedCourses(filled, courses, new Set(added.flatMap((item) => item.id ? [item.id] : [])));
   return {
-    roadmap: roadmapSchema.parse({ ...roadmap, items: [...roadmap.items, ...added] }),
+    roadmap: roadmapSchema.parse(balanced),
     counts, skippedCount, missingTrackIds,
     message: [summary, limitNotice, missingNotice].filter(Boolean).join(" "),
   };

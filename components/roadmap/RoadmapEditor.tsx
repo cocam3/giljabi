@@ -121,6 +121,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
       progress: progressView(result, admissionYear),
       ratios: result.progress.graduationCredits,
       items: result.progress.roadmapItems,
+      requiredTotal: result.requirements.filter((row) => row.type === "총학점").reduce<number | null>((max, row) => max === null || row.required > max ? row.required : max, null),
     };
   }, [roadmap, admissionYear, rulesMissing, courses, tracks, requirements, microDegrees]);
   const credits = evaluation?.credits;
@@ -284,7 +285,14 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     if (!roadmap || !repository) return;
     const result = prefillRecommendedCourses(updateRoadmapInfo(roadmap, {}), courses, () => crypto.randomUUID());
     const saved = await save(result.roadmap, roadmap);
-    if (saved) setPrefillMessage(result.message);
+    if (!saved) return;
+    // P-16 (2026-12-27 결정): 권장 과목을 전부 넣으므로 지금 학점과 필요한 학점을 같이 보여 준다.
+    const total = summarizeCredits(result.roadmap, courses).total.withPlanned;
+    const required = evaluation && "requiredTotal" in evaluation ? evaluation.requiredTotal : null;
+    const creditNote = required !== null && required !== undefined
+      ? `지금 ${total}학점이고 졸업에는 ${required}학점이 필요해요. 듣지 않을 과목을 빼면서 내 계획으로 맞추세요.`
+      : `지금 ${total}학점이에요. 듣지 않을 과목을 빼면서 내 계획으로 맞추세요.`;
+    setPrefillMessage(`${result.message} ${creditNote}`);
   }
 
   function changeView(nextView: "terms" | "fiveYear") {

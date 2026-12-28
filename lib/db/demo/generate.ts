@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { RuleData, Track } from "../../data/schemas";
 import { profileSchema, roadmapSchema, type Profile, type Roadmap } from "../../roadmap/schema";
 import { TERM_ORDER, type TermKey } from "../../roadmap/terms";
+import { balanceSharedCourses } from "../../roadmap/balanceShared";
 import { createRandom, pick, randomInt, shuffle } from "./random";
 import { careers, externalActivities, extracurriculars, fiveYearExamples } from "./words";
 import { validateDemoData } from "./validate";
@@ -85,7 +86,8 @@ export function generateDemoData(rules: RuleData, { seed, now, publicPerCombo = 
       createdAt: timestamp,
       updatedAt: timestamp,
     };
-    return roadmapSchema.parse(input);
+    // 공통 과목은 채우기와 같은 규칙(P-15)으로 두 트랙에 나눠 센다.
+    return roadmapSchema.parse(balanceSharedCourses(roadmapSchema.parse(input), rules.courses));
   }
 
   const scenarios = {} as DemoData["scenarios"];
