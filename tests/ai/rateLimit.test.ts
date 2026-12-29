@@ -27,7 +27,7 @@ test("주소를 바꿔 가며 불러도 서버 전체 횟수에서 막힌다", (
   expect(limit.takeFindSlot(from("client-new"), start)).toBe(600);
 });
 
-test("주소가 없으면 로컬에서는 세지 않고 배포에서는 한 묶음으로 센다", () => {
+test("주소가 없으면 배포가 아닐 때는 세지 않고 배포에서는 한 묶음으로 센다", () => {
   for (let i = 0; i <= limit.FIND_LIMIT_PER_CLIENT; i++) expect(limit.takeFindSlot(from())).toBeUndefined();
   vi.stubEnv("VERCEL", "1");
   for (let i = 0; i < limit.FIND_LIMIT_PER_CLIENT; i++) expect(limit.takeFindSlot(from())).toBeUndefined();
