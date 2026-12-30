@@ -42,6 +42,7 @@ export default function RequirementCard({ view, row, found, summary, roadmap, co
       </div>
       {found?.earned && Number.isFinite(row.value) && (
         <p aria-hidden="true" className="mt-2 flex items-baseline gap-1.5 text-ink">
+          <span className="text-sm font-bold text-ink-muted">계획 포함</span>
           <span className="text-3xl font-extrabold tabular-nums">{found.earned.withPlanned}</span>
           <span className="text-sm font-bold text-ink-muted">/ {row.value}{row.type === "비교과" ? "포인트" : "학점"}</span>
         </p>

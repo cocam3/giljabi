@@ -310,9 +310,9 @@ export default function CheckScreen({
                     {notices.sharedMessage}
                   </p>
                   <details className="mt-1">
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">공통 과목 {notices.shared.length}개 보기</summary>
+                    <summary className="min-h-11 cursor-pointer content-center font-bold text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">공통 과목 {notices.shared.length}개 보기</summary>
                     <ul className="mt-2 flex flex-wrap gap-1.5">
-                      {notices.shared.map((name, index) => <li key={`${name}-${index}`} className="rounded-sm bg-page px-2 py-1 text-xs text-ink">{name}</li>)}
+                      {notices.shared.map((name, index) => <li key={`${name}-${index}`} className="min-w-0 break-words rounded-sm bg-page px-2 py-1 text-xs text-ink">{name}</li>)}
                     </ul>
                   </details>
                 </div>
@@ -321,7 +321,7 @@ export default function CheckScreen({
                 <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950">
                   <p className="font-bold">내 1·2트랙 교육과정에 없는 과목 {notices.needsCheck.length}개 — 확인 필요</p>
                   <ul className="mt-2 flex flex-wrap gap-1.5">
-                      {notices.needsCheck.map((name, index) => <li key={`${name}-${index}`} className="rounded-sm bg-white px-2 py-1 text-xs text-ink">{name}</li>)}
+                      {notices.needsCheck.map((name, index) => <li key={`${name}-${index}`} className="min-w-0 break-words rounded-sm bg-white px-2 py-1 text-xs text-ink">{name}</li>)}
                     </ul>
                 </div>
               )}
