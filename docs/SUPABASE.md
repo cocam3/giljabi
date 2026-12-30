@@ -181,7 +181,8 @@ Supabase Auth와 시스템 테이블, 기존 데이터는 별도이므로 실제
 
 - [x] Supabase 프로젝트 `giljabi` (서울 `ap-northeast-2`, 무료). DB 비밀번호는 임솔이 보관
 - [x] 마이그레이션 두 개 적용 (`20261128000000_init.sql`, `20261219000000_public_roadmaps.sql`). SQL로 확인: 테이블 9개 모두 RLS 켜짐, 공개 로드맵 함수 4개
-- [ ] 아직 적용 전인 마이그레이션 (임솔 확인 뒤 파일 이름 순서대로, 다음 배포 전에): `20261227000000_item_counts_for.sql` (이게 없으면 새 버전에서 로그인 학생의 로드맵이 안 열린다), `20261228000000_write_limits.sql`, `20261228010000_public_list_speed.sql`
+- [x] 마이그레이션 세 개 더 적용 (`20261227000000_item_counts_for.sql` 12/28, `20261228000000_write_limits.sql`·`20261228010000_public_list_speed.sql` 12/29). SQL로 확인: 적용 기록 5개, 새 트리거 4개, 목록 인덱스, 전체 테이블 RLS 켜짐
+- [x] 12/30 main `8f63da2` 배포. 배포 주소에서 확인: `/privacy` 열림, 보안 헤더, 함수 지역 `icn1`, 찾다 실제 응답(약 6초), 찾다 → 로드맵 채우기 → 졸업요건 화면
 - [x] 구글 로그인 켬. Site URL `http://localhost:3000`, Redirect URLs는 아래 네 개
   - `http://localhost:3000/api/auth/callback`, `http://localhost:3000/api/auth/callback?next=**`
   - `https://giljabi-gamma.vercel.app/api/auth/callback`, `https://giljabi-gamma.vercel.app/api/auth/callback?next=**`
@@ -191,6 +192,6 @@ Supabase Auth와 시스템 테이블, 기존 데이터는 별도이므로 실제
 - [x] Google OAuth 클라이언트의 JavaScript 원본에 `https://giljabi-gamma.vercel.app` 추가 (임솔, 12/22)
 - [ ] 일시정지 방지: keepalive 워크플로 (매일 09:17 KST, `.github/workflows/keepalive.yml`). merge 뒤 수동 실행 한 번으로 확인
 - [ ] 관리자 계정 행 (5절, 필요할 때)
-- [ ] Gemini 유료 전환 뒤 `/api/find` 실제 응답 확인 (12/27, DECISIONS 2026-12-22)
+- [x] Gemini 유료 전환 (12/30, 선불 8,000원, 자동 충전 끔). 배포 주소의 `/api/find` 가 실제 추천을 돌려주는 것을 확인
 
 **배포 방법**: cocam3 조직에 Vercel GitHub 앱이 없어 main에 merge해도 자동으로 배포되지 않는다. 깨끗한 main 커밋을 임시 폴더에 풀어(`git archive`) 그 폴더에서 `npx vercel deploy --prod` 한다. 작업 폴더에서 바로 올리면 `private/` 같은 커밋하지 않은 파일이 함께 올라갈 수 있다.
