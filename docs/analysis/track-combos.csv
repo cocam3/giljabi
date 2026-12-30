@@ -1,0 +1,11 @@
+burden_rank,pair,track_a,track_b,overlap_courses,overlap_credits,additional_credits_a_to_b,additional_credits_b_to_a,rule_status,checked_where
+1,ai_application + bigdata,ai_application,bigdata,0,0,78,78,찾지 못함,트랙가이드(tracks.csv 출처 페이지 기준 확인 필요)
+2,ai_application + digital_contents_vr,ai_application,digital_contents_vr,0,0,78,78,찾지 못함,트랙가이드(tracks.csv 출처 페이지 기준 확인 필요)
+3,ai_application + mobile_software,ai_application,mobile_software,0,0,78,78,찾지 못함,트랙가이드(tracks.csv 출처 페이지 기준 확인 필요)
+4,ai_application + web_engineering,ai_application,web_engineering,0,0,78,78,찾지 못함,트랙가이드(tracks.csv 출처 페이지 기준 확인 필요)
+5,bigdata + digital_contents_vr,bigdata,digital_contents_vr,37,111,39,39,찾지 못함,트랙가이드(tracks.csv 출처 페이지 기준 확인 필요)
+6,bigdata + mobile_software,bigdata,mobile_software,37,111,39,39,찾지 못함,트랙가이드(tracks.csv 출처 페이지 기준 확인 필요)
+7,bigdata + web_engineering,bigdata,web_engineering,37,111,39,39,찾지 못함,트랙가이드(tracks.csv 출처 페이지 기준 확인 필요)
+8,digital_contents_vr + mobile_software,digital_contents_vr,mobile_software,35,105,39,39,찾지 못함,트랙가이드(tracks.csv 출처 페이지 기준 확인 필요)
+9,digital_contents_vr + web_engineering,digital_contents_vr,web_engineering,37,111,39,39,찾지 못함,트랙가이드(tracks.csv 출처 페이지 기준 확인 필요)
+10,mobile_software + web_engineering,mobile_software,web_engineering,38,114,39,39,찾지 못함,트랙가이드(tracks.csv 출처 페이지 기준 확인 필요)

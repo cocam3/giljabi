@@ -40,6 +40,13 @@ export default function RequirementCard({ view, row, found, summary, roadmap, co
         <h3 className="text-lg font-extrabold text-ink">{view.title}</h3>
         <span className={`shrink-0 rounded-sm px-2 py-1 text-xs font-bold ${statusBadge(status)}`}>{view.statusText}</span>
       </div>
+      {found?.earned && Number.isFinite(row.value) && (
+        <p aria-hidden="true" className="mt-2 flex items-baseline gap-1.5 text-ink">
+          <span className="text-sm font-bold text-ink-muted">계획 포함</span>
+          <span className="text-3xl font-extrabold tabular-nums">{found.earned.withPlanned}</span>
+          <span className="text-sm font-bold text-ink-muted">/ {row.value}{row.type === "비교과" ? "포인트" : "학점"}</span>
+        </p>
+      )}
       <p className="mt-1 text-sm text-ink-muted">{view.requiredText}{view.earnedText ? ` · ${view.earnedText}` : ""}</p>
       {found?.earned && <RequirementBar earned={found.earned} required={row.value} />}
       {needsFill && shortage && <p className="mt-2 font-extrabold text-hsu-pink">{shortage}</p>}

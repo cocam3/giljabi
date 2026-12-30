@@ -55,7 +55,7 @@ export default function TermGoalInput({ term, value, onSave }: {
 
   const length = [...draft].length;
   return (
-    <div className="mb-3 min-w-0">
+    <div className="mb-2 min-w-0">
       <div className="flex min-w-0 items-center gap-2">
         <input
           type="text"
@@ -74,7 +74,7 @@ export default function TermGoalInput({ term, value, onSave }: {
             void submit();
           }}
           onKeyDown={handleKeyDown}
-          className="w-full min-w-0 rounded border border-slate-300 bg-white px-2 py-1.5 text-sm focus-visible:border-hsu-800 focus-visible:outline-2 focus-visible:outline-hsu-800"
+          className="w-full min-w-0 rounded border border-dashed border-slate-300 bg-transparent px-2 py-1 text-xs placeholder:text-slate-500 focus-visible:border-solid focus-visible:border-hsu-800 focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-hsu-800"
         />
         {length > 50 && <span className="shrink-0 text-xs text-slate-600">{length}/{TERM_GOAL_MAX}</span>}
       </div>
