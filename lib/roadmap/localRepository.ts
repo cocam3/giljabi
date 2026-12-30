@@ -1,6 +1,7 @@
 import { nonCreditChecksSchema, profileSchema, roadmapSchema, storedDataSchema, type Profile, type Roadmap, type StoredData } from "./schema";
 import { RoadmapStorageError, type RoadmapRepository } from "./repository";
 import { exceedsLimit } from "./limits";
+import { isDemoRoadmapId } from "./demoId";
 
 const STORAGE_KEY = "giljabi:data:v1";
 const emptyData = (): StoredData => ({ version: 1, profile: null, roadmaps: [], primaryRoadmapId: null, nonCreditChecks: {} });
@@ -156,7 +157,9 @@ export function createLocalRepository(options: { storage?: Storage; now?: () => 
         throw new RoadmapStorageError("limit");
       }
       const roadmaps = exists ? data.roadmaps.map((entry) => entry.id === saved.id ? saved : entry) : [...data.roadmaps, saved];
-      const primaryRoadmapId = data.primaryRoadmapId ?? saved.id;
+      // 예시만 있을 때 처음 만든 내 로드맵은 대표로 둔다. 안 바꾸면 홈·지키다가 계속 예시를 보여 준다.
+      const firstOwn = !exists && data.roadmaps.every((entry) => isDemoRoadmapId(entry.id));
+      const primaryRoadmapId = firstOwn ? saved.id : data.primaryRoadmapId ?? saved.id;
       commit({ ...data, roadmaps, primaryRoadmapId });
     },
     async deleteRoadmap(id: string) {

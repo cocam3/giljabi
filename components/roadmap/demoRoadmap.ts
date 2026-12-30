@@ -1,16 +1,13 @@
 import { z } from "zod";
 import { profileSchema, roadmapSchema, type Profile } from "@/lib/roadmap/schema";
 import { RoadmapStorageError } from "@/lib/roadmap/repository";
+import { DEMO_ROADMAP_ID, isDemoRoadmapId } from "@/lib/roadmap/demoId";
 import type { LocalRoadmapRepository } from "@/lib/roadmap/localRepository";
 
-// 기존 id 필드에 저장하는 예시 표시. 제목을 고쳐도 유지하며 별도 스키마는 추가하지 않는다.
-export const DEMO_ROADMAP_ID = "giljabi-local-demo-v1";
+export { DEMO_ROADMAP_ID, isDemoRoadmapId };
+
 const DEMO_PROFILE_KEY = "giljabi:demo-profile:v1";
 export const demoRoadmapResponseSchema = z.object({ roadmap: roadmapSchema, profile: profileSchema });
-
-export function isDemoRoadmapId(id: string | undefined): boolean {
-  return id === DEMO_ROADMAP_ID;
-}
 
 export function readDemoProfile(storage: Storage = localStorage): Profile | null {
   const raw = storage.getItem(DEMO_PROFILE_KEY);

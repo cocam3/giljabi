@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createLocalRepository } from "@/lib/roadmap/localRepository";
 import { RoadmapStorageError } from "@/lib/roadmap/repository";
 import { createRoadmap, addItem } from "@/lib/roadmap/ops";
+import { DEMO_ROADMAP_ID } from "@/lib/roadmap/demoId";
 
 class MemoryStorage implements Storage {
   private values = new Map<string, string>();
@@ -46,6 +47,29 @@ describe("이 기기 로드맵 저장소", () => {
     await repo.deleteRoadmap("fake-new");
     expect(await repo.getPrimaryRoadmapId()).toBeNull();
     await expect(repo.setPrimaryRoadmap("없는-id")).rejects.toMatchObject({ code: "not_found" });
+  });
+  it("예시만 있을 때 처음 만든 내 로드맵을 대표로 바꾼다", async () => {
+    const storage = new MemoryStorage();
+    const repo = createLocalRepository({ storage });
+    const demo = roadmap(DEMO_ROADMAP_ID, "2026-01-01T00:00:00.000Z");
+    await repo.saveRoadmap(demo);
+    expect(await repo.getPrimaryRoadmapId()).toBe(DEMO_ROADMAP_ID);
+    await repo.saveRoadmap({ ...demo, name: "가짜 고친 예시" });
+    expect(await repo.getPrimaryRoadmapId()).toBe(DEMO_ROADMAP_ID);
+    await repo.saveRoadmap(roadmap("fake-mine", "2026-02-01T00:00:00.000Z"));
+    expect(await repo.getPrimaryRoadmapId()).toBe("fake-mine");
+    expect(await createLocalRepository({ storage }).getPrimaryRoadmapId()).toBe("fake-mine");
+    expect(await repo.listRoadmaps()).toHaveLength(2);
+  });
+  it("내 로드맵이 이미 있으면 예시를 열거나 새로 만들어도 대표를 바꾸지 않는다", async () => {
+    const repo = createLocalRepository({ storage: new MemoryStorage() });
+    await repo.saveRoadmap(roadmap("fake-mine", "2026-01-01T00:00:00.000Z"));
+    await repo.saveRoadmap(roadmap(DEMO_ROADMAP_ID, "2026-02-01T00:00:00.000Z"));
+    expect(await repo.getPrimaryRoadmapId()).toBe("fake-mine");
+    // 예시를 직접 대표로 골랐다면 다음 로드맵을 만들어도 그대로 둔다.
+    await repo.setPrimaryRoadmap(DEMO_ROADMAP_ID);
+    await repo.saveRoadmap(roadmap("fake-second", "2026-03-01T00:00:00.000Z"));
+    expect(await repo.getPrimaryRoadmapId()).toBe(DEMO_ROADMAP_ID);
   });
   it("깨진 JSON과 잘못된 버전을 백업하고 복구한다", async () => {
     const storage = new MemoryStorage();
