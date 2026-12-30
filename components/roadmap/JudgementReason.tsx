@@ -4,7 +4,7 @@ import { termLabel } from "@/lib/roadmap/view";
 export default function JudgementReason({ reason }: { reason: JudgementReasonView }) {
   return (
     <>
-    <details className="mt-3 min-w-0 rounded-lg border border-slate-200 p-3 text-sm [overflow-wrap:anywhere]">
+    <details className="mt-3 min-w-0 rounded-md border border-line px-3 text-sm [overflow-wrap:anywhere] open:pb-3">
       <summary className="min-h-11 cursor-pointer content-center font-semibold text-hsu-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">
         근거 보기
       </summary>
