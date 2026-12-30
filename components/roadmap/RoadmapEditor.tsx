@@ -339,12 +339,21 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요</p>}
     {loadMessages.map((message) => <p key={message} className="text-sm text-amber-800">{message}</p>)}
     {profile === null && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">입학년도와 지금 학기를 입력하면 지난 학기 완료 체크를 할 수 있어요 <Link href="/me" className="font-semibold text-hsu-800 underline">기본 정보 입력</Link></p>}
-    <header className="grid min-w-0 gap-2 rounded-md border border-line border-t-2 border-t-brand bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-start">
-      <div className="min-w-0"><h1 className="break-words text-2xl font-extrabold text-ink">{roadmap.name}</h1><p className="mt-2 break-words text-sm text-slate-700">1트랙: {track1 ? <Link href={`/tracks/${track1.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track1.name}</Link> : `${roadmap.track1Id} · 트랙 데이터 없음`}</p><p className="break-words text-sm text-slate-700">2트랙: {roadmap.track2Id && track2 ? <Link href={`/tracks/${track2.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track2.name}</Link> : roadmap.track2Id ? `${roadmap.track2Id} · 트랙 데이터 없음` : "아직 미정"}</p>{roadmap.career && <p className="break-words text-sm text-slate-700">희망 진로: {roadmap.career}</p>}</div>
-      <p role="status" className="text-xs text-slate-600">{saveStatusLabel(saveState, savePlace)}</p>
-      <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => { const showSeasonal = event.target.checked; void save(updateRoadmapInfo(roadmap, { showSeasonal })); }} className="size-4 accent-hsu-800" />계절학기 칸 보이기</label>
+    <header className="grid min-w-0 gap-3 rounded-md border border-line border-t-2 border-t-brand bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
+      <div className="min-w-0">
+        <h1 className="break-words text-2xl font-extrabold text-ink">{roadmap.name}</h1>
+        <dl className="mt-2 flex min-w-0 flex-wrap gap-x-5 gap-y-1 text-sm text-slate-700">
+          <div className="flex min-w-0 gap-1.5"><dt className="shrink-0 font-bold text-brand">1트랙</dt><dd className="min-w-0 break-words">{track1 ? <Link href={`/tracks/${track1.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track1.name}</Link> : `${roadmap.track1Id} · 트랙 데이터 없음`}</dd></div>
+          <div className="flex min-w-0 gap-1.5"><dt className="shrink-0 font-bold text-brand">2트랙</dt><dd className="min-w-0 break-words">{roadmap.track2Id && track2 ? <Link href={`/tracks/${track2.track_id}`} className="rounded underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">{track2.name}</Link> : roadmap.track2Id ? `${roadmap.track2Id} · 트랙 데이터 없음` : "아직 미정"}</dd></div>
+          {roadmap.career && <div className="flex min-w-0 gap-1.5"><dt className="shrink-0 font-bold text-brand">희망 진로</dt><dd className="min-w-0 break-words">{roadmap.career}</dd></div>}
+        </dl>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={roadmap.showSeasonal} onChange={(event) => { const showSeasonal = event.target.checked; void save(updateRoadmapInfo(roadmap, { showSeasonal })); }} className="size-4 accent-hsu-800" />계절학기 칸 보이기</label>
+          <p role="status">{saveStatusLabel(saveState, savePlace)}</p>
+        </div>
+      </div>
+      <Link href={`/plan/${roadmap.id}/check`} className="inline-flex min-h-12 items-center justify-center rounded-md bg-hsu-800 px-6 text-base font-bold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700">졸업요건 판정 보기 →</Link>
     </header>
-    <Link href={`/plan/${roadmap.id}/check`} className="inline-flex min-h-12 items-center justify-center rounded-md bg-hsu-800 px-5 py-4 text-lg font-bold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700">졸업요건 판정 보기 →</Link>
     {fillNote && <div className="grid gap-1 rounded-lg bg-hsu-50 p-3 text-sm text-hsu-950 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-3">
       <p role="status">{fillNote}</p>
       {canUndoFill && <button type="button" onClick={() => void undoFill()} className="min-h-8 w-fit rounded-md border border-hsu-700 bg-white px-3 text-sm font-semibold text-hsu-800 sm:min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">채우기 되돌리기</button>}

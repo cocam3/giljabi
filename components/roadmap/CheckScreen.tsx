@@ -286,7 +286,7 @@ export default function CheckScreen({
           <MicroDegreeProgressList rows={microRows} />
           <section>
             <h2 className="mb-3 flex items-center gap-2 text-xl font-extrabold text-ink"><span aria-hidden="true" className="h-5 w-1 bg-brand" />이수구분별 학점</h2>
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2">
               {trackSummaries.map((trackSummary) => (
                 <CreditTable
                   key={trackSummary.trackId}
@@ -301,31 +301,34 @@ export default function CheckScreen({
                   기타 과목 {summary.otherCourses.completed}학점(계획 포함 {summary.otherCourses.withPlanned}학점)은 총 학점에만 들어가요
                 </p>
               )}
-              <p>
+              <p className="rounded-md bg-brand-soft px-4 py-3 font-bold text-ink">
                 총 학점 완료 {summary.total.completed}학점 · 계획 포함 {summary.total.withPlanned}학점
               </p>
               {notices.shared.length > 0 && (
-                <div>
+                <div className="rounded-md border border-line bg-white px-4 py-3">
                   <p>
                     {notices.sharedMessage}
                   </p>
-                  <ul className="list-disc pl-5">
-                    {notices.shared.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}
-                  </ul>
+                  <details className="mt-1">
+                    <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">공통 과목 {notices.shared.length}개 보기</summary>
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {notices.shared.map((name, index) => <li key={`${name}-${index}`} className="rounded-sm bg-page px-2 py-1 text-xs text-ink">{name}</li>)}
+                    </ul>
+                  </details>
                 </div>
               )}
               {notices.needsCheck.length > 0 && (
-                <div>
-                  <p>내 1·2트랙 교육과정에 없는 과목 {notices.needsCheck.length}개 — 확인 필요</p>
-                  <ul className="list-disc pl-5">
-                    {notices.needsCheck.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}
-                  </ul>
+                <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950">
+                  <p className="font-bold">내 1·2트랙 교육과정에 없는 과목 {notices.needsCheck.length}개 — 확인 필요</p>
+                  <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {notices.needsCheck.map((name, index) => <li key={`${name}-${index}`} className="rounded-sm bg-white px-2 py-1 text-xs text-ink">{name}</li>)}
+                    </ul>
                 </div>
               )}
               {notices.dataIssues.length > 0 && (
-                <div>
-                  <p>학교 데이터 확인 필요</p>
-                  <ul className="list-disc pl-5">
+                <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950">
+                  <p className="font-bold">학교 데이터 확인 필요</p>
+                  <ul className="mt-1 list-disc pl-5">
                     {notices.dataIssues.map((message, index) => <li key={`${message}-${index}`}>{message}</li>)}
                   </ul>
                 </div>
