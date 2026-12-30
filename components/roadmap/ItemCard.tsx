@@ -47,7 +47,7 @@ export default function ItemCard({ item, status, credit, needsCheck, shared, rul
     if (menuOpen && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) closeMenu();
   }} className={`grid min-w-0 gap-1.5 rounded-md border bg-white px-2 py-2 hover:border-hsu-300 ${item.completed ? "border-line" : "border-line border-l-[3px] border-l-hsu-300"}`}>
     <div className="flex min-w-0 items-start gap-1.5">
-      <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} aria-label={`${itemName} 끌어서 옮기기`} className="flex h-6 w-4 shrink-0 touch-none items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="끌어서 옮기기">
+      <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} aria-label={`${itemName} 끌어서 옮기기`} className="-ml-2 flex size-6 shrink-0 touch-none items-center justify-center rounded text-slate-500 hover:bg-slate-100 hover:text-slate-700" title="끌어서 옮기기">
         <svg aria-hidden="true" viewBox="0 0 12 18" className="size-3" fill="currentColor"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg>
       </button>
       <label className="-m-1 flex size-6 shrink-0 cursor-pointer items-center justify-center">
