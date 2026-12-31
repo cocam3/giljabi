@@ -14,6 +14,7 @@ export default function TermStrip({ roadmap, trackNames, currentTerm }: { roadma
           <p className="flex items-center gap-3 text-xs text-white/80">
             <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="size-3 bg-white" />완료</span>
             <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="size-3 border border-white/70" />계획</span>
+            <span className="inline-flex items-center gap-1 sm:hidden"><span aria-hidden="true" className="h-0.5 w-3 bg-accent" />이번 학기</span>
             <span>네모 하나가 과목·활동 하나</span>
           </p>
         </div>
