@@ -20,7 +20,7 @@ export default function TermSquares({ roadmap, currentTerm, tone, compact = fals
           <li key={term} className={`border-t-2 pt-2 ${rule}`}>
             <p className={`text-xs font-bold ${label}`}>
               {compact ? <><span aria-hidden="true">{term}</span><span className="sr-only">{termLabel(term)}</span></> : termLabel(term)}
-              {isCurrent && (compact ? <span className="sr-only"> (이번 학기)</span> : <span className="ml-1 font-normal">· 이번 학기</span>)}
+              {isCurrent && (compact ? <span className="sr-only"> (이번 학기)</span> : <><span className="ml-1 hidden font-normal lg:inline">· 이번 학기</span><span className="sr-only lg:hidden"> (이번 학기)</span></>)}
             </p>
             <div aria-hidden="true" className="mt-2 flex min-h-9 flex-wrap content-start gap-[3px]">
               {items.map((item) => (

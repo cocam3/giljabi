@@ -46,7 +46,7 @@ export default async function Home() {
             </div>
           </div>
           {data && data.tracks.length > 0 && (
-            <section aria-labelledby="home-data" className="border border-line border-t-2 border-t-ink bg-white text-sm">
+            <section aria-labelledby="home-data" className="hidden border border-line border-t-2 border-t-ink bg-white text-sm md:block">
               <h2 id="home-data" className="border-b border-line bg-page px-4 py-2 font-bold text-ink">지금 쓸 수 있는 트랙</h2>
               <ul className="divide-y divide-line">
                 {data.tracks.map((track) => (
