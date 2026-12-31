@@ -24,13 +24,13 @@ export default async function Home() {
   const example = rules.ok ? loadExample(rules.data) : null;
   return (
     <main className="pb-16">
-      <section className="border-b border-line bg-white">
+      <section className="bg-white">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
         <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start">
           <div className="min-w-0">
             <p className="text-sm font-bold text-brand">학생성공·전공설계센터 진로로드맵 e-Advisor</p>
             <h1 className="mt-2 text-3xl leading-tight font-extrabold text-ink sm:text-[40px]">
-              희망 직무 하나로<br />졸업까지 이어지는 로드맵
+              희망 직무 하나로<br /><span className="text-brand">졸업까지</span> 이어지는 로드맵
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
               {findReady ? "나에게 맞는 1·2트랙을 추천받고, 학기별 계획을 세우고, 졸업요건을 바로 확인해요." : "트랙을 골라 학기별 계획을 세우고, 졸업까지 무엇이 남았는지 바로 확인해요."}
@@ -65,9 +65,9 @@ export default async function Home() {
             </section>
           )}
         </div>
-        {example && <TermStrip roadmap={example.roadmap} trackNames={example.trackNames} currentTerm={example.currentTerm} />}
         </div>
       </section>
+      {example && <TermStrip roadmap={example.roadmap} trackNames={example.trackNames} currentTerm={example.currentTerm} />}
 
       <StepCards />
 
