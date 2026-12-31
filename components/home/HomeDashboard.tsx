@@ -6,6 +6,7 @@ import type { RuleData } from "@/lib/data";
 import { judgeGraduation, type GraduationResult } from "@/lib/rules";
 import { termLabel, type Profile, type Roadmap, type TermKey } from "@/lib/roadmap";
 import { useRoadmapRepository } from "@/components/roadmap/useRoadmapRepository";
+import TermSquares from "./TermSquares";
 import { isDemoRoadmapId, readDemoProfile } from "@/components/roadmap/demoRoadmap";
 
 type Loaded = { roadmap: Roadmap | null; profile: Profile | null; count: number; isPrimary?: boolean };
@@ -42,7 +43,7 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
   }, [rules, loaded]);
 
   if (!loaded) {
-    return <div aria-hidden="true" className="mt-8 mt-12 h-40 animate-pulse rounded-lg border border-line bg-surface" />;
+    return <div aria-hidden="true" className="mt-8 mt-12 h-40 animate-pulse rounded-md border border-line bg-surface" />;
   }
   if (!loaded.roadmap) return <EmptyDashboard hasProfile={loaded.profile !== null} />;
 
@@ -61,7 +62,7 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
     <section aria-labelledby="dashboard-title" className="mt-12">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 [overflow-wrap:anywhere]">
-          <h2 id="dashboard-title" className="flex items-center gap-2 text-[22px] font-extrabold text-ink"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>내 진로로드맵 한눈에 보기</h2>
+          <h2 id="dashboard-title" className="flex items-center gap-2 text-xl font-extrabold text-ink"><span aria-hidden="true" className="h-5 w-1 bg-brand" />내 진로로드맵 한눈에 보기</h2>
           <p className="mt-1 text-sm text-ink-muted">{loaded.isPrimary ? "대표" : "가장 최근"} 로드맵 「{roadmap.name}」 기준이에요.</p>
         </div>
         <Link href={`/plan/${encodeURIComponent(roadmap.id)}`} className="inline-flex min-h-11 items-center rounded-md bg-brand px-5 font-bold text-white hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
@@ -77,7 +78,7 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
       )}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <div className="rounded-lg border border-line bg-surface p-5 sm:p-6">
+        <div className="rounded-md border border-line bg-surface p-5 sm:p-6">
           <h3 className="text-sm font-bold text-brand">내 전공 설계</h3>
           <dl className="mt-3 space-y-3">
             <SummaryRow label="희망 진로" value={roadmap.career || "아직 안 정했어요"} muted={!roadmap.career} />
@@ -87,7 +88,7 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
           </dl>
         </div>
 
-        <div className="rounded-lg border border-line bg-surface p-5 sm:p-6">
+        <div className="rounded-md border border-line bg-surface p-5 sm:p-6">
           <h3 className="text-sm font-bold text-brand">졸업학점</h3>
           {total && credits ? (
             <>
@@ -108,7 +109,7 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
           )}
         </div>
 
-        <div className="rounded-lg border border-line bg-surface p-5 sm:p-6">
+        <div className="rounded-md border border-line bg-surface p-5 sm:p-6">
           <h3 className="text-sm font-bold text-brand">졸업요건</h3>
           {judged.length > 0 && roadmap ? (
             <>
@@ -117,9 +118,9 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
               </p>
               <p className="mt-1 text-sm text-ink-muted">계획까지 다 채우면 충족되는 요건을 세었어요.</p>
               {unmet.length > 0 ? (
-                <p className="mt-4 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">부족한 요건 {unmet.length}개가 있어요.</p>
+                <p className="mt-4 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">부족한 요건 {unmet.length}개가 있어요.</p>
               ) : (
-                <p className="mt-4 rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-strong">계획대로면 모든 요건을 채워요.</p>
+                <p className="mt-4 rounded-md bg-brand-soft px-3 py-2 text-sm text-brand-strong">계획대로면 모든 요건을 채워요.</p>
               )}
               <Link href={`/plan/${encodeURIComponent(roadmap.id)}/check`} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">졸업요건 자세히 보기 →</Link>
             </>
@@ -130,17 +131,17 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <div className="rounded-lg border border-line bg-surface p-5 sm:p-6">
+        <div className="rounded-md border border-line bg-surface p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-bold text-ink">{currentTerm ? `이번 학기 할 일 · ${termLabel(currentTerm)}` : "이번 학기 할 일"}</h3>
-            {termItems.length > 0 && <span className="rounded-sm bg-brand px-2 py-1 text-xs font-bold text-white">{termDone}/{termItems.length} 완료</span>}
+            {termItems.length > 0 && <span className="text-sm font-bold text-brand">{termDone}/{termItems.length} 완료</span>}
           </div>
           {termItems.length > 0 ? (
             <ul className="mt-3 divide-y divide-line">
               {termItems.slice(0, 5).map((item) => (
                 <li key={item.id} className="flex items-center gap-3 py-2.5">
-                  <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${item.completed ? "border-brand bg-brand text-white" : "border-slate-300"}`}>
-                    {item.completed && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5"><path d="m5 12 5 5 9-10" /></svg>}
+                  <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center ${item.completed ? "bg-brand text-white" : "border border-hsu-400 bg-white"}`}>
+                    {item.completed && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><path d="m5 12 5 5 9-10" /></svg>}
                   </span>
                   <span className={`min-w-0 [overflow-wrap:anywhere] ${item.completed ? "text-ink-muted line-through" : "text-ink"}`}>{itemName(item)}</span>
                   <span className="sr-only">{item.completed ? "완료" : "할 일"}</span>
@@ -153,21 +154,9 @@ export default function HomeDashboard({ rules }: { rules: RuleData | null }) {
           <Link href="/guard" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">이번 학기 현황 보기 →</Link>
         </div>
 
-        <div className="rounded-lg border border-line bg-surface p-5 sm:p-6">
+        <div className="rounded-md border border-line bg-surface p-5 sm:p-6">
           <h3 className="font-bold text-ink">학기별 로드맵</h3>
-          <ol className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-8">
-            {(["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"] as TermKey[]).map((term) => {
-              const count = roadmap.items.filter((item) => item.term === term).length;
-              const isCurrent = term === currentTerm;
-              return (
-                <li key={term} className={`rounded-md border px-2 py-3 text-center ${isCurrent ? "border-brand bg-brand-soft" : "border-line"}`}>
-                  <p className={`text-xs font-semibold ${isCurrent ? "text-brand-strong" : "text-ink-muted"}`}>{termLabel(term).replace("학년 ", "-").replace("학기", "")}</p>
-                  <p className="mt-1 text-xl font-bold text-ink">{count}</p>
-                  <p className="text-xs text-ink-muted">개</p>
-                </li>
-              );
-            })}
-          </ol>
+          <div className="mt-4"><TermSquares roadmap={roadmap} currentTerm={currentTerm} tone="light" compact /></div>
           {items && <p className="mt-3 text-sm text-ink-muted">전체 항목 {items.total}개 중 {items.done}개를 끝냈어요.</p>}
         </div>
       </div>
@@ -192,7 +181,7 @@ function StackedBar({ completed, planned, required }: { completed: number; plann
   const done = required === 0 ? 100 : Math.min(100, (completed / required) * 100);
   const plan = required === 0 ? 0 : Math.min(100 - done, ((planned - completed) / required) * 100);
   return (
-    <div role="img" aria-label={`졸업학점 ${required}학점 중 들은 과목 ${completed}학점, 계획 포함 ${planned}학점`} className="mt-4 flex h-3 overflow-hidden rounded-full bg-slate-100">
+    <div role="img" aria-label={`졸업학점 ${required}학점 중 들은 과목 ${completed}학점, 계획 포함 ${planned}학점`} className="mt-4 flex h-3 overflow-hidden bg-slate-100">
       <div className="h-full bg-brand" style={{ width: `${done}%` }} />
       <div className="h-full bg-hsu-300" style={{ width: `${Math.max(0, plan)}%` }} />
     </div>
@@ -202,8 +191,8 @@ function StackedBar({ completed, planned, required }: { completed: number; plann
 function Legend() {
   return (
     <div className="mt-2 flex gap-4 text-xs text-ink-muted">
-      <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-full bg-brand" />들은 과목</span>
-      <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-full bg-hsu-300" />계획</span>
+      <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 bg-brand" />들은 과목</span>
+      <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 bg-hsu-300" />계획</span>
     </div>
   );
 }
@@ -216,17 +205,18 @@ function EmptyDashboard({ hasProfile }: { hasProfile: boolean }) {
   ];
   const next = steps.find((step) => !step.done) ?? steps[0];
   return (
-    <section aria-labelledby="start-title" className="mt-12 rounded-lg border border-line border-t-2 border-t-brand bg-white p-5 sm:p-8">
-      <h2 id="start-title" className="text-xl font-extrabold text-ink">처음이라면 이 순서로 해 보세요</h2>
-      <ol className="mt-5 grid gap-3 sm:grid-cols-3">
+    <section aria-labelledby="start-title" className="mt-12">
+      <h2 id="start-title" className="flex items-center gap-2 text-xl font-extrabold text-ink"><span aria-hidden="true" className="h-5 w-1 bg-brand" />처음이라면 이 순서로 해 보세요</h2>
+      <ol className="mt-4 border-t-2 border-ink">
         {steps.map((step) => (
-          <li key={step.n}>
-            <Link href={step.href} className={`flex h-full items-start gap-3 rounded-md border p-4 hover:border-brand ${step.n === next.n ? "border-brand bg-brand-soft" : "border-line"}`}>
-              <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold ${step.done ? "bg-brand text-white" : step.n === next.n ? "bg-brand text-white" : "bg-slate-100 text-ink-muted"}`}>{step.done ? "✓" : step.n}</span>
-              <span>
-                <span className="block font-extrabold text-ink">{step.title}{step.done && <span className="sr-only"> (완료)</span>}</span>
+          <li key={step.n} className="border-b border-line">
+            <Link href={step.href} className={`grid min-h-14 grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-3 hover:bg-brand-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${step.n === next.n ? "bg-brand-soft" : ""}`}>
+              <span aria-hidden="true" className={`text-2xl font-extrabold tabular-nums ${step.done ? "text-ink-muted" : step.n === next.n ? "text-brand" : "text-slate-400"}`}>{step.n}</span>
+              <span className="min-w-0">
+                <span className={`block font-extrabold ${step.done ? "text-ink-muted" : "text-ink"}`}>{step.title}{step.done && <span className="sr-only"> (완료)</span>}</span>
                 <span className="mt-0.5 block text-sm text-ink-muted">{step.desc}</span>
               </span>
+              <span className="text-sm font-bold text-brand">{step.done ? "완료" : step.n === next.n ? "지금 하기" : ""}</span>
             </Link>
           </li>
         ))}

@@ -85,7 +85,7 @@ export default function FindForm({ courses, tracks }: { courses: Course[]; track
 
   return (
     <div className="space-y-10">
-      <section aria-label="직무·공고 입력" className={`${result ? "hidden sm:block" : ""} rounded-lg border border-slate-200 bg-white p-5 sm:p-8`}>
+      <section aria-label="직무·공고 입력" className={`${result ? "hidden sm:block" : ""} rounded-md border border-slate-200 bg-white p-5 sm:p-8`}>
         <div role="tablist" aria-label="트랙 찾는 방법" className="flex gap-2 border-b border-slate-200">
           {tabs.map((label, index) => (
             <button key={label} type="button" role="tab" id={`find-tab-${index}`} aria-selected={tab === index}
@@ -126,7 +126,7 @@ export default function FindForm({ courses, tracks }: { courses: Course[]; track
           {error && <p role="alert" className="mt-4 whitespace-pre-wrap break-words rounded-md bg-red-50 p-4 text-sm text-red-800">{error}</p>}
         </form>
       </section>
-      {result && <div ref={resultRef} tabIndex={-1} aria-label="추천 결과" className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700">
+      {result && <div ref={resultRef} tabIndex={-1} aria-label="추천 결과" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700">
         <FindResult result={result.response} context={result.context} onEdit={editAgain} courses={courses} tracks={tracks} />
       </div>}
     </div>

@@ -62,7 +62,7 @@ export default function ItemCard({ item, status, credit, needsCheck, shared, rul
       </div>
       <div className="relative shrink-0">
         <button ref={menuButtonRef} type="button" aria-haspopup="true" aria-expanded={menuOpen} aria-label={`${item.kind === "course" ? item.courseName : item.name} 메뉴`} onClick={() => { if (menuOpen) closeMenu(); else setMenuOpen(true); }} className="flex size-7 items-center justify-center rounded-sm text-ink-muted hover:bg-slate-100 hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"><span className="sr-only">메뉴</span><svg aria-hidden="true" viewBox="0 0 16 4" className="w-4" fill="currentColor"><circle cx="2" cy="2" r="1.6"/><circle cx="8" cy="2" r="1.6"/><circle cx="14" cy="2" r="1.6"/></svg></button>
-        {menuOpen && <div role="menu" className="absolute right-0 top-8 z-10 grid min-w-32 gap-1 rounded-lg border bg-white p-2 shadow-lg">
+        {menuOpen && <div role="menu" className="absolute right-0 top-8 z-10 grid min-w-32 gap-1 rounded-md border bg-white p-2 shadow-lg">
           {!moveOpen && <>
             <button type="button" role="menuitem" onClick={() => setMoveOpen(true)} className="rounded px-2 py-1 text-left text-sm hover:bg-slate-50">옮기기</button>
             {!rulesMissing && shared && item.kind === "course" && <div role="group" aria-label="전공 학점을 셀 트랙" className="grid min-w-44 gap-1 border-y border-slate-100 py-2">

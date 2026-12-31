@@ -175,14 +175,14 @@ export default function TermStatus() {
         로드맵에서 고치기
       </Link>
       {saveState === "failed" && (
-        <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-red-800">
+        <p role="alert" className="mb-3 rounded-md bg-red-50 p-3 text-red-800">
           저장하지 못했어요. {saveError}
         </p>
       )}
       <label className="mt-3 flex items-center gap-3 font-medium">
         학기
         <select
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-400 bg-white px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800"
+          className="min-h-11 min-w-0 flex-1 rounded-md border border-slate-400 bg-white px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800"
           value={checklist.term}
           onChange={(event) => setSelected(choices[event.target.selectedIndex])}
         >
@@ -210,7 +210,7 @@ export default function TermStatus() {
             aria-label={`${checklist.label} 완료 항목`}
             aria-valuenow={done}
             aria-valuemax={total}
-            className="mt-3 h-2 overflow-hidden rounded-full bg-hsu-100"
+            className="mt-3 h-2 overflow-hidden bg-hsu-100"
           >
             <div className="h-full bg-hsu-700" style={{ width: `${done / total * 100}%` }} />
           </div>

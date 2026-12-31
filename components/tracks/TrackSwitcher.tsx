@@ -13,7 +13,7 @@ export default function TrackSwitcher({ tracks, currentId }: { tracks: readonly 
               <Link
                 href={`/tracks/${encodeURIComponent(track.track_id)}`}
                 aria-current={current ? "page" : undefined}
-                className={`inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${current ? "border-brand bg-brand text-white" : "border-line text-ink hover:border-brand hover:text-brand"}`}
+                className={`inline-flex min-h-10 items-center rounded-md border px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${current ? "border-brand bg-brand text-white" : "border-line text-ink hover:border-brand hover:text-brand"}`}
               >
                 {track.name}
               </Link>

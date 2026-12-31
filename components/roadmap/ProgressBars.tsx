@@ -38,7 +38,7 @@ function Bar({ completed, planned, label }: { completed: number; planned: number
   const done = Math.min(100, Math.max(0, completed * 100));
   const plan = Math.min(100 - done, Math.max(0, (planned - completed) * 100));
   return (
-    <div role="img" aria-label={`${label}: 완료 ${Math.round(done)}%, 계획 포함 ${Math.round(done + plan)}%`} className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-100">
+    <div role="img" aria-label={`${label}: 완료 ${Math.round(done)}%, 계획 포함 ${Math.round(done + plan)}%`} className="mt-3 flex h-2.5 overflow-hidden bg-slate-100">
       <div className="h-full bg-brand" style={{ width: `${done}%` }} />
       <div className="h-full bg-hsu-300" style={{ width: `${plan}%` }} />
     </div>

@@ -82,7 +82,7 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
     finally { setBusy(false); }
   }
 
-  const buttonClass = "min-h-12 rounded-lg border px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:opacity-50";
+  const buttonClass = "min-h-12 rounded-md border px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:opacity-50";
   return <section aria-labelledby="account-heading" aria-busy={busy} className="grid min-w-0 gap-4 rounded-md border border-line bg-page p-5 sm:p-6">
     <h2 id="account-heading" className="flex items-center gap-2 text-xl font-extrabold text-ink"><span aria-hidden="true" className="h-5 w-1 bg-brand" />로그인과 저장</h2>
     {account.status === "loading" && <p role="status">로그인 상태를 확인하는 중…</p>}
@@ -100,14 +100,14 @@ export default function AccountSection({ dataVersion, onChanged }: { dataVersion
         <form action="/api/auth/logout" method="post"><button disabled={busy} className={buttonClass}>로그아웃</button></form>
       </div>
       <p className="text-sm text-slate-600">기본 정보와 로드맵은 계정에 저장돼요.</p>
-      {uploadCount > 0 && !dismissed && <div className="grid gap-3 rounded-lg bg-hsu-50 p-4">
+      {uploadCount > 0 && !dismissed && <div className="grid gap-3 rounded-md bg-hsu-50 p-4">
         <p>이 기기의 로드맵 {uploadCount}개를 계정에 올릴까요?</p>
         <p className="text-sm text-slate-600">같은 ID의 로드맵과 계정에 있는 기본 정보·비학점 체크는 덮어쓰지 않아요.</p>
         <div className="flex flex-wrap gap-2"><button disabled={busy || !repository} onClick={() => void upload()} className={`${buttonClass} bg-hsu-800 text-white`}>{busy ? "처리 중…" : "올리기"}</button><button disabled={busy} onClick={() => setDismissed(true)} className={buttonClass}>나중에</button></div>
       </div>}
       <Link href="/plan" className="w-fit font-medium text-hsu-800 underline underline-offset-4">내 로드맵 보기</Link>
       <button disabled={busy || !repository} onClick={() => void openConfirmation()} className={`${buttonClass} w-fit border-red-300 text-red-800`}>내 계정 데이터 모두 지우기</button>
-      {confirming && <div className="grid gap-3 rounded-lg border border-red-200 bg-red-50 p-4">
+      {confirming && <div className="grid gap-3 rounded-md border border-red-200 bg-red-50 p-4">
         <p className="text-sm text-red-950">계정에 저장된 기본 정보·로드맵 {accountCount}개·5년 계획·비학점 체크가 지워져요. 로그인 계정은 남아요.</p>
         <div className="flex flex-wrap gap-2"><button disabled={busy} onClick={() => void clearAccount()} className={`${buttonClass} bg-red-700 text-white`}>계정 데이터 지우기</button><button disabled={busy} onClick={() => setConfirming(false)} className={buttonClass}>취소</button></div>
       </div>}

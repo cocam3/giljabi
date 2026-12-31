@@ -59,11 +59,11 @@ export default function RoadmapList({ tracks, rulesMissing }: { tracks: Track[];
 
   const buttonClass = "rounded-md border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:opacity-50";
   return <div className="grid min-w-0 gap-8" aria-busy={busy}>
-    {status === "unavailable" && <div className="grid gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+    {status === "unavailable" && <div className="grid gap-3 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
       <p>{ACCOUNT_UNAVAILABLE_MESSAGE}</p>
       {unavailableReason !== "notConfigured" && <button disabled={busy} onClick={() => void retry()} className={`${buttonClass} w-fit`}>다시 시도</button>}
     </div>}
-    {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요. 데이터가 들어오면 새 로드맵을 만들 수 있어요.</p>}
+    {rulesMissing && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요. 데이터가 들어오면 새 로드맵을 만들 수 있어요.</p>}
     {report.recovered && <p className="text-sm text-amber-800">저장된 로드맵 일부를 읽지 못했어요.</p>}
     {report.storageUnavailable && <p className="text-sm text-amber-800">이 브라우저에서는 저장되지 않아요.</p>}
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -90,7 +90,7 @@ export default function RoadmapList({ tracks, rulesMissing }: { tracks: Track[];
               <button disabled={busy} onClick={() => setConfirmDelete(null)} className={buttonClass}>취소</button>
             </> : <button disabled={busy} onClick={() => setConfirmDelete(roadmap.id)} className={buttonClass}>지우기</button>}
           </div>
-          {confirmPublic === roadmap.id && status === "loggedIn" && <div className="grid gap-3 rounded-lg bg-sky-50 p-4 text-sm sm:col-span-2">
+          {confirmPublic === roadmap.id && status === "loggedIn" && <div className="grid gap-3 rounded-md bg-sky-50 p-4 text-sm sm:col-span-2">
             <p>공개되는 것: 트랙·희망 진로·학기별 항목 종류와 이름</p>
             <p>공개되지 않는 것: 완료 여부·메모·학점 메모·졸업 후 5년 계획·내 기본 정보</p>
             <div className="flex flex-wrap gap-2"><button disabled={busy} onClick={() => void setPublic(roadmap, true)} className={`${buttonClass} bg-hsu-800 text-white`}>공개하기</button><button disabled={busy} onClick={() => setConfirmPublic(null)} className={buttonClass}>취소</button></div>

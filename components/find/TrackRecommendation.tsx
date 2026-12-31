@@ -42,7 +42,7 @@ export default function TrackRecommendation({ recommendation, context }: { recom
   }
 
   return (
-    <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 [overflow-wrap:anywhere] sm:p-6">
+    <article className="min-w-0 rounded-md border border-slate-200 bg-white p-5 [overflow-wrap:anywhere] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-slate-500">{recommendation.college}</p>
@@ -53,7 +53,7 @@ export default function TrackRecommendation({ recommendation, context }: { recom
             </a>
           </h3>
         </div>
-        <p className="rounded-full bg-hsu-50 px-3 py-1 text-xs font-semibold text-hsu-800">맞는 정도 · {recommendation.fit}</p>
+        <p className="rounded-sm bg-hsu-50 px-2 py-1 text-xs font-semibold text-hsu-800">맞는 정도 · {recommendation.fit}</p>
       </div>
       <h4 className="mt-6 text-sm font-semibold">추천한 이유</h4>
       <ul className="mt-2 space-y-3 text-sm leading-relaxed text-slate-700">

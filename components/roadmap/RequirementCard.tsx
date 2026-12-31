@@ -104,7 +104,7 @@ function RequirementBar({ earned, required }: { earned: { completed: number; wit
   const done = required <= 0 ? 100 : Math.min(100, (earned.completed / required) * 100);
   const plan = required <= 0 ? 0 : Math.min(100 - done, Math.max(0, ((earned.withPlanned - earned.completed) / required) * 100));
   return (
-    <div aria-hidden="true" className="mt-2 flex h-2 overflow-hidden rounded-full bg-slate-100">
+    <div aria-hidden="true" className="mt-2 flex h-2 overflow-hidden bg-slate-100">
       <div className="h-full bg-brand" style={{ width: `${done}%` }} />
       <div className="h-full bg-hsu-300" style={{ width: `${plan}%` }} />
     </div>
