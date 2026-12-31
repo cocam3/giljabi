@@ -8,7 +8,7 @@ export default function FiveYearPlanTab({ plan, onSave }: { plan: FiveYearPlan; 
   const [draft, setDraft] = useState(() => plan.map((entry) => entry.text));
 
   return <section className="grid min-w-0 gap-4" aria-label="졸업 후 5년 계획">
-    <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">이 계획은 나만 볼 수 있어요. 로드맵을 공개해도 보이지 않아요.</p>
+    <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">이 계획은 나만 볼 수 있어요. 로드맵을 공개해도 보이지 않아요.</p>
     {plan.map((entry, index) => {
       const yearLabel = `졸업 후 ${index + 1}년`;
       const textId = `five-year-text-${index + 1}`;
@@ -28,7 +28,7 @@ export default function FiveYearPlanTab({ plan, onSave }: { plan: FiveYearPlan; 
               type="button"
               aria-pressed={pressed}
               onClick={() => { void onSave(index, { chips: toggleChip(entry.chips, chip), text: entry.text }); }}
-              className={`min-h-11 rounded-full border px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800 ${pressed ? "border-hsu-800 bg-hsu-50 text-hsu-950" : "border-slate-300 bg-white text-slate-800"}`}
+              className={`min-h-11 rounded-md border px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800 ${pressed ? "border-hsu-800 bg-hsu-50 text-hsu-950" : "border-slate-300 bg-white text-slate-800"}`}
             >{chip}</button>;
           })}
         </div>
@@ -42,7 +42,7 @@ export default function FiveYearPlanTab({ plan, onSave }: { plan: FiveYearPlan; 
             const result = validateFiveYearText(draft[index]);
             if (result.ok && result.value !== entry.text) void onSave(index, { chips: entry.chips, text: result.value });
           }}
-          className="min-h-28 w-full min-w-0 resize-y rounded-lg border border-slate-300 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800"
+          className="min-h-28 w-full min-w-0 resize-y rounded-md border border-slate-300 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-800"
         />
         {description}
       </article>;

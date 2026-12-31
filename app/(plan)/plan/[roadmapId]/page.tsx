@@ -16,7 +16,7 @@ async function RoadmapContent({ params, searchParams }: PageProps) {
   const rules = await loadPlanRules();
   return <main>
     <div className="mx-auto max-w-6xl px-4 py-4 sm:px-8 sm:py-8">
-    {rules.ok && rules.isFake && <p role="note" className="mb-6 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{devDataNotice}</p>}
+    {rules.ok && rules.isFake && <p role="note" className="mb-6 rounded-md bg-amber-50 p-3 text-sm text-amber-950">{devDataNotice}</p>}
     <div>
       <RoadmapEditor
         roadmapId={roadmapId}

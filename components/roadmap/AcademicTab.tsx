@@ -14,7 +14,7 @@ export default function AcademicTab({ microDegrees, roadmap, rulesMissing, onAdd
     <section className="grid min-w-0 gap-3"><h3 className="font-semibold">마이크로디그리</h3>
       {rulesMissing ? <p className="text-sm text-slate-600">아직 학교 데이터가 없어요</p> : groups.length === 0 ? <p className="text-sm text-slate-600">마이크로디그리 데이터가 아직 없어요</p> : groups.map((group) => {
         const existing = roadmap.items.find((item) => item.kind === "academic" && item.mdId === group.mdId);
-        return <article key={group.mdId} className="grid min-w-0 gap-2 rounded-lg border border-slate-200 p-3">
+        return <article key={group.mdId} className="grid min-w-0 gap-2 rounded-md border border-slate-200 p-3">
           <div className="flex min-w-0 items-start gap-2"><NewItemHandle id={`new:md:${group.mdId}`} data={{ kind: "new", source: "microDegree", name: group.name, mdId: group.mdId, displayName: group.name }} label={`${group.name} 끌어서 넣기`} /><p className="min-w-0 break-words text-sm font-semibold">{group.name}</p></div><p className="break-words text-xs text-slate-600">{group.type}{group.needsApplication && " · 신청이 필요해요"}</p>
           {group.inconsistent && <p className="text-xs text-amber-900">데이터 확인 필요</p>}
           <ul className="grid min-w-0 gap-1 text-sm">{group.courses.map((course, index) => <li key={`${index}-${course.courseName}`} className="break-words">{course.courseName} · {course.credits}학점</li>)}</ul>
