@@ -223,7 +223,7 @@ export default function CheckScreen({
       {/* 입학년도가 있으면 아래 요건 카드가 같은 숫자를 보여 주므로, 위 요약은 기본 정보가 없을 때만 둔다 (12/26 사용성 테스트: 전공 카드가 첫 화면 밖으로 밀림) */}
       {!profile && <ProgressBars total={summary.total} progress={evaluation.progress} />}
       {rulesMissing ? (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+        <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-950">
           아직 학교 데이터가 없어요. 데이터가 들어오면 졸업요건과 이수구분별 학점을 보여 줘요.
         </p>
       ) : (
@@ -245,10 +245,10 @@ export default function CheckScreen({
             ) : (
               <>
                 {judgement.ready && judgement.notes.map((note) => (
-                  <p key={note} className="mb-3 break-words rounded-lg bg-slate-50 p-3">{note}</p>
+                  <p key={note} className="mb-3 break-words rounded-md bg-slate-50 p-3">{note}</p>
                 ))}
                 {riskMessage && (
-                  <p className="mb-3 rounded-lg bg-amber-50 p-3">{riskMessage}</p>
+                  <p className="mb-3 rounded-md bg-amber-50 p-3">{riskMessage}</p>
                 )}
                 <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {chosen.map((row) => row.type === "비학점" ? (
@@ -338,11 +338,11 @@ export default function CheckScreen({
         </>
       )}
       {saveError && (
-        <p role="alert" className="fixed inset-x-3 bottom-4 z-20 mx-auto max-w-xl rounded-lg bg-red-700 px-4 py-3 text-sm text-white shadow-lg">
+        <p role="alert" className="fixed inset-x-3 bottom-4 z-20 mx-auto max-w-xl rounded-md bg-red-700 px-4 py-3 text-sm text-white shadow-lg">
           {saveError}
         </p>
       )}
-      {undo && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 break-words">{undo.message}</span><button type="button" onClick={() => void restore()} className="min-h-11 shrink-0 rounded border border-white/50 px-3 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
+      {undo && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-md bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 break-words">{undo.message}</span><button type="button" onClick={() => void restore()} className="min-h-11 shrink-0 rounded border border-white/50 px-3 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
     </div>
   );
 }

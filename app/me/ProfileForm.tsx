@@ -74,32 +74,32 @@ export default function ProfileForm({ repository }: { repository: LocalRoadmapRe
       <form className="mt-5 space-y-6" onSubmit={save} noValidate>
         <div>
           <label htmlFor="admissionYear" className="block text-sm font-medium">입학년도</label>
-          <input ref={admissionYearRef} id="admissionYear" inputMode="numeric" maxLength={4} value={values.admissionYear} onChange={(event) => update("admissionYear", event.target.value)} aria-invalid={Boolean(errors.admissionYear)} aria-describedby={errors.admissionYear ? "admissionYear-error" : undefined} className="mt-2 min-h-12 w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 text-base" />
+          <input ref={admissionYearRef} id="admissionYear" inputMode="numeric" maxLength={4} value={values.admissionYear} onChange={(event) => update("admissionYear", event.target.value)} aria-invalid={Boolean(errors.admissionYear)} aria-describedby={errors.admissionYear ? "admissionYear-error" : undefined} className="mt-2 min-h-12 w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 text-base" />
           {errors.admissionYear && <p id="admissionYear-error" className="mt-1 text-sm text-red-700">{errors.admissionYear}</p>}
         </div>
         <fieldset className="min-w-0">
           <legend className="text-sm font-medium">주간·야간</legend>
           <div className="mt-2 flex flex-wrap gap-3">
-            {["주간", "야간"].map((option, index) => <label key={option} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-4"><input ref={index === 0 ? dayNightRef : undefined} type="radio" name="dayNight" value={option} checked={values.dayNight === option} onChange={(event) => update("dayNight", event.target.value)} />{option}</label>)}
+            {["주간", "야간"].map((option, index) => <label key={option} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-4"><input ref={index === 0 ? dayNightRef : undefined} type="radio" name="dayNight" value={option} checked={values.dayNight === option} onChange={(event) => update("dayNight", event.target.value)} />{option}</label>)}
           </div>
           {errors.dayNight && <p className="mt-1 text-sm text-red-700">{errors.dayNight}</p>}
         </fieldset>
         <fieldset className="min-w-0">
           <legend className="text-sm font-medium">지금 학년</legend>
           <div className="mt-2 flex flex-wrap gap-2">
-            {[1, 2, 3, 4].map((year, index) => <label key={year} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3"><input ref={index === 0 ? currentYearRef : undefined} type="radio" name="currentYear" value={year} checked={values.currentYear === String(year)} onChange={(event) => update("currentYear", event.target.value)} />{year}학년</label>)}
+            {[1, 2, 3, 4].map((year, index) => <label key={year} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3"><input ref={index === 0 ? currentYearRef : undefined} type="radio" name="currentYear" value={year} checked={values.currentYear === String(year)} onChange={(event) => update("currentYear", event.target.value)} />{year}학년</label>)}
           </div>
           {errors.currentYear && <p className="mt-1 text-sm text-red-700">{errors.currentYear}</p>}
         </fieldset>
         <fieldset className="min-w-0">
           <legend className="text-sm font-medium">지금 학기</legend>
           <div className="mt-2 flex flex-wrap gap-3">
-            {[1, 2].map((semester, index) => <label key={semester} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-4"><input ref={index === 0 ? currentSemesterRef : undefined} type="radio" name="currentSemester" value={semester} checked={values.currentSemester === String(semester)} onChange={(event) => update("currentSemester", event.target.value)} />{semester}학기</label>)}
+            {[1, 2].map((semester, index) => <label key={semester} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-4"><input ref={index === 0 ? currentSemesterRef : undefined} type="radio" name="currentSemester" value={semester} checked={values.currentSemester === String(semester)} onChange={(event) => update("currentSemester", event.target.value)} />{semester}학기</label>)}
           </div>
           {errors.currentSemester && <p className="mt-1 text-sm text-red-700">{errors.currentSemester}</p>}
         </fieldset>
         <div className="flex flex-wrap items-center gap-4">
-          <button type="submit" className="min-h-12 rounded-lg bg-hsu-800 px-6 font-semibold text-white hover:bg-hsu-900">저장</button>
+          <button type="submit" className="min-h-12 rounded-md bg-hsu-800 px-6 font-semibold text-white hover:bg-hsu-900">저장</button>
           {message && <p role="status" className="text-sm text-slate-700">{message}</p>}
         </div>
         {message === savedMessage && <p className="text-sm"><span>다음: </span><Link href={next.href} className="font-medium text-hsu-800 underline underline-offset-4">{next.label}</Link></p>}

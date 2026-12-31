@@ -36,15 +36,15 @@ const steps = [
 export default function StepCards() {
   return (
     <section aria-label="바로가기" className="border-b border-line bg-page">
-      <ul className="mx-auto grid max-w-6xl grid-cols-3 gap-y-6 px-4 py-8 sm:grid-cols-5 sm:px-8">
+      <ul className="mx-auto grid max-w-6xl grid-cols-2 px-4 sm:grid-cols-5 sm:px-8">
         {steps.map(({ href, title, description, icon }) => (
-          <li key={href}>
-            <Link href={href} className="group flex flex-col items-center text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
-              <span aria-hidden="true" className="grid size-16 place-items-center rounded-full border border-line bg-white text-ink transition-colors group-hover:border-brand group-hover:text-brand sm:size-[76px]">
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
+          <li key={href} className="border-line sm:border-l sm:last:border-r">
+            <Link href={href} className="group flex min-h-16 items-center gap-3 px-3 py-3 hover:bg-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-muted group-hover:text-brand">{icon}</svg>
+              <span className="min-w-0">
+                <span className="block font-bold text-ink group-hover:text-brand">{title}</span>
+                <span className="hidden text-xs text-ink-muted sm:block">{description}</span>
               </span>
-              <span className="mt-3 font-bold text-ink group-hover:text-brand">{title}</span>
-              <span className="mt-1 hidden text-xs text-ink-muted sm:block">{description}</span>
             </Link>
           </li>
         ))}

@@ -62,9 +62,9 @@ export default function FindResult({ result, context, onEdit, courses, tracks }:
       </ul>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="find-result-heading" className="text-2xl font-bold">추천 트랙 <span className="text-hsu-700">{result.recommendations.length}개</span></h2>
-        <button type="button" onClick={onEdit} className="min-h-11 rounded-lg px-3 py-2 text-sm font-semibold text-hsu-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">다시 입력하기</button>
+        <button type="button" onClick={onEdit} className="min-h-11 rounded-md px-3 py-2 text-sm font-semibold text-hsu-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">다시 입력하기</button>
       </div>
-      {input && <div className="grid min-w-0 gap-3 rounded-lg border border-hsu-200 bg-hsu-50 p-5 sm:p-6">
+      {input && <div className="grid min-w-0 gap-3 rounded-md border border-hsu-200 bg-hsu-50 p-5 sm:p-6">
         <button type="button" onClick={() => void makeCombinedRoadmap()} disabled={!repository || !validation?.ok || !prefill?.roadmap.items.length || saving}
           aria-busy={saving} aria-describedby={error ? errorId : undefined}
           className="min-h-12 rounded-md bg-hsu-800 px-5 py-4 text-lg font-bold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700 disabled:cursor-not-allowed disabled:opacity-60">
@@ -80,7 +80,7 @@ export default function FindResult({ result, context, onEdit, courses, tracks }:
         {prefill && prefill.missingTrackIds.length > 0 && <p role="status" className="text-sm text-amber-950">교육과정 데이터가 없는 트랙의 과목은 채우지 못해요.</p>}
         {error && <p id={errorId} role="alert" className="whitespace-pre-wrap text-sm text-red-800">{error}</p>}
       </div>}
-      {result.extracted.length > 0 && <div className="rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
+      {result.extracted.length > 0 && <div className="rounded-md border border-slate-200 bg-white p-5 sm:p-6">
         <h3 className="font-semibold">공고에서 찾은 역량</h3>
         <ul className="mt-3 flex flex-wrap gap-2">
           {result.extracted.map((item, index) => <li key={index} className="max-w-full rounded-md bg-slate-100 px-3 py-2 text-sm">

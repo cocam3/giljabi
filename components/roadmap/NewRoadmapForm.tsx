@@ -17,7 +17,7 @@ export default function NewRoadmapForm({ tracks, rulesMissing }: { tracks: Track
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  if (tracks.length === 0) return rulesMissing ? null : <p className="rounded-lg bg-slate-50 p-4 text-sm">트랙 데이터가 아직 없어요. 데이터가 들어오면 새 로드맵을 만들 수 있어요.</p>;
+  if (tracks.length === 0) return rulesMissing ? null : <p className="rounded-md bg-slate-50 p-4 text-sm">트랙 데이터가 아직 없어요. 데이터가 들어오면 새 로드맵을 만들 수 있어요.</p>;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

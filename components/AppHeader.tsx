@@ -16,10 +16,16 @@ export default function AppHeader() {
           href="/"
           className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
-          <span aria-hidden="true" className="grid size-10 place-items-center rounded-md bg-brand text-xl font-black text-white">길</span>
+          {/* 로고: 4학년 × 2학기 = 네모 8칸. 홈 학기 띠와 같은 네모다. */}
+          <svg aria-hidden="true" width="46" height="22" viewBox="0 0 46 22" className="shrink-0">
+            {[0, 1, 2, 3].map((x) => [0, 1].map((y) => {
+              const done = x < 2 || (x === 2 && y === 0);
+              return <rect key={`${x}-${y}`} x={x * 12 + 0.75} y={y * 12 + 0.75} width="8.5" height="8.5" fill={done ? "#0b4da2" : "#ffffff"} stroke="#0b4da2" strokeWidth="1.5" />;
+            }))}
+          </svg>
           <span className="flex flex-col leading-none">
             <span className="text-[22px] font-extrabold tracking-tight text-brand-strong">길잡이</span>
-            <span className="mt-1 text-[9px] font-bold tracking-wider text-ink-muted">CAREER ROADMAP</span>
+            <span className="mt-1 text-[11px] text-ink-muted">한성대 진로로드맵</span>
           </span>
         </Link>
         <Suspense fallback={null}>

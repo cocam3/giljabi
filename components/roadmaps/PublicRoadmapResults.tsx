@@ -99,7 +99,7 @@ export default function PublicRoadmapResults({ query, tracks, notices, navigatio
   }
 
   return <div className="grid min-w-0 gap-5">
-    {notices.map((notice) => <p key={notice} className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{notice}</p>)}
+    {notices.map((notice) => <p key={notice} className="rounded-md bg-amber-50 p-3 text-sm text-amber-950">{notice}</p>)}
     <p className="text-sm text-slate-600">작성자는 익명이에요. 많이 가져간 순으로 보여 드려요.</p>
     <div role="group" aria-label="로드맵 유형" className="flex flex-wrap gap-2">
       {types.map((type) => <button key={type.value} id={`public-type-${type.value || "all"}`} type="button" aria-pressed={selectedType === type.value}
@@ -120,7 +120,7 @@ export default function PublicRoadmapResults({ query, tracks, notices, navigatio
     <p id="public-list-status" ref={resultRef} tabIndex={-1} aria-live="polite" aria-atomic="true" className="rounded text-sm text-slate-700 focus-visible:outline-2 focus-visible:outline-hsu-700">
       {loading ? "로드맵을 불러오는 중…" : data ? `전체 ${data.total}개 · ${data.roadmaps.length}개 표시` : "로드맵을 불러오지 못했어요."}
     </p>
-    {error && <div className="grid gap-3 rounded-lg bg-red-50 p-4"><p role="alert" className="text-sm text-red-800">{error}</p><button type="button" disabled={loading} onClick={retry} className={`${buttonClass} justify-self-start bg-white`}>다시 시도</button></div>}
+    {error && <div className="grid gap-3 rounded-md bg-red-50 p-4"><p role="alert" className="text-sm text-red-800">{error}</p><button type="button" disabled={loading} onClick={retry} className={`${buttonClass} justify-self-start bg-white`}>다시 시도</button></div>}
     {data?.roadmaps.length === 0 && !loading && !error && <div className="grid justify-items-center gap-3 rounded-md border border-dashed p-6 text-center">
       <p>조건에 맞는 로드맵이 아직 없어요</p><button type="button" onClick={() => { if (query) navigate(new URLSearchParams()); else retry(); }} className={buttonClass}>조건 지우기</button>
     </div>}

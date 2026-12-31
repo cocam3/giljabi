@@ -336,9 +336,9 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
   const canUndoFill = filled !== null && roadmap === filled.after;
   return <div className="grid min-w-0 gap-5">
     <LocalDemoDataBanner roadmapId={roadmapId} />
-    {rulesMissing && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요</p>}
+    {rulesMissing && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요</p>}
     {loadMessages.map((message) => <p key={message} className="text-sm text-amber-800">{message}</p>)}
-    {profile === null && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">입학년도와 지금 학기를 입력하면 지난 학기 완료 체크를 할 수 있어요 <Link href="/me" className="font-semibold text-hsu-800 underline">기본 정보 입력</Link></p>}
+    {profile === null && <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">입학년도와 지금 학기를 입력하면 지난 학기 완료 체크를 할 수 있어요 <Link href="/me" className="font-semibold text-hsu-800 underline">기본 정보 입력</Link></p>}
     <header className="grid min-w-0 gap-3 rounded-md border border-line border-t-2 border-t-brand bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
       <div className="min-w-0">
         <h1 className="break-words text-2xl font-extrabold text-ink">{roadmap.name}</h1>
@@ -354,7 +354,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
       </div>
       <Link href={`/plan/${roadmap.id}/check`} className="inline-flex min-h-12 items-center justify-center rounded-md bg-hsu-800 px-6 text-base font-bold text-white hover:bg-hsu-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hsu-700">졸업요건 판정 보기 →</Link>
     </header>
-    {fillNote && <div className="grid gap-1 rounded-lg bg-hsu-50 p-3 text-sm text-hsu-950 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-3">
+    {fillNote && <div className="grid gap-1 rounded-md bg-hsu-50 p-3 text-sm text-hsu-950 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-3">
       <p role="status">{fillNote}</p>
       {canUndoFill && <button type="button" onClick={() => void undoFill()} className="min-h-8 w-fit rounded-md border border-hsu-700 bg-white px-3 text-sm font-semibold text-hsu-800 sm:min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700">채우기 되돌리기</button>}
     </div>}
@@ -398,9 +398,9 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     </div>
     <AddPanel roadmap={roadmap} courses={courses} tracks={tracks} microDegrees={microDegrees} targetTerm={targetTerm} onTargetTerm={(term) => { setTargetTerm(term); setDuplicateMessage(null); }} rulesMissing={rulesMissing} open={panelOpen} saveError={error} message={undo?.message ?? null} duplicateMessage={duplicateMessage} onClose={closePanel} onUndo={() => void restore()} onAddCourse={addCourse} onAddOther={addOtherCourse} onAddExtracurricular={addExtracurricular} onAddAcademic={addAcademic} onAddExternal={addExternal} />
     </div>
-    <DragOverlay>{(draggedItem || draggedNewItemName) && <div className="max-w-xs rounded-lg border border-hsu-700 bg-white px-4 py-3 text-sm font-medium shadow-lg">{draggedItem ? itemName(draggedItem) : draggedNewItemName}</div>}</DragOverlay>
+    <DragOverlay>{(draggedItem || draggedNewItemName) && <div className="max-w-xs rounded-md border border-hsu-700 bg-white px-4 py-3 text-sm font-medium shadow-lg">{draggedItem ? itemName(draggedItem) : draggedNewItemName}</div>}</DragOverlay>
     </DndContext>
-    {undo && !panelOpen && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 truncate">{undo.message}</span><button type="button" onClick={() => void restore()} className="shrink-0 rounded border border-white/50 px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
+    {undo && !panelOpen && <div role="status" className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-md bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"><span className="min-w-0 truncate">{undo.message}</span><button type="button" onClick={() => void restore()} className="shrink-0 rounded border border-white/50 px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2">되돌리기</button></div>}
     </div>}
     {/* 탭을 오가도 적던 글이 남도록 5년 계획은 떼지 않고 숨기기만 한다 */}
     <div id="view-panel-fiveYear" role="tabpanel" aria-labelledby="view-tab-fiveYear" hidden={view !== "fiveYear"} className={view === "fiveYear" ? "grid min-w-0 gap-5" : "hidden"}><FiveYearPlanTab plan={roadmap.fiveYearPlan} onSave={saveFiveYearEntry} /></div>
