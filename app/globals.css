@@ -36,7 +36,7 @@
   --color-accent: var(--color-hsu-yellow);
   --color-info: var(--color-sky-800);
   --color-info-soft: var(--color-sky-50);
-  --font-sans: NanumSquare, "NanumSquare Neo", "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+  --font-sans: var(--font-nanum-square), NanumSquare, "NanumSquare Neo", "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
 }
 
 /* 스마트자기관리처럼: 표는 위쪽 진한 선 + 회색 머리줄, 입력칸은 각진 회색 테두리 */
