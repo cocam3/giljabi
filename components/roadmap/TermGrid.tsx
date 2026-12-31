@@ -17,7 +17,7 @@ export default function TermGrid({ roadmap, profile, credits, rulesMissing, goal
 }) {
   const terms = visibleTermsWithItems(roadmap.showSeasonal, roadmap);
   const moveTargets = visibleTerms(roadmap.showSeasonal);
-  return <div className={`grid min-w-0 gap-3 ${panelOpen ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-4"}`}>
+  return <div className={`grid min-w-0 gap-3 ${panelOpen ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1 md:grid-cols-2 xl:grid-cols-4"}`}>
     {terms.map((term) => <div key={term} className="min-w-0">
       <TermCell term={term} roadmap={roadmap} profile={profile} credits={credits} targetTerms={moveTargets} rulesMissing={rulesMissing}
         goal={roadmap.termGoals[term] ?? ""} goalEditable={goalEditable} onGoal={onGoal}
