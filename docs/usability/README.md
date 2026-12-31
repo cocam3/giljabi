@@ -9,6 +9,7 @@
 | [`survey.md`](survey.md) | 과제 전과 후 |
 | [`record.md`](record.md) | 진행 중 기록 (kyu0lee) |
 | [`form.md`](form.md) | 원격·온라인 설문용 구글 폼 문항 (임솔이 폼을 만든다) |
+| [12/26 기능 점검표](2026-12-26-quality.md) | 개발팀의 화면별 확인 결과, PR 충돌과 후속 정리 순서 |
 
 ## 1. 개요
 
