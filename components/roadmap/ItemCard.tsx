@@ -54,7 +54,7 @@ export default function ItemCard({ item, status, credit, needsCheck, shared, rul
         <input type="checkbox" aria-label={`${item.kind === "course" ? item.courseName : item.name} 완료`} checked={item.completed} disabled={!toggleable} onChange={(event) => onComplete(event.target.checked)} className="size-5 accent-hsu-800 disabled:opacity-60" />
       </label>
       <div className="min-w-0 flex-1">
-        <p {...listeners} className={`break-words select-none [-webkit-touch-callout:none] cursor-grab text-sm font-bold leading-6 ${item.completed ? "text-ink-muted" : "text-ink"}`}>{itemName}</p>
+        <p {...listeners} className={`[overflow-wrap:anywhere] [word-break:keep-all] select-none [-webkit-touch-callout:none] cursor-grab text-sm font-bold leading-6 ${item.completed ? "text-ink-muted" : "text-ink"}`}>{itemName}</p>
         <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-muted">
           <span className="font-bold text-brand">{kindLabel[item.kind]}{item.kind === "course" && category && <span title={categoryLabel[category]}> · {category}</span>}</span>
           {(item.kind === "course" || item.kind === "otherCourse") && <span>{credit?.credits ?? item.credits}학점</span>}
@@ -77,7 +77,7 @@ export default function ItemCard({ item, status, credit, needsCheck, shared, rul
       </div>
     </div>
     {!rulesMissing && needsCheck && <p title="지금 고른 트랙 교육과정에 없는 과목이에요" className="ml-[2.9rem] text-xs text-amber-800">확인 필요</p>}
-    {!rulesMissing && shared && item.kind === "course" && <p title="두 트랙 사이 중복 인정 규정 데이터가 아직 없어 한 트랙에만 셌어요" className="ml-[2.9rem] w-fit rounded-sm bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold text-amber-900">두 트랙 공통 · {item.countsFor === "track2" ? "2트랙" : "1트랙"}에 셈</p>}
+    {!rulesMissing && shared && item.kind === "course" && <p title="두 트랙 사이 중복 인정 규정 데이터가 아직 없어 한 트랙에만 셌어요" className="ml-[2.9rem] text-[11px] leading-4 text-ink-muted">두 트랙 공통 · {item.countsFor === "track2" ? "2트랙" : "1트랙"}에 셈</p>}
     {credit?.duplicateOf && <p className="ml-[2.9rem] text-xs text-amber-800">같은 과목이 이미 있어요</p>}
     {item.memo && !memoOpen && <p className="break-words text-xs text-slate-600">메모: {item.memo}</p>}
     {memoOpen && <div className="grid gap-2">
