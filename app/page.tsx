@@ -2,6 +2,10 @@ import Link from "next/link";
 import DemoStartButton from "@/components/DemoStartButton";
 import HomeDashboard from "@/components/home/HomeDashboard";
 import StepCards from "@/components/home/StepCards";
+import TermStrip from "@/components/home/TermStrip";
+import { generateDemoData } from "@/lib/db/demo/generate";
+import type { RuleData } from "@/lib/data";
+import type { TermKey } from "@/lib/roadmap";
 import { loadPlanRules } from "./(plan)/loadPlanRules";
 
 export default async function Home() {
@@ -17,16 +21,18 @@ export default async function Home() {
         fromSchoolSite: [...rules.data.tracks, ...rules.data.courses].every((row) => row.source.startsWith("https://www.hansung.ac.kr/")),
       }
     : null;
+  const example = rules.ok ? loadExample(rules.data) : null;
   return (
     <main className="pb-16">
-      <section className="border-b border-hsu-200 bg-hsu-100">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-8 sm:py-12 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start">
+      <section className="border-b border-line bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
+        <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start">
           <div className="min-w-0">
             <p className="text-sm font-bold text-brand">학생성공·전공설계센터 진로로드맵 e-Advisor</p>
-            <h1 className="mt-2 text-3xl leading-tight font-extrabold text-ink sm:text-4xl">
-              희망 직무 하나로<br /><span className="text-brand">졸업까지</span> 이어지는 로드맵
+            <h1 className="mt-2 text-3xl leading-tight font-extrabold text-ink sm:text-[40px]">
+              희망 직무 하나로<br />졸업까지 이어지는 로드맵
             </h1>
-            <p className="mt-4 max-w-xl border-t border-dashed border-hsu-300 pt-4 text-base leading-relaxed text-[#444444] sm:text-lg">
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
               {findReady ? "나에게 맞는 1·2트랙을 추천받고, 학기별 계획을 세우고, 졸업요건을 바로 확인해요." : "트랙을 골라 학기별 계획을 세우고, 졸업까지 무엇이 남았는지 바로 확인해요."}
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -59,6 +65,8 @@ export default async function Home() {
             </section>
           )}
         </div>
+        {example && <TermStrip roadmap={example.roadmap} trackNames={example.trackNames} currentTerm={example.currentTerm} />}
+        </div>
       </section>
 
       <StepCards />
@@ -68,4 +76,16 @@ export default async function Home() {
       </div>
     </main>
   );
+}
+
+// 홈의 학기 띠에 쓰는 예시 로드맵. [로그인 없이 바로 써 보기]로 여는 것과 같은 씨앗값으로 만든다.
+function loadExample(rules: RuleData) {
+  try {
+    const { roadmap, profile } = generateDemoData(rules, { seed: 20261224, now: new Date("2026-12-24T00:00:00Z") }).scenarios["third-year-partial"];
+    const name = (id: string | null) => (id ? rules.tracks.find((track) => track.track_id === id)?.name ?? null : null);
+    const trackNames = [name(roadmap.track1Id), name(roadmap.track2Id)].filter(Boolean).join(" + ");
+    return { roadmap, trackNames, currentTerm: `${profile.currentYear}-${profile.currentSemester}` as TermKey };
+  } catch {
+    return null;
+  }
 }
