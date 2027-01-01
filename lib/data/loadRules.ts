@@ -90,6 +90,15 @@ export function parseRules(texts: Record<RuleFileName, string>): RuleData {
   return data;
 }
 
+// 기본 규칙은 경로를 정적으로 적어 페이지·API뿐 아니라 proxy 묶음에도 CSV 5개만 추적한다.
+const defaultRuleReaders = {
+  "tracks.csv": () => readFile(join(process.cwd(), "data/rules/tracks.csv"), "utf8"),
+  "courses.csv": () => readFile(join(process.cwd(), "data/rules/courses.csv"), "utf8"),
+  "requirements.csv": () => readFile(join(process.cwd(), "data/rules/requirements.csv"), "utf8"),
+  "micro_degrees.csv": () => readFile(join(process.cwd(), "data/rules/micro_degrees.csv"), "utf8"),
+  "competencies.csv": () => readFile(join(process.cwd(), "data/rules/competencies.csv"), "utf8"),
+} satisfies Record<RuleFileName, () => Promise<string>>;
+
 export async function loadRules(
   dir = "data/rules",
   options: { fileSuffix?: string } = {},
@@ -98,7 +107,15 @@ export async function loadRules(
   const results = await Promise.all(ruleFileNames.map(async (file) => {
     const filename = file.replace(/\.csv$/, suffix);
     try {
-      return { file, filename, text: await readFile(join(dir, filename), "utf8") };
+      let text: string;
+      if (dir === "data/rules" && suffix === ".csv") {
+        text = await defaultRuleReaders[file]();
+      } else {
+        // 개발용 가짜 데이터·CLI·테스트의 임의 경로는 배포 묶음에 포함하지 않는다.
+        const path = join(/* turbopackIgnore: true */ dir, filename);
+        text = await readFile(/* turbopackIgnore: true */ path, "utf8");
+      }
+      return { file, filename, text };
     } catch (error) {
       const missing = error instanceof Error && "code" in error && error.code === "ENOENT";
       return { file, filename, issue: {
