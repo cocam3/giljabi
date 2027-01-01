@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAccountStatus } from "@/components/account/useAccountStatus";
-import { nextAfterProfile, parseProfileForm, profileToForm, type ProfileFormField, type ProfileFormInput } from "@/lib/roadmap/profileForm";
+import { nextAfterProfile, parseProfileForm, parseProfileReturnPath, profileToForm, type ProfileFormField, type ProfileFormInput } from "@/lib/roadmap/profileForm";
 import { RoadmapStorageError, type LocalRoadmapRepository } from "@/lib/roadmap";
 
 export default function ProfileForm({ repository }: { repository: LocalRoadmapRepository }) {
@@ -12,6 +12,7 @@ export default function ProfileForm({ repository }: { repository: LocalRoadmapRe
   const [values, setValues] = useState<ProfileFormInput>({ admissionYear: "", dayNight: "", currentYear: "", currentSemester: "" });
   const [errors, setErrors] = useState<Partial<Record<ProfileFormField, string>>>({});
   const [message, setMessage] = useState("");
+  const [returnPath, setReturnPath] = useState<string | null>(null);
   const [roadmapIds, setRoadmapIds] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const admissionYearRef = useRef<HTMLInputElement>(null);
@@ -51,13 +52,17 @@ export default function ProfileForm({ repository }: { repository: LocalRoadmapRe
     setErrors({});
     try {
       await repository.saveProfile(result.profile);
+      // 저장 이벤트에서만 브라우저 URL을 읽어 사전 렌더링에 영향을 주지 않는다.
+      setReturnPath(parseProfileReturnPath(new URLSearchParams(window.location.search).get("next")));
       setMessage(savedMessage);
     } catch (error) {
       setMessage(error instanceof RoadmapStorageError ? error.message : "정보를 저장하지 못했어요.");
     }
   }
 
-  const next = nextAfterProfile(roadmapIds);
+  const next = returnPath
+    ? { href: returnPath, label: returnPath.endsWith("/check") ? "졸업요건 판정으로 돌아가기" : "로드맵으로 돌아가기" }
+    : nextAfterProfile(roadmapIds);
   const loadReport = repository.getLoadReport();
   return (
     <section aria-labelledby="profile-heading" className="rounded-md border border-line border-t-2 border-t-brand p-5 sm:p-6">

@@ -60,3 +60,11 @@ export function nextAfterProfile(roadmapIds: readonly string[]): { href: string;
   if (roadmapIds.length === 1) return { href: `/plan/${roadmapIds[0]}`, label: "내 로드맵으로 가기" };
   return { href: "/plan", label: "내 로드맵 목록 보기" };
 }
+
+/** 기본 정보 저장 후 돌아갈 수 있는 로드맵 경로만 허용한다. */
+export function parseProfileReturnPath(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const match = /^\/plan\/[A-Za-z0-9_-]+(?:\/check)?$/.exec(value);
+  // $는 마지막 줄바꿈 앞에도 일치하므로 값 전체가 일치하는지 확인한다.
+  return match?.[0] === value ? value : null;
+}
