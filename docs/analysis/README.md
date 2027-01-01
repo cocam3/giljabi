@@ -9,6 +9,7 @@
 | `track-combos.csv` | 위 표의 숫자 원본 (머리글 한 줄 + 조합 10행) | kyu0lee | 그래프, 보고서 표 |
 | `track-combos-*.png` | 그래프 | kyu0lee | 보고서 |
 | `usability-1226.md` | 12/26 사용성 테스트 합친 결과 | kyu0lee | FINAL_REPORT 7장 |
+| `reference-compare.md` | Supabase·dnd-kit 공식 안내, 공개된 학위 계획 도구와 비교 (2027-01-01) | Claude | FINAL_REPORT 9장, 1/11 뒤 할 일 |
 
 ## `track-combos.md` 에 들어갈 것
 1. **기준**: 사용한 데이터(`data/rules/courses.csv` 커밋, 기준일), 과목을 같다고 본 기준(과목 코드)
