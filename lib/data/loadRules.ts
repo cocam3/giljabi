@@ -98,7 +98,10 @@ export async function loadRules(
   const results = await Promise.all(ruleFileNames.map(async (file) => {
     const filename = file.replace(/\.csv$/, suffix);
     try {
-      return { file, filename, text: await readFile(join(dir, filename), "utf8") };
+      // 임의 경로는 개발·CLI·테스트에서도 쓴다. 프로젝트 전체 추적 대신
+      // next.config.ts의 outputFileTracingIncludes로 배포용 data/rules/*.csv만 포함한다.
+      const path = join(/* turbopackIgnore: true */ dir, filename);
+      return { file, filename, text: await readFile(/* turbopackIgnore: true */ path, "utf8") };
     } catch (error) {
       const missing = error instanceof Error && "code" in error && error.code === "ENOENT";
       return { file, filename, issue: {

@@ -21,6 +21,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // loadRules의 임의 경로 읽기는 추적하지 않으므로, 모든 서버 라우트에 실제 규칙 CSV만 포함한다.
+  outputFileTracingIncludes: {
+    "/*": ["./data/rules/*.csv"],
+  },
   poweredByHeader: false,
   headers: () => [{ source: "/:path*", headers: securityHeaders }],
   allowedDevOrigins: lanAddresses,
