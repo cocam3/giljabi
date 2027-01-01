@@ -338,7 +338,7 @@ export default function RoadmapEditor({ roadmapId, courses, tracks, microDegrees
     <LocalDemoDataBanner roadmapId={roadmapId} />
     {rulesMissing && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-950">아직 학교 데이터가 없어요</p>}
     {loadMessages.map((message) => <p key={message} className="text-sm text-amber-800">{message}</p>)}
-    {profile === null && <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">입학년도와 지금 학기를 입력하면 지난 학기 완료 체크를 할 수 있어요 <Link href="/me" className="font-semibold text-hsu-800 underline">기본 정보 입력</Link></p>}
+    {profile === null && <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">입학년도와 지금 학기를 입력하면 지난 학기 완료 체크를 할 수 있어요 <Link href={`/me?next=${encodeURIComponent(`/plan/${roadmapId}`)}`} className="font-semibold text-hsu-800 underline">기본 정보 입력</Link></p>}
     <header className="grid min-w-0 gap-3 rounded-md border border-line border-t-2 border-t-brand bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
       <div className="min-w-0">
         <h1 className="break-words text-2xl font-extrabold text-ink">{roadmap.name}</h1>

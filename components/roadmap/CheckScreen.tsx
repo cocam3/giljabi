@@ -234,7 +234,7 @@ export default function CheckScreen({
               <div>
                 <p>입학년도를 알려 주면 내 졸업요건을 보여 줘요</p>
                 <Link
-                  href="/me"
+                  href={`/me?next=${encodeURIComponent(`/plan/${roadmapId}/check`)}`}
                   className="inline-flex min-h-11 items-center text-hsu-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hsu-700"
                 >
                   기본 정보 입력하기
